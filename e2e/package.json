@@ -4,7 +4,8 @@
   "version": "1.23.0",
   "description": "Test end-to-end con Playwright per Cadenza",
   "scripts": {
-    "test": "playwright test",
+    "test": "playwright test --project=chromium",
+    "test:contract": "playwright test --project=contract",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "install:browsers": "playwright install --with-deps chromium",

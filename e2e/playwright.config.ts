@@ -3,6 +3,9 @@ import path from 'node:path';
 
 const BACKEND_PORT = Number(process.env.E2E_BACKEND_PORT || 3199);
 const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${BACKEND_PORT}`;
+// Test di contratto contro un backend già avviato (es. il backend Go della 2.0):
+// se impostato, Playwright non avvia il backend Node.
+const CONTRACT_BASE_URL = process.env.CONTRACT_BASE_URL;
 
 /**
  * Playwright config per Cadenza.
@@ -30,28 +33,39 @@ export default defineConfig({
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    // Avvia il backend in test mode con SQLite in-memory.
-    // `seed-e2e.js` viene caricato da `tests/global-setup.ts` PRIMA che il
-    // server stesso esegua start(): qui la webServer command si limita a
-    // far partire il binario.
-    command: 'node ' + path.resolve(__dirname, 'fixtures', 'start-e2e.js'),
-    port: BACKEND_PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-    env: {
-      NODE_ENV: 'test',
-      PORT: String(BACKEND_PORT),
-      DB_DIALECT: 'sqlite',
-      DB_STORAGE: ':memory:',
-      DB_LOGGING: 'false',
-      DB_SEED: 'false',
-      DB_SYNC_MODE: 'force',
-      JWT_SECRET: 'e2e-secret',
-      SESSION_SECRET: 'e2e-session',
-      BCRYPT_COST: '4',
-      DISABLE_RATE_LIMIT: 'true',
+  projects: [
+    { name: 'chromium', testDir: './tests', use: { ...devices['Desktop Chrome'] } },
+    {
+      // Contratto HTTP della 1.x, riusabile contro il backend Go (docs/v2/PIANO_V2.md).
+      // Solo richieste API, nessun browser: `npm run test:contract`.
+      name: 'contract',
+      testDir: './contract',
+      use: { baseURL: CONTRACT_BASE_URL || BASE_URL },
     },
-  },
+  ],
+  webServer: CONTRACT_BASE_URL
+    ? undefined
+    : {
+        // Avvia il backend in test mode con SQLite in-memory.
+        // `seed-e2e.js` viene caricato da `tests/global-setup.ts` PRIMA che il
+        // server stesso esegua start(): qui la webServer command si limita a
+        // far partire il binario.
+        command: 'node ' + path.resolve(__dirname, 'fixtures', 'start-e2e.js'),
+        port: BACKEND_PORT,
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+        env: {
+          NODE_ENV: 'test',
+          PORT: String(BACKEND_PORT),
+          DB_DIALECT: 'sqlite',
+          DB_STORAGE: ':memory:',
+          DB_LOGGING: 'false',
+          DB_SEED: 'false',
+          DB_SYNC_MODE: 'force',
+          JWT_SECRET: 'e2e-secret',
+          SESSION_SECRET: 'e2e-session',
+          BCRYPT_COST: '4',
+          DISABLE_RATE_LIMIT: 'true',
+        },
+      },
 });
