@@ -1,0 +1,3451 @@
+{
+  "generatedBy": "scripts/v2/inventory-api.cjs",
+  "total": 323,
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/admin/_sentry/test",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/app.js",
+      "line": 471
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/analytics",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/analytics.js",
+      "line": 63
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/analytics/export.csv",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/analytics.js",
+      "line": 79
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/analytics/export.pdf",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/analytics.js",
+      "line": 163
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/announcements",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/announcementsAdmin.js",
+      "line": 25
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/announcements",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×2"],
+      "file": "backend/routes/announcementsAdmin.js",
+      "line": 88
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/announcements/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/announcementsAdmin.js",
+      "line": 170
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/announcements/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/announcementsAdmin.js",
+      "line": 134
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/announcements/:id/resend",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/announcementsAdmin.js",
+      "line": 185
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit-log",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/auditLog.js",
+      "line": 26
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit-log/target-types",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/auditLog.js",
+      "line": 118
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit-log/verify-integrity",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/auditLog.js",
+      "line": 103
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/backups",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 43
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/backups/:filename",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 212
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/backups/:filename/download",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 198
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/backups/:filename/restore",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 225
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/backups/now",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 118
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/backups/restart",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 260
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/backups/scheduler-status",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 52
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/backups/settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/backups.js",
+      "line": 73
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/backups/upload",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/backups.js",
+      "line": 132
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/booking-types",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookingTypes.js",
+      "line": 71
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/booking-types/:code",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookingTypes.js",
+      "line": 90
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/excel-export/download",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/excelExport.js",
+      "line": 34
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/excel-export/export-now",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/excelExport.js",
+      "line": 22
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/excel-export/status",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/excelExport.js",
+      "line": 15
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/group-role-map",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/groupRoleMap.js",
+      "line": 27
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/group-role-map",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/groupRoleMap.js",
+      "line": 52
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/instrument-loan-quotas",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/loanQuotas.js",
+      "line": 37
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/instrument-loan-quotas",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": [
+        "requireModuleEnabled(instrumentLoans)",
+        "authenticate",
+        "requireRole(admin)",
+        "validator×4"
+      ],
+      "file": "backend/routes/loanQuotas.js",
+      "line": 111
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/instrument-loan-quotas/:id",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/loanQuotas.js",
+      "line": 182
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/instrument-loan-quotas/:id",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/loanQuotas.js",
+      "line": 153
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/instrument-loan-rules",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoanRules.js",
+      "line": 31
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/instrument-loan-rules/:family",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoanRules.js",
+      "line": 96
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/instrument-loan-rules/:family",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": [
+        "requireModuleEnabled(instrumentLoans)",
+        "authenticate",
+        "requireRole(admin)",
+        "validator×2"
+      ],
+      "file": "backend/routes/instrumentLoanRules.js",
+      "line": 52
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/integrations/esse3-csv/apply",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/integrations.js",
+      "line": 86
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/integrations/esse3-csv/preview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/integrations.js",
+      "line": 79
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/integrations/isidata-csv/apply",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/integrations.js",
+      "line": 78
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/integrations/isidata-csv/preview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/integrations.js",
+      "line": 71
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/integrations/runs",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/integrations.js",
+      "line": 91
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/integrations/runs/:id/compare-previous",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/integrations.js",
+      "line": 165
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-outbox",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×6"],
+      "file": "backend/routes/mailOutbox.js",
+      "line": 52
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/mail-outbox/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/mailOutbox.js",
+      "line": 171
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mail-outbox/:id/retry",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/mailOutbox.js",
+      "line": 145
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-outbox/counts",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailOutbox.js",
+      "line": 106
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-outbox/health",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailOutbox.js",
+      "line": 117
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailSettings.js",
+      "line": 47
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/mail-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×10"],
+      "file": "backend/routes/mailSettings.js",
+      "line": 58
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mail-settings/test",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/mailSettings.js",
+      "line": 122
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-templates",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 93
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mail-templates/:kind",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 112
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/mail-templates/:kind",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×3"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 130
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mail-templates/:kind/preview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 169
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mail-templates/:kind/reset",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 156
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mail-templates/:kind/send-test",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/mailTemplates.js",
+      "line": 188
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/messaging-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/messagingSettings.js",
+      "line": 38
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/messaging-settings/:channel",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/messagingSettings.js",
+      "line": 61
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/messaging-settings/:channel/auto-configure",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/messagingSettings.js",
+      "line": 195
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/messaging-settings/:channel/test",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/messagingSettings.js",
+      "line": 113
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/messaging-settings/:channel/webhook-info",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/messagingSettings.js",
+      "line": 139
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 73
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/:id",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 147
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/:id/amendments",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/amendmentDecisions.js",
+      "line": 13
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/amendments/:aid/approve",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/amendmentDecisions.js",
+      "line": 47
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/amendments/:aid/reject",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/amendmentDecisions.js",
+      "line": 81
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/approve",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 248
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/generate",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 270
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/:id/preview",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 232
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/preview",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 240
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/reject",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 261
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/revalidate",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/amendmentDecisions.js",
+      "line": 29
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/revert-to-draft",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 317
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/schedules",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 209
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/monte-ore/:id/schedules/:sid",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 218
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/monte-ore/:id/schedules/:sid",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 195
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/:id/unlock",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireRole(admin)",
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "file": "backend/routes/monteOre/adminProposals.js",
+      "line": 297
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/academic-years",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/adminAcademicYears.js",
+      "line": 68
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/academic-years/:academicYear/activate-for-teachers",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/adminAcademicYears.js",
+      "line": 149
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/academic-years/:academicYear/status",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/adminAcademicYears.js",
+      "line": 93
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/academic-years/preview",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/adminAcademicYears.js",
+      "line": 55
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/amendments",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/amendmentInbox.js",
+      "line": 9
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/amendments/pending/count",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/amendmentInbox.js",
+      "line": 35
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/exam-sessions",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/examSessions.js",
+      "line": 16
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/exam-sessions",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/examSessions.js",
+      "line": 32
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/monte-ore/exam-sessions/:id",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/examSessions.js",
+      "line": 116
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/monte-ore/exam-sessions/:id",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/examSessions.js",
+      "line": 87
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/import",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)", "λ"],
+      "file": "backend/routes/monteOre/imports.js",
+      "line": 72
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/import-template.xlsx",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/imports.js",
+      "line": 48
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/settings",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/settings.js",
+      "line": 60
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/monte-ore/settings",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/settings.js",
+      "line": 75
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/settings/list",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/settings.js",
+      "line": 49
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monte-ore/suspensions",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/suspensions.js",
+      "line": 16
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/monte-ore/suspensions",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/suspensions.js",
+      "line": 29
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/monte-ore/suspensions/:id",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/suspensions.js",
+      "line": 127
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/monte-ore/suspensions/:id",
+      "access": "admin",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/monteOre/suspensions.js",
+      "line": 94
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/oauth-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/oauthSettings.js",
+      "line": 53
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/oauth-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/oauthSettings.js",
+      "line": 81
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ops/slow-queries",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/ops.js",
+      "line": 42
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ops/slow-queries/aggregate",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/ops.js",
+      "line": 50
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ops/snapshot",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/ops.js",
+      "line": 25
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/quotas",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/quotas.js",
+      "line": 20
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/quotas",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×4"],
+      "file": "backend/routes/quotas.js",
+      "line": 128
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/quotas/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/quotas.js",
+      "line": 198
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/quotas/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/quotas.js",
+      "line": 163
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/rules/preview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rulesPreview.js",
+      "line": 33
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users-overview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/usersOverview.js",
+      "line": 14
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users-overview/realign",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/usersOverview.js",
+      "line": 65
+    },
+    {
+      "method": "GET",
+      "path": "/api/announcements",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved"],
+      "file": "backend/routes/announcements.js",
+      "line": 26
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-icons",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/appIcons.js",
+      "line": 70
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa/disable",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "tfaVerifyLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 585
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa/recovery",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "tfaVerifyLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 585
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa/resend",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["tfaResendLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 529
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa/setup",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "tfaResendLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 511
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/2fa/status",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 596
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa/verify",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["tfaVerifyLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 564
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "validator×2"],
+      "file": "backend/routes/auth.js",
+      "line": 411
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["passwordResetRequestLimiter", "validator"],
+      "file": "backend/routes/auth.js",
+      "line": 699
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/google",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/auth.js",
+      "line": 617
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/google/callback",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["λ"],
+      "file": "backend/routes/auth.js",
+      "line": 649
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/ical-token",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 396
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/ical-token",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["loginLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 192
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 465
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 250
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/auth/me",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "validator×8"],
+      "file": "backend/routes/auth.js",
+      "line": 261
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/auth/me/photo",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/auth.js",
+      "line": 366
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/me/photo",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "multerMiddleware"],
+      "file": "backend/routes/auth.js",
+      "line": 354
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/microsoft",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/auth.js",
+      "line": 661
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/microsoft/callback",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["λ"],
+      "file": "backend/routes/auth.js",
+      "line": 668
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["registerLimiter", "validator×7"],
+      "file": "backend/routes/auth.js",
+      "line": 88
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["passwordResetConfirmLimiter", "validator×2"],
+      "file": "backend/routes/auth.js",
+      "line": 801
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/reset-password/:token/validate",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["passwordResetConfirmLimiter"],
+      "file": "backend/routes/auth.js",
+      "line": 778
+    },
+    {
+      "method": "GET",
+      "path": "/api/booking-types",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookingTypes.js",
+      "line": 44
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/read.js",
+      "line": 99
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile", "validator×6"],
+      "file": "backend/routes/bookings/create.js",
+      "line": 72
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/updateAndCancel.js",
+      "line": 41
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/read.js",
+      "line": 233
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bookings/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile"],
+      "file": "backend/routes/bookings/updateAndCancel.js",
+      "line": 10
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/:id/approve",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/approvals.js",
+      "line": 37
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/:id/checkin",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/checkIn.js",
+      "line": 21
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/:id/concert",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/concerts.js",
+      "line": 131
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/:id/concert",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/concerts.js",
+      "line": 57
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bookings/:id/concert",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/concerts.js",
+      "line": 71
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/:id/concert/poster",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/concerts.js",
+      "line": 180
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/:id/concert/poster",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "multerMiddleware"],
+      "file": "backend/routes/bookings/concerts.js",
+      "line": 144
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/:id/reject",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/approvals.js",
+      "line": 49
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/availability/:roomId",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/availability.js",
+      "line": 216
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/bulk-cancel",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/adminActions.js",
+      "line": 15
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/checkin-candidates",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/read.js",
+      "line": 168
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/ical",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["icalLimiter"],
+      "file": "backend/routes/bookings/read.js",
+      "line": 33
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/mine/pending",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/approvals.js",
+      "line": 25
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/pending",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/read.js",
+      "line": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/pending/count",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/approvals.js",
+      "line": 19
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/recurrences/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/recurring.js",
+      "line": 224
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/recurrences/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/recurring.js",
+      "line": 268
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/recurring",
+      "access": "autenticato",
+      "module": null,
+      "middleware": [
+        "authenticate",
+        "requireApproved",
+        "requireCompleteProfile",
+        "recurringBookingLimiter",
+        "λ",
+        "validator×12"
+      ],
+      "file": "backend/routes/bookings/recurring.js",
+      "line": 55
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/swap",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/bookings/adminActions.js",
+      "line": 57
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/templates",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookingTemplates.js",
+      "line": 92
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/templates",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile", "validator×8"],
+      "file": "backend/routes/bookingTemplates.js",
+      "line": 111
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/templates/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookingTemplates.js",
+      "line": 237
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bookings/templates/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile", "validator×9"],
+      "file": "backend/routes/bookingTemplates.js",
+      "line": 174
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/templates/:id/quick-book",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile"],
+      "file": "backend/routes/bookingTemplates.js",
+      "line": 254
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/usage/me",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/bookings/availability.js",
+      "line": 25
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/waitlist",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile"],
+      "file": "backend/routes/waitlist.js",
+      "line": 46
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bookings/waitlist/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/waitlist.js",
+      "line": 235
+    },
+    {
+      "method": "POST",
+      "path": "/api/bookings/waitlist/:id/claim",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "requireCompleteProfile"],
+      "file": "backend/routes/waitlist.js",
+      "line": 146
+    },
+    {
+      "method": "GET",
+      "path": "/api/bookings/waitlist/me",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/waitlist.js",
+      "line": 17
+    },
+    {
+      "method": "GET",
+      "path": "/api/contract-types",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/contractTypes.js",
+      "line": 79
+    },
+    {
+      "method": "POST",
+      "path": "/api/contract-types",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/contractTypes.js",
+      "line": 163
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/contract-types/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/contractTypes.js",
+      "line": 288
+    },
+    {
+      "method": "PUT",
+      "path": "/api/contract-types/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/contractTypes.js",
+      "line": 223
+    },
+    {
+      "method": "GET",
+      "path": "/api/contract-types/:id/impact",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/contractTypes.js",
+      "line": 103
+    },
+    {
+      "method": "GET",
+      "path": "/api/course-levels",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/courseLevels.js",
+      "line": 13
+    },
+    {
+      "method": "POST",
+      "path": "/api/course-levels",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×2"],
+      "file": "backend/routes/courseLevels.js",
+      "line": 38
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/course-levels/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courseLevels.js",
+      "line": 73
+    },
+    {
+      "method": "PUT",
+      "path": "/api/course-levels/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courseLevels.js",
+      "line": 62
+    },
+    {
+      "method": "POST",
+      "path": "/api/course-levels/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courseLevels.js",
+      "line": 24
+    },
+    {
+      "method": "GET",
+      "path": "/api/courses",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/courses.js",
+      "line": 57
+    },
+    {
+      "method": "POST",
+      "path": "/api/courses",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×3"],
+      "file": "backend/routes/courses.js",
+      "line": 211
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/courses/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courses.js",
+      "line": 244
+    },
+    {
+      "method": "GET",
+      "path": "/api/courses/:id",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/courses.js",
+      "line": 204
+    },
+    {
+      "method": "PUT",
+      "path": "/api/courses/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courses.js",
+      "line": 236
+    },
+    {
+      "method": "POST",
+      "path": "/api/courses/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courses.js",
+      "line": 179
+    },
+    {
+      "method": "GET",
+      "path": "/api/courses/export.csv",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courses.js",
+      "line": 69
+    },
+    {
+      "method": "POST",
+      "path": "/api/courses/import",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/courses.js",
+      "line": 94
+    },
+    {
+      "method": "POST",
+      "path": "/api/csp-report",
+      "access": "pubblico",
+      "module": null,
+      "middleware": ["λ", "jsonParser"],
+      "file": "backend/routes/cspReport.js",
+      "line": 42
+    },
+    {
+      "method": "GET",
+      "path": "/api/docs",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/docs.js",
+      "line": 134
+    },
+    {
+      "method": "GET",
+      "path": "/api/docs/:slug",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/docs.js",
+      "line": 69
+    },
+    {
+      "method": "GET",
+      "path": "/api/docs/:slug/screenshots/:file",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/docs.js",
+      "line": 128
+    },
+    {
+      "method": "GET",
+      "path": "/api/docs/screenshots/:file",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/docs.js",
+      "line": 127
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/app.js",
+      "line": 346
+    },
+    {
+      "method": "GET",
+      "path": "/api/instruments",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instruments.js",
+      "line": 47
+    },
+    {
+      "method": "POST",
+      "path": "/api/instruments",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": [
+        "requireModuleEnabled(instrumentLoans)",
+        "authenticate",
+        "requireRole(admin)",
+        "validator×4"
+      ],
+      "file": "backend/routes/instruments.js",
+      "line": 221
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/instruments/:id",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 310
+    },
+    {
+      "method": "GET",
+      "path": "/api/instruments/:id",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instruments.js",
+      "line": 201
+    },
+    {
+      "method": "PUT",
+      "path": "/api/instruments/:id",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 272
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/instruments/:id/photo",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 362
+    },
+    {
+      "method": "POST",
+      "path": "/api/instruments/:id/photo",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": [
+        "requireModuleEnabled(instrumentLoans)",
+        "authenticate",
+        "requireRole(admin)",
+        "multerMiddleware"
+      ],
+      "file": "backend/routes/instruments.js",
+      "line": 329
+    },
+    {
+      "method": "POST",
+      "path": "/api/instruments/bulk-delete",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 153
+    },
+    {
+      "method": "POST",
+      "path": "/api/instruments/bulk-toggle-loanable",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 183
+    },
+    {
+      "method": "GET",
+      "path": "/api/instruments/export",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 116
+    },
+    {
+      "method": "POST",
+      "path": "/api/instruments/import",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instruments.js",
+      "line": 131
+    },
+    {
+      "method": "GET",
+      "path": "/api/loans",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 38
+    },
+    {
+      "method": "POST",
+      "path": "/api/loans",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": [
+        "requireModuleEnabled(instrumentLoans)",
+        "authenticate",
+        "requireApproved",
+        "validator×4"
+      ],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 98
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/loans/:id",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 157
+    },
+    {
+      "method": "POST",
+      "path": "/api/loans/:id/approve",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 132
+    },
+    {
+      "method": "GET",
+      "path": "/api/loans/:id/pdf",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 169
+    },
+    {
+      "method": "POST",
+      "path": "/api/loans/:id/reject",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 137
+    },
+    {
+      "method": "POST",
+      "path": "/api/loans/:id/return",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 146
+    },
+    {
+      "method": "GET",
+      "path": "/api/loans/expiring",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 78
+    },
+    {
+      "method": "GET",
+      "path": "/api/loans/mine",
+      "access": "autenticato",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 23
+    },
+    {
+      "method": "GET",
+      "path": "/api/loans/overdue",
+      "access": "admin",
+      "module": "instrumentLoans",
+      "middleware": ["requireModuleEnabled(instrumentLoans)", "authenticate", "requireRole(admin)"],
+      "file": "backend/routes/instrumentLoans.js",
+      "line": 65
+    },
+    {
+      "method": "POST",
+      "path": "/api/messaging/signal_cli/webhook",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/messagingWebhook.js",
+      "line": 39
+    },
+    {
+      "method": "POST",
+      "path": "/api/messaging/telegram/webhook",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/messagingWebhook.js",
+      "line": 39
+    },
+    {
+      "method": "GET",
+      "path": "/api/messaging/whatsapp_cloud/webhook",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/messagingWebhook.js",
+      "line": 24
+    },
+    {
+      "method": "POST",
+      "path": "/api/messaging/whatsapp_cloud/webhook",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/messagingWebhook.js",
+      "line": 39
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/academic-years",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate"],
+      "file": "backend/routes/monteOre/academicYears.js",
+      "line": 27
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/me",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 63
+    },
+    {
+      "method": "PUT",
+      "path": "/api/monte-ore/me",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 130
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/me/amendments",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 323
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/amendments",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 275
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/amendments/add-new-day",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 81
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/me/calendar",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherCalendar.js",
+      "line": 28
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/regenerate-slots",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherCalendar.js",
+      "line": 56
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/schedules",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 156
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/monte-ore/me/schedules/:id",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 203
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/monte-ore/me/schedules/:id",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 181
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/me/slots",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherCalendar.js",
+      "line": 78
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/slots/:id/change-room",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 190
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/slots/:id/change-time",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 149
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/slots/:id/move-to",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 229
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/slots/:id/toggle",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherCalendar.js",
+      "line": 103
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/slots/select",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherAmendments.js",
+      "line": 291
+    },
+    {
+      "method": "POST",
+      "path": "/api/monte-ore/me/submit",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 234
+    },
+    {
+      "method": "GET",
+      "path": "/api/monte-ore/me/threshold",
+      "access": "autenticato",
+      "module": "monteOre",
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "file": "backend/routes/monteOre/teacherProposals.js",
+      "line": 38
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/agenda",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 169
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/announcements",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 357
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/concerts",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 105
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/display-config",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 58
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/institute",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 43
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/stats",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/public.js",
+      "line": 283
+    },
+    {
+      "method": "GET",
+      "path": "/api/ready",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/app.js",
+      "line": 370
+    },
+    {
+      "method": "GET",
+      "path": "/api/rules",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/rules.js",
+      "line": 22
+    },
+    {
+      "method": "GET",
+      "path": "/api/rules/:role",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/rules.js",
+      "line": 275
+    },
+    {
+      "method": "PUT",
+      "path": "/api/rules/:role",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×13"],
+      "file": "backend/routes/rules.js",
+      "line": 290
+    },
+    {
+      "method": "GET",
+      "path": "/api/rules/exceptions",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/rules.js",
+      "line": 36
+    },
+    {
+      "method": "POST",
+      "path": "/api/rules/exceptions",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rules.js",
+      "line": 142
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/rules/exceptions/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rules.js",
+      "line": 267
+    },
+    {
+      "method": "PUT",
+      "path": "/api/rules/exceptions/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rules.js",
+      "line": 247
+    },
+    {
+      "method": "POST",
+      "path": "/api/rules/exceptions/:id/cancel-overlapping",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rules.js",
+      "line": 225
+    },
+    {
+      "method": "POST",
+      "path": "/api/rules/exceptions/preview-overlaps",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/rules.js",
+      "line": 163
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/buildings",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 45
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/buildings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×3"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 156
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/buildings/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 190
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/buildings/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 145
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/buildings/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 183
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/structure/buildings/:id/checkin-default",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 109
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/buildings/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 174
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/buildings/checkin-defaults",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/buildings.js",
+      "line": 67
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/checkin-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/checkInSettings.js",
+      "line": 18
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/checkin-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/checkInSettings.js",
+      "line": 36
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/equipment",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/equipment.js",
+      "line": 30
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/equipment",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×2"],
+      "file": "backend/routes/structure/equipment.js",
+      "line": 41
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/equipment-templates",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 23
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/equipment-templates",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 122
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/equipment-templates/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 155
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/equipment-templates/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 145
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/equipment-templates/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 29
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/equipment-templates/export.csv",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 49
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/equipment-templates/import",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipmentTemplates.js",
+      "line": 71
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/equipment/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipment.js",
+      "line": 61
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/equipment/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/equipment.js",
+      "line": 54
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/export.csv",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/importExport.js",
+      "line": 27
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/import",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/importExport.js",
+      "line": 141
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/institutes",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/institutes.js",
+      "line": 72
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/institutes",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator"],
+      "file": "backend/routes/structure/institutes.js",
+      "line": 113
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/institutes/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/instituteAdmin.js",
+      "line": 37
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/institutes/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/institutes.js",
+      "line": 93
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/institutes/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/institutes.js",
+      "line": 126
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/institutes/:id/logo",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/instituteAdmin.js",
+      "line": 71
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/institutes/:id/logo",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/structure/instituteAdmin.js",
+      "line": 53
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/institutes/public",
+      "access": "pubblico",
+      "module": null,
+      "middleware": [],
+      "file": "backend/routes/structure/institutes.js",
+      "line": 23
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/module-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/moduleSettings.js",
+      "line": 28
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/module-settings",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/moduleSettings.js",
+      "line": 42
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/module-settings/registry",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/moduleSettings.js",
+      "line": 24
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 55
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/rooms",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "validator×3"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 244
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/rooms/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomsAdmin.js",
+      "line": 92
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 233
+    },
+    {
+      "method": "PUT",
+      "path": "/api/structure/rooms/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 257
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/structure/rooms/:id/photo",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomsAdmin.js",
+      "line": 84
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/rooms/:id/photo",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/structure/roomsAdmin.js",
+      "line": 47
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms/:id/qr",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomQr.js",
+      "line": 49
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/rooms/:id/qr/regenerate",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomQr.js",
+      "line": 138
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/rooms/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 48
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms/qr-overview",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/structure/rooms/qr/bulk-regenerate",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomQr.js",
+      "line": 161
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms/qr/download-all",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/structure/roomQr.js",
+      "line": 84
+    },
+    {
+      "method": "GET",
+      "path": "/api/structure/rooms/search",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/structure/rooms.js",
+      "line": 99
+    },
+    {
+      "method": "GET",
+      "path": "/api/users",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 228
+    },
+    {
+      "method": "POST",
+      "path": "/api/users",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 175
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/users/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 519
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 285
+    },
+    {
+      "method": "PUT",
+      "path": "/api/users/:id",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 446
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/:id/approve",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 256
+    },
+    {
+      "method": "PUT",
+      "path": "/api/users/:id/monte-ore-override",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 306
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/:id/reject",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 265
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/:id/reset-bounce",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 275
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/:id/send-setup-link",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 630
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/bulk-approve",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 545
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/bulk-delete",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 565
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/export.csv",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 77
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/import",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "file": "backend/routes/users.js",
+      "line": 145
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me/bot-bindings",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/botBindings.js",
+      "line": 28
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/users/me/bot-bindings/:id",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/botBindings.js",
+      "line": 76
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/me/bot-bindings/confirm",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/botBindings.js",
+      "line": 68
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/me/bot-bindings/init",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/botBindings.js",
+      "line": 50
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me/gdpr/consent",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/gdpr.js",
+      "line": 259
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/me/gdpr/consent",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate"],
+      "file": "backend/routes/gdpr.js",
+      "line": 290
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/me/gdpr/delete-request",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "gdprLimiter"],
+      "file": "backend/routes/gdpr.js",
+      "line": 188
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me/gdpr/export",
+      "access": "autenticato",
+      "module": null,
+      "middleware": ["authenticate", "requireApproved", "gdprLimiter"],
+      "file": "backend/routes/gdpr.js",
+      "line": 75
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/pending/count",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 250
+    },
+    {
+      "method": "POST",
+      "path": "/api/users/send-setup-links-bulk",
+      "access": "admin",
+      "module": null,
+      "middleware": ["authenticate", "requireRole(admin)"],
+      "file": "backend/routes/users.js",
+      "line": 669
+    }
+  ],
+  "files": {
+    "backend/app.js": {
+      "services": ["emailService", "storage"],
+      "models": [],
+      "lib": ["dbErrors", "domainError", "logger", "sentry"]
+    },
+    "backend/routes/analytics.js": {
+      "services": ["analyticsMetrics", "analyticsPdf"],
+      "models": ["Booking", "Building", "Room", "User"],
+      "lib": ["domainError", "institutionTime"]
+    },
+    "backend/routes/announcements.js": {
+      "services": ["audienceMatcher"],
+      "models": ["Announcement"],
+      "lib": ["pagination"]
+    },
+    "backend/routes/announcementsAdmin.js": {
+      "services": ["announcementEmail", "audienceMatcher"],
+      "models": ["Announcement", "Building", "Course", "User"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/appIcons.js": { "services": [], "models": [], "lib": [] },
+    "backend/routes/auditLog.js": {
+      "services": ["auditIntegrity"],
+      "models": ["AuditLog", "User"],
+      "lib": ["pagination"]
+    },
+    "backend/routes/auth.js": {
+      "services": [
+        "auth/sendPasswordReset",
+        "authSecurity",
+        "authSession",
+        "storage",
+        "twoFa",
+        "twoFaFlow"
+      ],
+      "models": ["Course", "PasswordResetToken", "User"],
+      "lib": ["access", "domainError", "logger"]
+    },
+    "backend/routes/backups.js": {
+      "services": ["backupScheduler"],
+      "models": ["BackupSettings"],
+      "lib": ["config", "domainError", "logger"]
+    },
+    "backend/routes/bookingTemplates.js": {
+      "services": ["bookingLifecycle"],
+      "models": ["BookingTemplate", "Building", "Room"],
+      "lib": ["institutionTime"]
+    },
+    "backend/routes/bookingTypes.js": {
+      "services": [],
+      "models": ["BookingTypeCatalog"],
+      "lib": ["domainError", "sanitize"]
+    },
+    "backend/routes/bookings/adminActions.js": {
+      "services": ["bookingLifecycle"],
+      "models": ["Booking"],
+      "lib": []
+    },
+    "backend/routes/bookings/approvals.js": {
+      "services": ["bookingLifecycle"],
+      "models": ["Booking", "Building", "Room"],
+      "lib": []
+    },
+    "backend/routes/bookings/availability.js": {
+      "services": ["bookingValidator"],
+      "models": ["Booking", "BookingQuota", "BookingRule", "Equipment", "Room", "User"],
+      "lib": ["access", "institutionTime"]
+    },
+    "backend/routes/bookings/checkIn.js": {
+      "services": [],
+      "models": ["Booking", "Building", "Institute", "Room"],
+      "lib": ["checkInPolicy", "network"]
+    },
+    "backend/routes/bookings/concerts.js": {
+      "services": ["storage"],
+      "models": ["Booking", "ConcertInfo"],
+      "lib": ["access"]
+    },
+    "backend/routes/bookings/create.js": {
+      "services": ["bookingLifecycle", "bookingSuggestions"],
+      "models": ["Booking", "User"],
+      "lib": ["access"]
+    },
+    "backend/routes/bookings/read.js": {
+      "services": ["icalService"],
+      "models": ["Booking", "Building", "ConcertInfo", "Equipment", "Institute", "Room", "User"],
+      "lib": ["access", "checkInPolicy", "institutionTime", "pagination", "secrets"]
+    },
+    "backend/routes/bookings/recurring.js": {
+      "services": ["bookingLifecycle", "recurrenceExpander"],
+      "models": ["Booking", "BookingRecurrence", "BookingRule", "Building", "Room"],
+      "lib": ["access"]
+    },
+    "backend/routes/bookings/updateAndCancel.js": {
+      "services": ["bookingLifecycle"],
+      "models": [],
+      "lib": []
+    },
+    "backend/routes/botBindings.js": {
+      "services": ["messaging/rateLimit"],
+      "models": ["BotBinding", "ChatSession"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/contractTypes.js": {
+      "services": [],
+      "models": ["ContractType", "Institute", "MonteOreProposal", "User"],
+      "lib": ["access", "domainError", "logger"]
+    },
+    "backend/routes/courseLevels.js": {
+      "services": [],
+      "models": ["CourseLevel"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/courses.js": {
+      "services": [],
+      "models": ["Course", "User"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/cspReport.js": { "services": [], "models": [], "lib": ["logger", "sentry"] },
+    "backend/routes/docs.js": { "services": [], "models": [], "lib": ["domainError"] },
+    "backend/routes/excelExport.js": {
+      "services": ["excelExporter"],
+      "models": [],
+      "lib": ["domainError"]
+    },
+    "backend/routes/gdpr.js": {
+      "services": ["removal"],
+      "models": [
+        "AuditLog",
+        "Booking",
+        "Building",
+        "Instrument",
+        "InstrumentLoan",
+        "Room",
+        "User",
+        "UserConsent"
+      ],
+      "lib": ["access", "domainError", "logger"]
+    },
+    "backend/routes/groupRoleMap.js": {
+      "services": [],
+      "models": ["GroupRoleMap", "OAuthSettings"],
+      "lib": ["crypto", "domainError", "group-role-map", "ms-graph"]
+    },
+    "backend/routes/instrumentLoanRules.js": {
+      "services": [],
+      "models": ["Course", "InstrumentLoanRule"],
+      "lib": ["access", "domainError"]
+    },
+    "backend/routes/instrumentLoans.js": {
+      "services": ["instrumentLoanPdf", "loanLifecycle"],
+      "models": ["Institute", "Instrument", "InstrumentLoan"],
+      "lib": ["access", "domainError", "institutionTime", "pagination"]
+    },
+    "backend/routes/instruments.js": {
+      "services": ["instrumentImporter", "loanLifecycle", "storage"],
+      "models": ["Instrument", "InstrumentLoan", "User"],
+      "lib": ["access", "domainError"]
+    },
+    "backend/routes/integrations.js": {
+      "services": ["integrations/importWorkflow", "integrations/isidata/csvImporter"],
+      "models": ["IntegrationSyncRun", "User"],
+      "lib": ["domainError", "pagination"]
+    },
+    "backend/routes/loanQuotas.js": {
+      "services": [],
+      "models": ["Instrument", "InstrumentLoanQuota"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/mailOutbox.js": {
+      "services": ["emailService"],
+      "models": ["MailOutbox"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/mailSettings.js": {
+      "services": ["emailService"],
+      "models": ["MailSettings"],
+      "lib": ["crypto", "domainError"]
+    },
+    "backend/routes/mailTemplates.js": {
+      "services": ["emailService", "mailTemplateDefaults", "templateRenderer"],
+      "models": ["MailTemplate"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/messagingSettings.js": {
+      "services": ["messaging", "messaging/telegramSetup"],
+      "models": ["MessagingSettings"],
+      "lib": ["crypto", "domainError"]
+    },
+    "backend/routes/messagingWebhook.js": {
+      "services": ["messaging", "messaging/adapters/whatsapp_cloud"],
+      "models": [],
+      "lib": []
+    },
+    "backend/routes/monteOre/academicYears.js": {
+      "services": ["academicYearContext", "monteOreCalendarService"],
+      "models": ["MonteOreSettings"],
+      "lib": []
+    },
+    "backend/routes/monteOre/adminAcademicYears.js": {
+      "services": [
+        "academicYearBootstrap",
+        "academicYearConfig",
+        "monteOreCalendarService",
+        "monteOreCalendarUpdateService",
+        "monteOreWorkflowService"
+      ],
+      "models": ["Institute", "MonteOreSettings"],
+      "lib": []
+    },
+    "backend/routes/monteOre/adminProposals.js": {
+      "services": ["monteOreBookingGenerator", "monteOreSlotService", "monteOreWorkflowService"],
+      "models": [
+        "Building",
+        "MonteOreProposal",
+        "MonteOreSchedule",
+        "MonteOreSettings",
+        "MonteOreSlot",
+        "Room",
+        "User"
+      ],
+      "lib": ["pagination"]
+    },
+    "backend/routes/monteOre/amendmentDecisions.js": {
+      "services": ["monteOreWorkflowService"],
+      "models": ["MonteOreAmendment", "MonteOreSlot", "User"],
+      "lib": []
+    },
+    "backend/routes/monteOre/amendmentInbox.js": {
+      "services": [],
+      "models": ["MonteOreAmendment", "MonteOreProposal", "MonteOreSlot", "User"],
+      "lib": []
+    },
+    "backend/routes/monteOre/examSessions.js": {
+      "services": ["academicYearContext", "monteOreCalendarUpdateService"],
+      "models": ["MonteOreSettings", "MonteOreSuspension"],
+      "lib": []
+    },
+    "backend/routes/monteOre/imports.js": {
+      "services": [
+        "academicYearContext",
+        "monteOreImportService",
+        "monteOreTemplateService",
+        "monteOreWorkflowService"
+      ],
+      "models": ["MonteOreSettings", "MonteOreSuspension", "User"],
+      "lib": []
+    },
+    "backend/routes/monteOre/settings.js": {
+      "services": [
+        "academicYearBootstrap",
+        "academicYearConfig",
+        "academicYearContext",
+        "monteOreCalendarUpdateService",
+        "monteOreWorkflowService"
+      ],
+      "models": ["MonteOreSettings"],
+      "lib": []
+    },
+    "backend/routes/monteOre/suspensions.js": {
+      "services": ["academicYearContext", "monteOreCalendarUpdateService"],
+      "models": ["BookingRuleException", "MonteOreSettings", "MonteOreSuspension"],
+      "lib": []
+    },
+    "backend/routes/monteOre/teacherAmendments.js": {
+      "services": [
+        "academicYearContext",
+        "monteOrePlanRules",
+        "monteOreSlotService",
+        "monteOreWorkflowService"
+      ],
+      "models": [
+        "MonteOreAmendment",
+        "MonteOreProposal",
+        "MonteOreSettings",
+        "MonteOreSlot",
+        "Room"
+      ],
+      "lib": []
+    },
+    "backend/routes/monteOre/teacherCalendar.js": {
+      "services": [
+        "academicYearContext",
+        "monteOreCalendarService",
+        "monteOrePlanRules",
+        "monteOreSlotService",
+        "monteOreWorkflowService"
+      ],
+      "models": ["MonteOreProposal", "MonteOreSettings", "MonteOreSlot", "MonteOreSuspension"],
+      "lib": []
+    },
+    "backend/routes/monteOre/teacherProposals.js": {
+      "services": [
+        "academicYearContext",
+        "monteOreSlotService",
+        "monteOreThresholdService",
+        "monteOreWorkflowService"
+      ],
+      "models": [
+        "Building",
+        "MonteOreProposal",
+        "MonteOreSchedule",
+        "MonteOreSettings",
+        "MonteOreSlot",
+        "Room"
+      ],
+      "lib": []
+    },
+    "backend/routes/oauthSettings.js": {
+      "services": [],
+      "models": ["OAuthSettings"],
+      "lib": ["crypto", "emailDomainPolicy"]
+    },
+    "backend/routes/ops.js": {
+      "services": ["opsSnapshot"],
+      "models": [],
+      "lib": ["logger", "pagination", "slowQueryRecorder"]
+    },
+    "backend/routes/public.js": {
+      "services": ["audienceMatcher", "kioskStats"],
+      "models": ["Announcement", "Booking", "Building", "ConcertInfo", "Institute", "Room", "User"],
+      "lib": ["domainError", "institutionTime"]
+    },
+    "backend/routes/quotas.js": {
+      "services": [],
+      "models": ["BookingQuota"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/rules.js": {
+      "services": ["exceptionOverlapService"],
+      "models": ["BookingRule", "BookingRuleException", "Room"],
+      "lib": ["access", "domainError"]
+    },
+    "backend/routes/rulesPreview.js": {
+      "services": ["bookingValidator"],
+      "models": [],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/buildings.js": {
+      "services": ["removal"],
+      "models": ["Building", "Equipment", "Institute", "Room"],
+      "lib": ["domainError", "sanitize"]
+    },
+    "backend/routes/structure/checkInSettings.js": {
+      "services": [],
+      "models": ["Institute"],
+      "lib": ["domainError", "network"]
+    },
+    "backend/routes/structure/equipment.js": {
+      "services": [],
+      "models": ["Equipment", "Room"],
+      "lib": ["domainError", "sanitize"]
+    },
+    "backend/routes/structure/equipmentTemplates.js": {
+      "services": [],
+      "models": ["EquipmentTemplate"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/importExport.js": {
+      "services": ["structureImporter"],
+      "models": ["Building", "Institute"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/instituteAdmin.js": {
+      "services": ["removal", "storage"],
+      "models": ["Institute"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/institutes.js": {
+      "services": [],
+      "models": ["Building", "Equipment", "Institute", "Room"],
+      "lib": ["domainError", "institutionTimeBoot", "logger"]
+    },
+    "backend/routes/structure/moduleSettings.js": {
+      "services": ["moduleFlags"],
+      "models": ["Institute"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/roomQr.js": {
+      "services": ["roomQrCard", "zipStore"],
+      "models": ["Building", "Institute", "Room"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/structure/rooms.js": {
+      "services": ["removal"],
+      "models": ["Booking", "Building", "Equipment", "Institute", "Room"],
+      "lib": ["checkInPolicy", "domainError", "sanitize"]
+    },
+    "backend/routes/structure/roomsAdmin.js": {
+      "services": ["removal", "storage"],
+      "models": ["Room"],
+      "lib": ["domainError"]
+    },
+    "backend/routes/users.js": {
+      "services": [
+        "auth/sendSetupLink",
+        "integrations/isidata/csvImporter",
+        "removal",
+        "teacherContractService",
+        "users/csvImport"
+      ],
+      "models": ["ContractType", "Course", "User"],
+      "lib": ["domainError", "logger", "pagination", "sanitize"]
+    },
+    "backend/routes/usersOverview.js": {
+      "services": [],
+      "models": ["OAuthSettings", "User"],
+      "lib": ["domainError", "group-role-map"]
+    },
+    "backend/routes/waitlist.js": {
+      "services": ["bookingLifecycle", "bookingValidator", "waitlistService"],
+      "models": ["BookingWaitlist", "Building", "Room"],
+      "lib": ["access"]
+    }
+  }
+}
