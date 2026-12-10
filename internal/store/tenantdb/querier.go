@@ -6,6 +6,7 @@ package tenantdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -395,6 +396,38 @@ type Querier interface {
 	MoTeacherOverlap(ctx context.Context, arg MoTeacherOverlapParams) (int32, error)
 	MoUserByID(ctx context.Context, id int32) (User, error)
 	MoUsersByIDs(ctx context.Context, ids []int32) ([]User, error)
+	// Worker di invio delle mail (internal/outbox): prelievo e aggiornamento delle
+	// righe di mail_outbox come services/mailOutboxScheduler.js della 1.x, più la
+	// pulizia delle righe inviate di services/retentionScheduler.js.
+	//
+	// Il "lease" di una riga è quello della 1.x: dentro un'unica istruzione si
+	// bloccano le righe dovute con FOR UPDATE SKIP LOCKED e si sposta
+	// "nextAttemptAt" avanti di qualche minuto, così né un'altra istanza Go né un
+	// worker 1.x sullo stesso database la riprendono finché il lease non scade.
+	// Il nuovo "nextAttemptAt" fa anche da gettone: gli aggiornamenti successivi
+	// valgono solo se la riga è ancora pending con quel valore, cioè se nessun
+	// altro l'ha ripresa dopo la scadenza del lease.
+	// claimBatch + MailOutbox.update({ nextAttemptAt: now + 5 min }) della 1.x:
+	// fino a @batch righe pending dovute, per priorità e poi per scadenza.
+	// previous_attempt_at è la scadenza originale, da ripristinare se la riga
+	// torna disponibile senza tentativi (arresto del worker).
+	OutboxClaim(ctx context.Context, arg OutboxClaimParams) ([]OutboxClaimRow, error)
+	// MailSettings.findByPk(1) di readConfig: configurazione SMTP dell'istituto.
+	OutboxMailSettings(ctx context.Context) (OutboxMailSettingsRow, error)
+	// Invio fallito: tentativi, stato ('pending' per un nuovo tentativo, 'dead'
+	// dopo maxAttempts o per hard bounce), prossima scadenza e ultimo errore.
+	OutboxMarkFailed(ctx context.Context, arg OutboxMarkFailedParams) (int64, error)
+	// Invio riuscito: status 'sent', sentAt, lastError azzerato.
+	OutboxMarkSent(ctx context.Context, arg OutboxMarkSentParams) (int64, error)
+	// Hard bounce: User.update({ emailBouncedAt, emailBouncedReason }) sugli
+	// utenti non cancellati con quell'indirizzo e non già segnati.
+	OutboxMarkUserBounced(ctx context.Context, arg OutboxMarkUserBouncedParams) (int64, error)
+	// pruneMailOutbox della 1.x: elimina le righe 'sent' più vecchie della
+	// retention. Le righe 'dead' restano per l'ispezione dell'admin.
+	OutboxPruneSent(ctx context.Context, cutoff *time.Time) (int64, error)
+	// Riga prelevata ma non tentata (arresto ordinato): torna disponibile con la
+	// scadenza originale, senza contare un tentativo.
+	OutboxRelease(ctx context.Context, arg OutboxReleaseParams) (int64, error)
 	RateLimitDecrement(ctx context.Context, key string) error
 	// Contatori del rate limiting (rate_limit_buckets), come
 	// backend/lib/pgRateLimitStore.js della 1.x: finestra fissa, un UPSERT
