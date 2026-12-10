@@ -27,9 +27,9 @@ async function notifyAdminsOfPendingBooking(booking) {
           user: admin,
           booking,
           kind: 'booking_pending_admin',
-          // requester info embedded nel context: il template legge user.* in
-          // intestazione, quindi sostituiamo lo "user" con il richiedente
-          // mantenendo l'email di destinazione = admin.email.
+          // Il modello legge {{user.*}} come richiedente: il contesto è il
+          // proprietario della prenotazione, la mail va all'admin (una per admin).
+          aboutUser: booking.user || null,
           extra: {
             requesterName:
               `${booking.user?.firstName ?? ''} ${booking.user?.lastName ?? ''}`.trim(),

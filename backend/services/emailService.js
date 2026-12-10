@@ -355,7 +355,14 @@ async function enqueueMail({
   }
 }
 
-async function sendBookingEmail({ user, booking, kind, extra }) {
+/**
+ * Accoda la notifica di una prenotazione.
+ * @param {object} p.user       destinatario: indirizzo e preferenze di notifica
+ * @param {object} [p.aboutUser] persona di cui parla la mail ({{user.*}} nel
+ *   modello); default = destinatario. Gli avvisi agli admin passano qui il
+ *   richiedente, mentre la mail va all'admin.
+ */
+async function sendBookingEmail({ user, booking, kind, extra, aboutUser }) {
   if (!user?.email || user.emailNotifications === false) return;
   // Preferenza granulare per tipologia (default true se mai impostata)
   const prefField = KIND_PREF_FIELD[kind];
@@ -368,10 +375,17 @@ async function sendBookingEmail({ user, booking, kind, extra }) {
   if (kind === 'ghost_cancellation' && booking?.room && !isCheckInRequired(booking.room)) return;
   // Idempotency key naturale: stesso booking + stesso kind = stessa email.
   // Per gli announcement bulk il caller passa idempotencyKey custom.
-  const idempotencyKey = booking?.id ? `booking:${booking.id}:${kind}` : null;
+  // Le notifiche al proprietario hanno un solo destinatario; quando la stessa
+  // prenotazione avvisa più persone (gli admin) la chiave include il
+  // destinatario, altrimenti la dedup ne lascerebbe passare uno solo.
+  // aboutUser passato (anche null) = mail per un destinatario diverso dal soggetto.
+  const perRecipient = aboutUser !== undefined && user.id != null;
+  const idempotencyKey = booking?.id
+    ? `booking:${booking.id}:${kind}${perRecipient ? `:to:${user.id}` : ''}`
+    : null;
   // buildBookingContext porta già institute/now (nel fuso dell'istituto);
   // institute:null evita di rileggerlo in renderAndQueue.
-  const vars = await buildBookingContext({ user, booking, extra });
+  const vars = await buildBookingContext({ user: aboutUser || user, booking, extra });
   await mailContext.renderAndQueue(kind, vars, {
     to: user.email,
     institute: null,
