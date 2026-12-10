@@ -4,8 +4,13 @@
 //  2. connessione al database dell'istituto presa dal suo pool
 //     (platform.PoolManager, Acquire con timeout), messa nel contesto con
 //     reqctx.WithTenantDB e restituita a fine richiesta, anche dopo un panic;
-//  3. solo sulle rotte autenticate, auth.Service.Authenticate con lo
-//     UserStore del tenant (authstore.Store).
+//  3. i middleware trasversali di Options.Middlewares.TenantDB (rate limit,
+//     origin guard, audit: vedi NewSecurity);
+//  4. solo sulle rotte autenticate, auth.Service.Authenticate con lo
+//     UserStore del tenant (authstore.Store), seguito da audit.CaptureActor.
+//
+// Options.Middlewares.Outer avvolge l'intero handler del Router (header di
+// sicurezza, limite del body) e .Tenant sta fra 1 e 2.
 //
 // L'autenticazione non vale per tutte le rotte: Stack.Public e
 // Stack.Authenticated avvolgono il singolo handler, Router li applica per
@@ -24,6 +29,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/audit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/authstore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
@@ -93,6 +99,8 @@ type Options struct {
 	Users auth.UserStore
 	// Logger; nil → slog.Default().
 	Logger *slog.Logger
+	// Middlewares sono i middleware trasversali (NewSecurity); zero = nessuno.
+	Middlewares Middlewares
 }
 
 // Stack contiene le catene di middleware già composte. È immutabile e sicuro
@@ -102,6 +110,9 @@ type Stack struct {
 	authn   Middleware
 	conns   TenantConns
 	log     *slog.Logger
+	outer   Middleware // Middlewares.Outer
+	tenant  Middleware // Middlewares.Tenant
+	afterDB Middleware // Middlewares.TenantDB
 }
 
 // NewStack compone i middleware. Gli errori sono di cablaggio, all'avvio.
@@ -127,18 +138,23 @@ func NewStack(opts Options) (*Stack, error) {
 	if users == nil {
 		users = authstore.Store{}
 	}
+	// CaptureActor passa l'utente autenticato al middleware di audit, che
+	// sta più in alto nella catena e non vede il contesto a valle.
 	return &Stack{
 		resolve: tenancy.Resolve(opts.Registry, opts.Tenancy),
-		authn:   opts.Auth.Authenticate(users),
+		authn:   Chain(opts.Auth.Authenticate(users), audit.CaptureActor),
 		conns:   opts.Conns,
 		log:     log.With("component", "httpx"),
+		outer:   Chain(opts.Middlewares.Outer...),
+		tenant:  Chain(opts.Middlewares.Tenant...),
+		afterDB: Chain(opts.Middlewares.TenantDB...),
 	}, nil
 }
 
 // Public avvolge h con tenant e connessione al DB, senza autenticazione
 // (login, dati pubblici dell'istituto, registrazione).
 func (s *Stack) Public(h http.Handler) http.Handler {
-	return s.resolve(s.tenantDB(h))
+	return s.resolve(s.tenant(s.tenantDB(s.afterDB(h))))
 }
 
 // Authenticated avvolge h con tenant, connessione al DB e autenticazione:
@@ -146,7 +162,7 @@ func (s *Stack) Public(h http.Handler) http.Handler {
 // profilo (auth.RequireRole, auth.RequireApproved, …) si aggiungono attorno
 // a h, dentro questa catena.
 func (s *Stack) Authenticated(h http.Handler) http.Handler {
-	return s.resolve(s.tenantDB(s.authn(h)))
+	return s.Public(s.authn(h))
 }
 
 // RequireUser applica solo l'autenticazione, per rotte già dentro la catena
@@ -252,8 +268,9 @@ func (t tenantRegistrar) Handle(pattern string, h http.Handler) { t.rt.Public(pa
 // Stack restituisce lo stack del router.
 func (rt *Router) Stack() *Stack { return rt.stack }
 
-// Handler restituisce l'handler completo: recupero dai panic e 404/405 in
-// JSON per le rotte sconosciute (apierror.JSONFallback).
+// Handler restituisce l'handler completo: recupero dai panic, middleware
+// Outer dello Stack (header di sicurezza, limite del body) e 404/405 in JSON
+// per le rotte sconosciute (apierror.JSONFallback).
 func (rt *Router) Handler() http.Handler {
-	return Recover(rt.stack.log)(apierror.JSONFallback(rt.mux))
+	return Recover(rt.stack.log)(rt.stack.outer(apierror.JSONFallback(rt.mux)))
 }
