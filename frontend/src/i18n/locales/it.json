@@ -2327,7 +2327,16 @@
       "move_to": "Sposta lezione",
       "add_new_day": "Nuova data"
     },
-    "projectedHours": "Ore annuali risultanti (anteprima): {{hours}} h"
+    "projectedHours": "Ore annuali risultanti (anteprima): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Rifiuta variazione",
+      "description": "Indica il motivo del rifiuto: è obbligatorio e verrà mostrato al docente.",
+      "label": "Motivo del rifiuto",
+      "placeholder": "Es. aula non disponibile per lavori",
+      "required": "Inserisci il motivo del rifiuto",
+      "cancel": "Annulla",
+      "confirm": "Rifiuta"
+    }
   },
   "announcements": {
     "page_title": "Bacheca avvisi",

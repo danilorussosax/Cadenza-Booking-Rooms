@@ -2327,7 +2327,16 @@
       "move_to": "Mover clase",
       "add_new_day": "Nueva fecha"
     },
-    "projectedHours": "Horas anuales resultantes (vista previa): {{hours}} h"
+    "projectedHours": "Horas anuales resultantes (vista previa): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Rechazar variación",
+      "description": "Indica el motivo del rechazo: es obligatorio y se mostrará al docente.",
+      "label": "Motivo del rechazo",
+      "placeholder": "Ej. aula no disponible por obras",
+      "required": "Introduce el motivo del rechazo",
+      "cancel": "Cancelar",
+      "confirm": "Rechazar"
+    }
   },
   "announcements": {
     "page_title": "Tablón de anuncios",

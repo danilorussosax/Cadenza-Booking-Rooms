@@ -2327,7 +2327,16 @@
       "move_to": "Unterricht verschieben",
       "add_new_day": "Neuer Termin"
     },
-    "projectedHours": "Resultierende Jahresstunden (Vorschau): {{hours}} h"
+    "projectedHours": "Resultierende Jahresstunden (Vorschau): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Änderungsantrag ablehnen",
+      "description": "Geben Sie den Ablehnungsgrund an: Er ist erforderlich und wird der Lehrkraft angezeigt.",
+      "label": "Ablehnungsgrund",
+      "placeholder": "Z. B. Raum wegen Bauarbeiten nicht verfügbar",
+      "required": "Geben Sie den Ablehnungsgrund ein",
+      "cancel": "Abbrechen",
+      "confirm": "Ablehnen"
+    }
   },
   "announcements": {
     "page_title": "Mitteilungen",

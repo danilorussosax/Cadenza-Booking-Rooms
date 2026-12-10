@@ -2327,7 +2327,16 @@
       "move_to": "Déplacer le cours",
       "add_new_day": "Nouvelle date"
     },
-    "projectedHours": "Heures annuelles résultantes (aperçu) : {{hours}} h"
+    "projectedHours": "Heures annuelles résultantes (aperçu) : {{hours}} h",
+    "rejectAmendment": {
+      "title": "Refuser la demande de modification",
+      "description": "Indiquez le motif du refus : il est obligatoire et sera affiché à l’enseignant.",
+      "label": "Motif du refus",
+      "placeholder": "Ex. : salle indisponible pour travaux",
+      "required": "Saisissez le motif du refus",
+      "cancel": "Annuler",
+      "confirm": "Refuser"
+    }
   },
   "announcements": {
     "page_title": "Annonces",

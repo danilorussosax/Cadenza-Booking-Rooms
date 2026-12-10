@@ -1,5 +1,6 @@
 import { AmendmentReview } from '@/components/monteOre/AmendmentEditor';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { type MonteOreAmendment } from '@/api/monteOre';
@@ -7,6 +8,7 @@ import { roomsApi } from '@/api/rooms';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { FieldError } from '@/components/ui/field-error';
 import {
   Dialog,
   DialogContent,
@@ -110,7 +112,11 @@ export function AmendmentActions({
   );
 }
 
-function RejectAmendmentDialog({
+/**
+ * Rifiuto di una variazione: il motivo è obbligatorio (il server risponde
+ * «Inserisci il motivo del rifiuto» se manca) e viene mostrato al docente.
+ */
+export function RejectAmendmentDialog({
   onClose,
   onSubmit,
   isPending,
@@ -119,7 +125,10 @@ function RejectAmendmentDialog({
   onSubmit: (reason: string) => void;
   isPending: boolean;
 }) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const missing = reason.trim() === '';
   return (
     <Dialog
       open
@@ -129,30 +138,47 @@ function RejectAmendmentDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Rifiuta variazione</DialogTitle>
-          <DialogDescription>
-            Inserisci una motivazione (opzionale): verrà mostrata al docente.
-          </DialogDescription>
+          <DialogTitle>{t('monteWorkflow.rejectAmendment.title')}</DialogTitle>
+          <DialogDescription>{t('monteWorkflow.rejectAmendment.description')}</DialogDescription>
         </DialogHeader>
-        <Textarea
-          rows={3}
-          maxLength={1024}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="Es. aula non disponibile per lavori"
-        />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Annulla
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={() => onSubmit(reason.trim())}
-            disabled={isPending}
-          >
-            Rifiuta
-          </Button>
-        </DialogFooter>
+        <form
+          className="space-y-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            setAttempted(true);
+            if (!missing) onSubmit(reason.trim());
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="amendment-reject-reason">
+              {t('monteWorkflow.rejectAmendment.label')} *
+            </Label>
+            <Textarea
+              id="amendment-reject-reason"
+              rows={3}
+              maxLength={1024}
+              required
+              aria-required
+              aria-invalid={attempted && missing}
+              aria-describedby={attempted && missing ? 'amendment-reject-error' : undefined}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t('monteWorkflow.rejectAmendment.placeholder')}
+            />
+            <FieldError id="amendment-reject-error">
+              {attempted && missing ? t('monteWorkflow.rejectAmendment.required') : undefined}
+            </FieldError>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+              {t('monteWorkflow.rejectAmendment.cancel')}
+            </Button>
+            <Button type="submit" variant="destructive" disabled={isPending}>
+              {t('monteWorkflow.rejectAmendment.confirm')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

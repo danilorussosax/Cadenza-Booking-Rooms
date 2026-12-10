@@ -2327,7 +2327,16 @@
       "move_to": "Move lesson",
       "add_new_day": "New date"
     },
-    "projectedHours": "Resulting annual hours (preview): {{hours}} h"
+    "projectedHours": "Resulting annual hours (preview): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Reject change request",
+      "description": "Give the reason for the rejection: it is required and will be shown to the teacher.",
+      "label": "Reason for rejection",
+      "placeholder": "E.g. room unavailable due to works",
+      "required": "Enter the reason for the rejection",
+      "cancel": "Cancel",
+      "confirm": "Reject"
+    }
   },
   "announcements": {
     "page_title": "Announcements",
