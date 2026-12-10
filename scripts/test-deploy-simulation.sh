@@ -478,5 +478,14 @@ check "nessun 'moduli risolti più moderni'"      hasnt "$OUT" "moduli risolti p
 check "deploy completato (api.js = v13)"         test "$(cat "$VPS/backend/routes/api.js")" = v13
 reset_budgets
 
+section "(n) modulo solo di sviluppo (dev) più vecchio del server: NON blocca"
+LOCK_DEV_OLD='{"lockfileVersion":3,"packages":{"":{},"node_modules/bar":{"version":"1.0.0"},"node_modules/bar/node_modules/foo":{"version":"0.9.0","dev":true}}}'
+commit_with_frontend_lock v14 "$LOCK_DEV_OLD"
+reset_budgets; run_deploy --yes
+check "exit 0"                                   test "$RC" -eq 0
+check "nessun 'moduli risolti più moderni'"      hasnt "$OUT" "moduli risolti più moderni"
+check "deploy completato (api.js = v14)"         test "$(cat "$VPS/backend/routes/api.js")" = v14
+reset_budgets
+
 printf '\n\033[1mRisultato: %d PASS, %d FAIL\033[0m\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

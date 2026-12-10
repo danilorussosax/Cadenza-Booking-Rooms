@@ -202,6 +202,13 @@ const GENERIC_CODES_WITH_DETAILS = new Set([
   'UPLOAD_FAILED',
   'SEND_FAILED',
   'AUTO_CONFIGURE_FAILED',
+  // Validazione campi (lib/sanitize.js): il server nomina il campo e i valori ammessi.
+  'INVALID_ENUM',
+  'INVALID_TYPE',
+  'OUT_OF_RANGE',
+  // Il server riporta i minuti richiesti e le lezioni coinvolte.
+  'MIN_INTERVAL_VIOLATED',
+  'CALENDAR_IMPACT_CONFIRMATION',
 ]);
 
 /**

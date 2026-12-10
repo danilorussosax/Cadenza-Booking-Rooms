@@ -19,6 +19,13 @@ const JWT_SECRET = getJwtSecret();
  * così il client distingue dal classico "token scaduto" e può fare un logout
  * pulito senza tentare retry.
  */
+// Rotte che un admin senza 2FA può ancora usare per attivarlo (oltre a /api/auth/2fa/*).
+const ADMIN_2FA_SETUP_PATHS = new Set([
+  '/api/auth/me',
+  '/api/auth/logout',
+  '/api/auth/change-password',
+]);
+
 async function authenticate(req, res, next) {
   try {
     const auth = req.headers.authorization || '';
@@ -26,6 +33,12 @@ async function authenticate(req, res, next) {
     if (!token) return res.status(401).json({ error: 'Token mancante' });
 
     const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    // Il token temporaneo dopo la password (`tfa: 'pre'`, services/twoFa.js)
+    // vale solo per /api/auth/2fa/verify e /resend: non è una sessione, altrimenti
+    // la sola password aggirerebbe il secondo fattore.
+    if (decoded.tfa !== undefined) {
+      return res.status(401).json({ error: 'Token non valido o scaduto' });
+    }
     const user = await User.findByPk(decoded.id);
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'Utente non valido o disabilitato' });
@@ -50,12 +63,10 @@ async function authenticate(req, res, next) {
     // tranne quelle del flusso 2FA stesso (/api/auth/2fa/*) e operazioni di
     // sessione (/api/auth/me, /api/auth/logout) che servono al setup.
     if (isAdmin(user) && !user.twoFaEnabled) {
-      const path = req.path || '';
-      const isAuthBypass =
-        path.startsWith('/2fa/') ||
-        path === '/me' ||
-        path === '/logout' ||
-        path === '/change-password';
+      // Percorso completo (baseUrl + path): req.path da solo è relativo al router,
+      // quindi '/me' valeva anche per /api/monte-ore/me o /api/bookings/waitlist/me.
+      const path = `${req.baseUrl || ''}${req.path || ''}`.replace(/\/+$/, '');
+      const isAuthBypass = path.startsWith('/api/auth/2fa/') || ADMIN_2FA_SETUP_PATHS.has(path);
       if (!isAuthBypass) {
         const blocked = enforceAdminTwoFa(user, res);
         if (blocked) return;
