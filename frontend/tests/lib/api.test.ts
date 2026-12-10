@@ -261,6 +261,27 @@ describe('lib/api · httpErrorMessage', () => {
     expect(httpErrorMessage(err)).toBe('Al massimo 162 ore annuali.');
   });
 
+  it('code con dettagli essenziali nel messaggio server → vince il server anche se tradotto', () => {
+    i18n.addResourceBundle(
+      'it',
+      'translation',
+      { errors: { code: { MIN_INTERVAL_VIOLATED: 'Serve un intervallo minimo.' } } },
+      true,
+      true,
+    );
+    const err = new HttpError(400, {
+      error: 'Devono passare almeno 30 minuti tra una prenotazione e l’altra (gap attuale: 10 min)',
+      code: 'MIN_INTERVAL_VIOLATED',
+    });
+    expect(httpErrorMessage(err)).toBe(
+      'Devono passare almeno 30 minuti tra una prenotazione e l’altra (gap attuale: 10 min)',
+    );
+    // senza messaggio server resta la frase tradotta come riserva
+    expect(httpErrorMessage(new HttpError(400, { error: '', code: 'MIN_INTERVAL_VIOLATED' }))).toBe(
+      'Serve un intervallo minimo.',
+    );
+  });
+
   it('code senza chiave i18n → fallback al messaggio del server (params ignorati)', () => {
     const err = new HttpError(400, {
       error: 'Messaggio server',
