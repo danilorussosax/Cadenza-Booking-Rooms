@@ -11,6 +11,33 @@ import (
 )
 
 type Querier interface {
+	// Registro di audit (audit_log): scrittura con catena di hash e letture
+	// dell'API admin. Replicano backend/middleware/audit.js, models/AuditLog.js,
+	// services/auditIntegrity.js e routes/auditLog.js della 1.x. Prefisso
+	// "Audit" per non collidere con le query delle altre aree.
+	// Serializza gli accodamenti alla catena nel database dell'istituto: la 1.x
+	// legge l'ultima riga e inserisce senza lock, e due scritture concorrenti
+	// possono agganciarsi allo stesso prevHash (chain_gap alla verifica). Il
+	// lock vale fino alla fine della transazione.
+	AuditChainLock(ctx context.Context, lockKey int64) error
+	// L'ultima riga della catena nell'ordine della verifica ("createdAt", id),
+	// come il beforeCreate di AuditLog.
+	AuditChainTail(ctx context.Context) (AuditChainTailRow, error)
+	// Il totale per la paginazione, con gli stessi filtri di AuditListEntries.
+	AuditCountEntries(ctx context.Context, arg AuditCountEntriesParams) (int64, error)
+	// Una riga con createdAt = updatedAt, come Sequelize.
+	AuditInsert(ctx context.Context, arg AuditInsertParams) (int32, error)
+	// GET /api/admin/audit-log: filtri facoltativi (NULL = assente), ordine
+	// createdAt DESC, id DESC, con l'autore (include "actor" della 1.x: LEFT
+	// JOIN, gli utenti soft-deleted non compaiono). q è già un pattern ILIKE.
+	AuditListEntries(ctx context.Context, arg AuditListEntriesParams) ([]AuditListEntriesRow, error)
+	// GET /api/admin/audit-log/target-types: valori distinti in ordine.
+	AuditTargetTypes(ctx context.Context) ([]string, error)
+	// Una pagina della verifica della catena, in ordine ("createdAt", id). La
+	// 1.x pagina con OFFSET; qui la paginazione è per chiave (dopo l'ultima riga
+	// vista), con lo stesso risultato su una tabella ferma e senza rileggere le
+	// pagine precedenti.
+	AuditVerifyPage(ctx context.Context, arg AuditVerifyPageParams) ([]AuditVerifyPageRow, error)
 	// clearFailedAttempts: azzera contatore e blocco solo se c'è qualcosa da
 	// azzerare (come la 1.x, che altrimenti non scrive).
 	AuthClearFailedLogins(ctx context.Context, arg AuthClearFailedLoginsParams) error
@@ -274,6 +301,13 @@ type Querier interface {
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
+	RateLimitDecrement(ctx context.Context, key string) error
+	// Contatori del rate limiting (rate_limit_buckets), come
+	// backend/lib/pgRateLimitStore.js della 1.x: finestra fissa, un UPSERT
+	// atomico per richiesta, orologio del database condiviso da tutti i processi.
+	// Conta un colpo; a finestra scaduta riparte da 1 con una finestra nuova.
+	RateLimitIncrement(ctx context.Context, arg RateLimitIncrementParams) (RateLimitIncrementRow, error)
+	RateLimitReset(ctx context.Context, key string) error
 	SetRoomPhoto(ctx context.Context, arg SetRoomPhotoParams) (Room, error)
 	SetRoomQrToken(ctx context.Context, arg SetRoomQrTokenParams) (SetRoomQrTokenRow, error)
 	// Un token per aula: ids[i] riceve tokens[i].
