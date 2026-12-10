@@ -19,16 +19,16 @@ Ramo: `rewrite/go-v2`. Fonte: _Cadenza Cloud 2.0 — Studio progettuale in 10 pu
 
 Rilevata su `main` @ `b79d48d`, versione 1.23.0.
 
-| Voce                                | Valore                                                                                                                                    |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint HTTP (`router.<verbo>`)    | 280 (115 GET, 103 POST, 29 PUT, 3 PATCH, 30 DELETE)                                                                                       |
-| File di route                       | 43 in `backend/routes/` + sottocartelle `bookings/`, `monteOre/`, `structure/`                                                            |
-| Modelli Sequelize                   | 46 (17 paranoid)                                                                                                                          |
-| Servizi                             | ~70 in `backend/services/`, ~30 in `backend/lib/`                                                                                         |
-| Righe JS backend (esclusi test)     | ~51.700                                                                                                                                   |
-| File di test backend                | 164                                                                                                                                       |
-| Job schedulati (`services/jobs.js`) | reminder, retention, mailOutbox, backup, excelExport, backupVerify (+ leader election, `SchedulerLease`)                                  |
-| Moduli critici da preservare        | `bookingValidator`, `bookingLifecycle`, `monteOreBookingGenerator`, `monteOreWorkflowService`, `loanLifecycle`, `checkInPolicy`, `access` |
+| Voce                                  | Valore                                                                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Endpoint HTTP registrati sotto `/api` | **323** (129 GET, 124 POST, 31 PUT, 6 PATCH, 33 DELETE): admin 201, autenticati 90, pubblici 32. Dettaglio in [`inventario-api.md`](inventario-api.md) |
+| File di route                         | 43 in `backend/routes/` + sottocartelle `bookings/`, `monteOre/`, `structure/`                                                                         |
+| Modelli Sequelize                     | 46 (17 paranoid)                                                                                                                                       |
+| Servizi                               | ~70 in `backend/services/`, ~30 in `backend/lib/`                                                                                                      |
+| Righe JS backend (esclusi test)       | ~51.700                                                                                                                                                |
+| File di test backend                  | 164                                                                                                                                                    |
+| Job schedulati (`services/jobs.js`)   | reminder, retention, mailOutbox, backup, excelExport, backupVerify (+ leader election, `SchedulerLease`)                                               |
+| Moduli critici da preservare          | `bookingValidator`, `bookingLifecycle`, `monteOreBookingGenerator`, `monteOreWorkflowService`, `loanLifecycle`, `checkInPolicy`, `access`              |
 
 ## Struttura del codice prevista
 
@@ -52,15 +52,18 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 
 ### Fase 0 — Analisi e baseline
 
-- [ ] Inventario completo rotte → handler → servizi → modelli (`docs/v2/inventario-api.md`)
-- [ ] Test di contratto sulle API critiche della 1.x (prenotazioni, Monte Ore, auth), riusabili contro il backend Go
+- [x] Inventario completo rotte → middleware → servizi → modelli ([`inventario-api.md`](inventario-api.md), generato da `scripts/v2/inventory-api.cjs`, verificato in CI con `--check`)
+- [x] Prima tranche di test di contratto (`e2e/contract/`, 33 test: auth, ruoli, sonde, struttura, prenotazioni con concorrenza, Monte Ore). `npm --prefix e2e run test:contract`; contro un altro backend: `CONTRACT_BASE_URL=http://host:porta`
+- [ ] Estendere i contratti: ricorrenze, waitlist, check-in, prestiti, quote, approvazioni, import, export
 - [ ] Baseline k6 sulla 1.x: p95/p99, RSS, query per richiesta (base: `loadtest/`)
 - [ ] Snapshot dello schema Postgres di produzione e dataset anonimizzato per i test
 - [ ] Profilo del validatore prenotazioni (10–15 query a chiamata): ridurre i round trip _prima_ di confrontare Node e Go
 
 ### Fase 1 — Fondazioni
 
-- [ ] Toolchain Go, `go.mod`, layout delle cartelle, lint (`golangci-lint`), job CI dedicato
+- [x] Toolchain Go, `go.mod`, layout `cmd/` + `internal/`, job CI `v2` (gofmt, vet, test con race detector, build)
+- [x] Ciclo di vita comune dei processi (`internal/service`: slog JSON, SIGTERM, shutdown graduale) e `GET /api/health` del core conforme al contratto 1.x
+- [ ] `golangci-lint` con configurazione condivisa
 - [ ] Registro `cadenza_platform` (UUID, slug, stato, moduli, piano, riferimento al segreto DB, shard, versione schema)
 - [ ] Tenant resolver: host canonico → tenant → pool autorizzato; host sconosciuti rifiutati, nessun fallback
 - [ ] Contesto immutabile per richiesta (tenant ID, pool, fuso orario, identità) e nessuna configurazione d'istituto globale
@@ -100,6 +103,23 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [ ] Freeze delle scritture, drain dei job, backup verificato
 - [ ] Solo migrazioni additive; switch, smoke test, osservazione
 - [ ] Rollback: rilascio Node.js e schema compatibile conservati; mai due scheduler o due backend che scrivono insieme
+
+## Risultati della fase 0
+
+Difetti della 1.x emersi dall'inventario e dalle prove dei contratti (10 dicembre 2026). Vanno corretti su `main` (sono bug di produzione) e la 2.0 non deve replicarli.
+
+| #   | Difetto                                                                                                                                                            | Dove                                                                            | Effetto                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1   | Una seconda `DELETE /api/bookings/:id` su una prenotazione già annullata risponde 200, riscrive `cancelledAt`/`cancelReason` e **rimanda l'email di annullamento** | `services/bookingLifecycle.js` `cancel()`: la mail non controlla `wasCancelled` | Doppio clic o retry del client → email duplicate                                  |
+| 2   | `GET /api/monte-ore/me` non controlla il ruolo e **crea** una `MonteOreProposal` per chiunque sia approvato, studenti e admin compresi                             | `routes/monteOre/teacherProposals.js:63`                                        | Righe spurie nel Monte Ore; una GET con effetti collaterali. Contratto in `fixme` |
+| 3   | `authenticate` e `requireRole('admin')` eseguiti due volte su 15 rotte admin del Monte Ore (`router.use('/:id', …)` più la rotta)                                  | `routes/monteOre/adminProposals.js:127`                                         | Una `User.findByPk` in più per richiesta                                          |
+
+Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
+
+- **Forma degli errori**: la lettura di una prenotazione altrui dà `403 FORBIDDEN`, la cancellazione `403` senza `code`. Gli errori di `express-validator` hanno `details` ma non `code`. Una rotta `/api` sconosciuta risponde con la pagina HTML di Express invece che in JSON.
+- **Conflitto di prenotazione**: `400 BOOKING_CONFLICT`, non `409`. Il frontend dipende dal `code`, quindi lo stato si può cambiare solo insieme al client.
+- **Esposizione dei campi utente**: `/api/auth/login` e `/api/auth/me` restituiscono il modello quasi intero (`icalTokenHash`, `failedLoginAttempts`, `lockedUntil`, `tokenVersion`, campi di sync esterni). I segreti veri sono già esclusi (`toSafeJSON`). In Go servono DTO espliciti.
+- **Integrità sotto concorrenza**: verificata. 12 richieste parallele sullo stesso slot danno una sola `201` e 11 `BOOKING_CONFLICT`.
 
 ## Criteri di successo
 
