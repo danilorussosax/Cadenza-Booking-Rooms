@@ -98,9 +98,11 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
   - letture (`internal/api/bookingsreadapi`): lista, dettaglio, disponibilità, utilizzo; 164/164 risposte identiche;
   - mail (`internal/mail`): righe di `mail_outbox` identiche in 74/74 casi.
 - [x] Deciso (10/12): l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`), come la 1.x che non ordina
-- [ ] Link nelle mail per istituto (host del tenant) e worker di invio; mail `claim_waitlist` (`waitlist.Notifier`) e promemoria
+- [x] Worker di invio (`cmd/worker`, `internal/outbox`, go-mail): lease come la 1.x (coesiste con il worker 1.x, ogni riga inviata una volta), retry e backoff, hard bounce, equità fra istituti; 16/16 casi identici
+- [ ] Link nelle mail per istituto (host del tenant); mail `claim_waitlist` (`waitlist.Notifier`) e promemoria; invio sincrono `deliver: 'security'` dal core
 - [x] Nucleo del Monte Ore (`internal/monteore`, senza HTTP): anno accademico, calendario, slot, regole del piano, workflow con `ready`/`blockers`/`actions`, soglie, vincoli Z2/Z3, contratti, rivalidazione, generazione delle prenotazioni tramite `bookingadapter` (savepoint nella transazione del Monte Ore); 8.322 casi confrontati con i servizi Node, 0 differenze
-- [ ] Rotte del Monte Ore (docente e admin) sopra il nucleo; `Notifier` per le mail `monte_ore_*`; aggiornamento del calendario con conferma d'impatto, import Excel, template, sessioni d'esame, inbox delle variazioni
+- [x] Rotte del Monte Ore: docente (`monteoreapi`, 19 rotte, 207/207 casi identici) e admin (`monteoreadminapi`, 33 rotte, 234/234; mail `monte_ore_*` 135/135), con calendario a conferma d'impatto, sessioni d'esame, sospensioni, inbox delle variazioni. Le prenotazioni del piano si confrontano per contenuto: gli id dipendono dall'ordine di creazione e dai ritentativi
+- [ ] Import Excel del Monte Ore e template xlsx
 - [ ] Rotte prenotazioni non ancora portate: `pending`, `checkin-candidates`, `ical`, ricorrenze, concerti, check-in, azioni admin
 
 - [ ] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap`
@@ -110,7 +112,8 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 
 ### Fase 4 — Worker e Processor
 
-- [ ] Email/outbox, reminder, retention, backup e verifica, export Excel, report PDF
+- [x] Worker delle mail (vedi fase 3)
+- [ ] Reminder, retention, backup e verifica, export Excel, report PDF
 - [ ] Import Isidata con anteprima e transazione; bot di messaggistica
 - [ ] River per tenant con dispatch equo; audit con hash-chain
 

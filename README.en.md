@@ -21,7 +21,14 @@
 ### What changes in 2.0
 
 - **One database per conservatory** (`cadenza_<id>`) plus a central registry `cadenza_platform`; the institute is recognised by its subdomain (`<slug>.cadenza.it`, `e2e.localhost` in development) and an unknown host never falls back to a default institute.
-- **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Only `core` is operational today.
+- **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Operational: `core` and `worker` (email delivery).
+
+### Status on 10 December 2026
+
+- **190 of the 323 1.x APIs** are served by the Go backend; **33/33 contract tests** pass against the Go server.
+- Done: full authentication (2FA, registration, passwords, iCal, OAuth redirecting to the institute), users, audit, structure, courses, bookings (validation, lifecycle, reads), Monte Ore (teacher and admin), rules, quotas, types, admin mail, email worker.
+- Every area is compared with the 1.x Node code on the same PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differences, apart from the intended differences documented in the packages.
+- In progress: instrument loans, check-in, concerts and public kiosk, remaining structure and admin settings, messaging bots, file imports. Then phases 5 (SaaS console, subdomains) and 6 (cutover).
 - **Same API as 1.x**: same paths, statuses, error codes and JSON; the React/PWA frontend does not change. 1.x tokens and passwords remain valid.
 - **Tenant schema identical to 1.x**: `migrations/tenant/00001` is generated from the PostgreSQL schema that 1.x creates (`scripts/v2/schema-tenant-da-1x.sh`), not written by hand.
 

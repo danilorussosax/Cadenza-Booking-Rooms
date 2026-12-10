@@ -21,7 +21,14 @@
 ### Cosa cambia nella 2.0
 
 - **Un database per conservatorio** (`cadenza_<id>`) più un registro centrale `cadenza_platform`; l'istituto si riconosce dal sottodominio (`<slug>.cadenza.it`, in sviluppo `e2e.localhost`) e nessun host sconosciuto ricade su un istituto di default.
-- **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Oggi è operativo solo `core`.
+- **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Operativi: `core` e `worker` (invio delle mail).
+
+### Stato al 10 dicembre 2026
+
+- **190 delle 323 API** della 1.x servite dal backend Go; **33/33 test di contratto** passano contro il server Go.
+- Fatti: autenticazione completa (2FA, registrazione, password, iCal, OAuth con redirect sull'istituto), utenti, audit, strutture, corsi, prenotazioni (validazione, ciclo di vita, letture), Monte Ore (docente e admin), regole, quote, tipi, posta admin, worker delle mail.
+- Ogni area è confrontata con il codice Node della 1.x sullo stesso PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differenze, salvo le differenze volute documentate nei pacchetti.
+- In corso: prestito strumenti, check-in, concerti e kiosk pubblico, strutture rimanenti e impostazioni admin, bot di messaggistica, import di file. Poi fasi 5 (console SaaS, sottodomini) e 6 (passaggio).
 - **Stesse API della 1.x**: stessi percorsi, stati, codici d'errore e JSON; il frontend React/PWA non cambia. Gli stessi token e le stesse password della 1.x sono validi.
 - **Schema dei tenant identico a quello della 1.x**: `migrations/tenant/00001` è generato dallo schema PostgreSQL che crea la 1.x (`scripts/v2/schema-tenant-da-1x.sh`), non scritto a mano.
 
