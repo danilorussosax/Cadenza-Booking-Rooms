@@ -1,0 +1,163 @@
+// Package oauth contiene l'accesso con Google e Microsoft della 2.0:
+//
+//   - le regole della 1.x che non dipendono dal protocollo: whitelist dei
+//     domini email (lib/emailDomainPolicy.js) e ruolo dai gruppi Microsoft
+//     365 (lib/group-role-map.js), confrontate con la 1.x;
+//   - il protocollo: authorization code con PKCE, state e nonce in un cookie
+//     cifrato (Flow, Sealer), verifica dell'id_token OIDC (go-oidc), profilo
+//     e gruppi da Microsoft Graph dietro l'interfaccia Graph.
+//
+// Il pacchetto non conosce il database né HTTP lato server: il
+// find-or-create dell'utente e le rotte stanno in internal/api/authapi.
+package oauth
+
+import (
+	"sort"
+	"strings"
+)
+
+// isJSSpace è la classe \s delle espressioni regolari di JavaScript.
+func isJSSpace(r rune) bool {
+	switch r {
+	case 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20, 0xa0, 0x1680, 0x2028, 0x2029,
+		0x202f, 0x205f, 0x3000, 0xfeff:
+		return true
+	}
+	return r >= 0x2000 && r <= 0x200a
+}
+
+// jsTrim è String.prototype.trim.
+func jsTrim(s string) string { return strings.TrimFunc(s, isJSSpace) }
+
+// ParseAllowedDomains replica parseAllowedDomains: la colonna CSV
+// allowedEmailDomains divisa su virgole, punti e virgola e spazi, in
+// minuscolo, senza "@" iniziale, senza vuoti né doppioni, nell'ordine.
+func ParseAllowedDomains(raw string) []string {
+	parts := strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ';' || isJSSpace(r) })
+	var out []string
+	seen := map[string]bool{}
+	for _, p := range parts {
+		p = strings.TrimPrefix(strings.ToLower(jsTrim(p)), "@")
+		if p == "" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return out
+}
+
+// EmailDomain replica extractEmailDomain: il tratto dopo l'ultima "@", in
+// minuscolo e senza spazi ai lati; ok=false senza "@" o con la "@" in fondo.
+func EmailDomain(email string) (string, bool) {
+	at := strings.LastIndex(email, "@")
+	if at < 0 || at == len(email)-1 {
+		return "", false
+	}
+	return jsTrim(strings.ToLower(email[at+1:])), true
+}
+
+// IsEmailAllowed replica isEmailAllowed: lista vuota = nessuna restrizione,
+// altrimenti il dominio deve essere esattamente uno della lista.
+func IsEmailAllowed(email string, allowed []string) bool {
+	if len(allowed) == 0 {
+		return true
+	}
+	d, ok := EmailDomain(email)
+	if !ok {
+		return false
+	}
+	for _, a := range allowed {
+		if a == d {
+			return true
+		}
+	}
+	return false
+}
+
+// RejectedDomain è il dominio mostrato nel redirect
+// oauth_domain_not_allowed: lowerEmail.split('@').pop().
+func RejectedDomain(lowerEmail string) string {
+	i := strings.LastIndex(lowerEmail, "@")
+	return lowerEmail[i+1:]
+}
+
+// Ruoli di Cadenza assegnabili dai gruppi.
+const (
+	RoleAdmin    = "admin"
+	RoleDocente  = "docente"
+	RoleStudente = "studente"
+)
+
+// Rule è una regola gruppo M365 → ruolo; vince la Priority più bassa.
+type Rule struct {
+	Group    string
+	Role     string
+	Priority int32
+}
+
+// GroupNames sono i nomi dei gruppi di oauth_settings (nil o vuoto →
+// default della 1.x).
+type GroupNames struct {
+	Direzione, Amministrazione, Docenti, Studenti *string
+}
+
+// DefaultRules replica defaultRulesFromSettings: Direzione e
+// Amministrazione → admin, Docenti → docente, Studenti → studente, senza le
+// regole con il nome vuoto (dopo il trim).
+func DefaultRules(g GroupNames) []Rule {
+	or := func(p *string, def string) string {
+		if p == nil || *p == "" {
+			return def
+		}
+		return *p
+	}
+	all := []Rule{
+		{or(g.Direzione, "Direzione"), RoleAdmin, 1},
+		{or(g.Amministrazione, "Amministrazione"), RoleAdmin, 2},
+		{or(g.Docenti, "Docenti"), RoleDocente, 4},
+		{or(g.Studenti, "Studenti"), RoleStudente, 5},
+	}
+	var out []Rule
+	for _, r := range all {
+		if jsTrim(r.Group) != "" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// ResolveRole replica resolveCadenzaRole: fra le regole il cui gruppo
+// (trim, minuscole) è fra quelli dell'utente vince la priority più bassa (a
+// parità, l'ordine delle regole); "" se nessuna o se l'utente non ha gruppi.
+func ResolveRole(groups []string, rules []Rule) string {
+	if len(groups) == 0 {
+		return ""
+	}
+	set := map[string]bool{}
+	for _, g := range groups {
+		set[strings.ToLower(jsTrim(g))] = true
+	}
+	var matched []Rule
+	for _, r := range rules {
+		g := strings.ToLower(jsTrim(r.Group))
+		if r.Group != "" && g != "" && set[g] {
+			matched = append(matched, r)
+		}
+	}
+	if len(matched) == 0 {
+		return ""
+	}
+	sort.SliceStable(matched, func(i, j int) bool { return matched[i].Priority < matched[j].Priority })
+	return matched[0].Role
+}
+
+// GroupSnapshot è l'istantanea salvata in users.m365Groups:
+// groups.map(g => String(g).toLowerCase()), senza trim.
+func GroupSnapshot(groups []string) []string {
+	out := make([]string, len(groups))
+	for i, g := range groups {
+		out[i] = strings.ToLower(g)
+	}
+	return out
+}

@@ -1,0 +1,173 @@
+package oauth
+
+import (
+	"encoding/json"
+	"os"
+	"reflect"
+	"testing"
+	"time"
+)
+
+// golden è testdata/node_policy_golden.json, generato con il codice della
+// 1.x da internal/api/authapi/testdata/gen/flows.js.
+type golden struct {
+	Domains []struct {
+		List    *string  `json:"list"`
+		Parsed  []string `json:"parsed"`
+		Email   string   `json:"email"`
+		Allowed bool     `json:"allowed"`
+	} `json:"domains"`
+	Roles []struct {
+		Settings *struct {
+			Direzione       *string `json:"groupDirezione"`
+			Amministrazione *string `json:"groupAmministrazione"`
+			Docenti         *string `json:"groupDocenti"`
+			Studenti        *string `json:"groupStudenti"`
+		} `json:"settings"`
+		Custom bool     `json:"custom"`
+		Groups []string `json:"groups"`
+		Rules  []struct {
+			Group    string `json:"groupDisplayName"`
+			Role     string `json:"role"`
+			Priority int32  `json:"priority"`
+		} `json:"rules"`
+		Role *string `json:"role"`
+	} `json:"roles"`
+}
+
+func loadGolden(t *testing.T) golden {
+	t.Helper()
+	data, err := os.ReadFile("testdata/node_policy_golden.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var g golden
+	if err := json.Unmarshal(data, &g); err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+// TestDominiComeLa1x confronta whitelist e controllo dei domini con
+// lib/emailDomainPolicy.js.
+func TestDominiComeLa1x(t *testing.T) {
+	for _, c := range loadGolden(t).Domains {
+		raw := ""
+		if c.List != nil {
+			raw = *c.List
+		}
+		parsed := ParseAllowedDomains(raw)
+		want := c.Parsed
+		if len(want) == 0 {
+			want = nil
+		}
+		if !reflect.DeepEqual(parsed, want) {
+			t.Errorf("ParseAllowedDomains(%q) = %q, 1.x %q", raw, parsed, c.Parsed)
+		}
+		if got := IsEmailAllowed(c.Email, parsed); got != c.Allowed {
+			t.Errorf("IsEmailAllowed(%q, %q) = %v, 1.x %v", c.Email, raw, got, c.Allowed)
+		}
+	}
+}
+
+// TestRuoliComeLa1x confronta le regole predefinite e la risoluzione del
+// ruolo dai gruppi M365 con lib/group-role-map.js.
+func TestRuoliComeLa1x(t *testing.T) {
+	for _, c := range loadGolden(t).Roles {
+		var rules []Rule
+		if c.Custom {
+			for _, r := range c.Rules {
+				rules = append(rules, Rule{Group: r.Group, Role: r.Role, Priority: r.Priority})
+			}
+		} else {
+			var g GroupNames
+			if s := c.Settings; s != nil {
+				g = GroupNames{Direzione: s.Direzione, Amministrazione: s.Amministrazione, Docenti: s.Docenti, Studenti: s.Studenti}
+			}
+			rules = DefaultRules(g)
+			if len(rules) != len(c.Rules) {
+				t.Fatalf("DefaultRules(%+v): %d regole, 1.x %d", c.Settings, len(rules), len(c.Rules))
+			}
+			for i, r := range c.Rules {
+				if rules[i] != (Rule{Group: r.Group, Role: r.Role, Priority: r.Priority}) {
+					t.Errorf("DefaultRules regola %d = %+v, 1.x %+v", i, rules[i], r)
+				}
+			}
+		}
+		want := ""
+		if c.Role != nil {
+			want = *c.Role
+		}
+		if got := ResolveRole(c.Groups, rules); got != want {
+			t.Errorf("ResolveRole(%q, custom=%v, %+v) = %q, 1.x %q", c.Groups, c.Custom, c.Settings, got, want)
+		}
+	}
+}
+
+func TestGroupSnapshotEDominioRifiutato(t *testing.T) {
+	if got := GroupSnapshot([]string{" Docenti ", "STUDENTI"}); !reflect.DeepEqual(got, []string{" docenti ", "studenti"}) {
+		t.Errorf("GroupSnapshot = %q", got)
+	}
+	for in, want := range map[string]string{"a@b.it": "b.it", "a@b@c.it": "c.it", "nessuna": "nessuna"} {
+		if got := RejectedDomain(in); got != want {
+			t.Errorf("RejectedDomain(%q) = %q, atteso %q", in, got, want)
+		}
+	}
+}
+
+func TestSealer(t *testing.T) {
+	s, err := NewSealer([]byte("segreto"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
+	f, err := NewFlow(Google, "e2e.localhost", "http://e2e.localhost/api/auth/google/callback", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.State == "" || f.Nonce == "" || len(f.Verifier) < 43 || f.State == f.Nonce {
+		t.Fatalf("flusso incompleto: %+v", f)
+	}
+	v, err := s.Seal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Open(v, Google, "e2e.localhost", now.Add(time.Minute))
+	if err != nil || got != f {
+		t.Fatalf("Open = %+v, %v", got, err)
+	}
+	other, _ := NewSealer([]byte("altro"))
+	for name, try := range map[string]func() error{
+		"provider":   func() error { _, err := s.Open(v, Microsoft, "e2e.localhost", now); return err },
+		"host":       func() error { _, err := s.Open(v, Google, "altro.localhost", now); return err },
+		"scaduto":    func() error { _, err := s.Open(v, Google, "e2e.localhost", now.Add(FlowTTL)); return err },
+		"alterato":   func() error { _, err := s.Open(v[:len(v)-2]+"AA", Google, "e2e.localhost", now); return err },
+		"chiave":     func() error { _, err := other.Open(v, Google, "e2e.localhost", now); return err },
+		"spazzatura": func() error { _, err := s.Open("%%%", Google, "e2e.localhost", now); return err },
+	} {
+		if err := try(); err == nil {
+			t.Errorf("%s: flusso accettato", name)
+		}
+	}
+}
+
+func TestCheckMicrosoftIssuer(t *testing.T) {
+	const tid = "11111111-2222-3333-4444-555555555555"
+	tpl := "https://login.microsoftonline.com/{tenantid}/v2.0"
+	iss := "https://login.microsoftonline.com/" + tid + "/v2.0"
+	if err := checkMicrosoftIssuer(tpl, iss, tid, "common"); err != nil {
+		t.Errorf("common: %v", err)
+	}
+	if err := checkMicrosoftIssuer(tpl, iss, tid, tid); err != nil {
+		t.Errorf("tenant GUID: %v", err)
+	}
+	if err := checkMicrosoftIssuer(tpl, iss, tid, "99999999-2222-3333-4444-555555555555"); err == nil {
+		t.Error("tenant diverso accettato")
+	}
+	if err := checkMicrosoftIssuer(tpl, "https://evil/"+tid+"/v2.0", tid, "common"); err == nil {
+		t.Error("issuer estraneo accettato")
+	}
+	if err := checkMicrosoftIssuer(tpl, iss, "", "common"); err == nil {
+		t.Error("tid mancante accettato")
+	}
+}

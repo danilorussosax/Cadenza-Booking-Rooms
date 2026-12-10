@@ -168,7 +168,7 @@ func (h *handler) startTwoFA(w http.ResponseWriter, r *http.Request, q *tenantdb
 		apierror.WithExtra("sentTo", sentTo))
 
 	ttl := h.cfg.TwoFATTLMinutes
-	code, record, err := newChallenge(now, time.Duration(ttl)*time.Minute, "login")
+	code, record, err := newChallenge(h.random, now, time.Duration(ttl)*time.Minute, "login")
 	if err != nil {
 		return err
 	}
