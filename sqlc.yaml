@@ -1,0 +1,34 @@
+# sqlc: query SQL tipizzate per il database di ciascun istituto (cadenza_<id>).
+# Schema = migrazioni Goose dei tenant (00001 = schema della 1.x).
+# Rigenerare con:  go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
+# Un file di query per area (users.sql, structure.sql, …): i file generati sono
+# uno per file di query più models.go/db.go/querier.go condivisi.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations/tenant
+    queries: queries/tenant
+    gen:
+      go:
+        package: tenantdb
+        out: internal/store/tenantdb
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_enum_valid_method: true
+        emit_all_enum_values: true
+        emit_interface: true
+        overrides:
+          - db_type: pg_catalog.timestamptz
+            go_type: time.Time
+          - db_type: pg_catalog.timestamptz
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true
+          - db_type: date
+            go_type: time.Time
+          - db_type: date
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true

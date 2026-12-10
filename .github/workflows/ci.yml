@@ -230,14 +230,17 @@ jobs:
       - name: go test (race detector)
         run: go test -race -count=1 ./...
 
-      - name: Integrazione platform su Postgres (non devono risultare saltati)
+      - name: Integrazione su Postgres (non devono risultare saltati)
         # `go test` senza -v non mostra i test saltati: qui li eseguiamo in
         # chiaro e falliamo se mancano CADENZA_TEST_DATABASE_URL o il servizio.
         shell: bash
         run: |
-          go test -race -count=1 -v -run 'TestIntegrazione' ./internal/platform/ | tee "$RUNNER_TEMP/it.log"
+          go test -race -count=1 -v -run 'TestIntegrazione' ./internal/... | tee "$RUNNER_TEMP/it.log"
           grep -q -- '--- PASS: TestIntegrazione' "$RUNNER_TEMP/it.log"
           ! grep -q -- '--- SKIP' "$RUNNER_TEMP/it.log"
+
+      - name: Codice sqlc allineato alle query
+        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
 
       - name: go build
         run: go build ./...

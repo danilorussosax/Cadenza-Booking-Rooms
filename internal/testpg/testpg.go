@@ -1,0 +1,61 @@
+// Package testpg crea database PostgreSQL temporanei per i test d'integrazione.
+//
+// I test girano solo se è impostata CADENZA_TEST_DATABASE_URL (in CI c'è un
+// servizio Postgres 16; in locale un cluster qualsiasi su cui l'utente può
+// fare CREATE DATABASE), altrimenti vengono saltati.
+package testpg
+
+import (
+	"context"
+	"os"
+	"testing"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
+)
+
+// EnvURL è la variabile con il DSN del server Postgres dei test.
+const EnvURL = "CADENZA_TEST_DATABASE_URL"
+
+// TenantDB crea un database vuoto, gli applica le migrazioni dei tenant (lo
+// schema della 1.x) e restituisce un pool collegato. Il database viene
+// eliminato a fine test. Salta il test se EnvURL non è impostata.
+func TenantDB(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	dsn := os.Getenv(EnvURL)
+	if dsn == "" {
+		t.Skipf("%s non impostata: test PostgreSQL saltato", EnvURL)
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("testpg: connessione: %v", err)
+	}
+	name := "tenant_test_" + uuid.NewV4().String()[:8]
+	ident := pgx.Identifier{name}.Sanitize()
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+ident); err != nil {
+		_ = admin.Close(ctx)
+		t.Fatalf("testpg: create database: %v", err)
+	}
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.Database = name
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		pool.Close()
+		_, _ = admin.Exec(context.Background(), "DROP DATABASE IF EXISTS "+ident+" WITH (FORCE)")
+		_ = admin.Close(context.Background())
+	})
+	if _, err := platform.MigrateTenant(ctx, pool, nil); err != nil {
+		t.Fatalf("testpg: migrazioni tenant: %v", err)
+	}
+	return pool
+}
