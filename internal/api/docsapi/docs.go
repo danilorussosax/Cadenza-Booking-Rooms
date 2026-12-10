@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
@@ -127,7 +128,7 @@ func (d *docs) screenshot(w http.ResponseWriter, r *http.Request) error {
 	h := w.Header()
 	h.Set("Cache-Control", "public, max-age=86400")
 	h.Set("Content-Type", "image/png")
-	h.Set("ETag", `W/"`+strconv.FormatInt(info.Size(), 16)+"-"+strconv.FormatInt(info.ModTime().UnixMilli(), 16)+`"`)
+	h.Set("ETag", `W/"`+strconv.FormatInt(info.Size(), 16)+"-"+strconv.FormatInt(jsMtimeMs(info.ModTime()), 16)+`"`)
 	http.ServeContent(w, r, name, info.ModTime().Truncate(time.Second), f)
 	return nil
 }
@@ -190,4 +191,11 @@ func sendJSON(w http.ResponseWriter, r *http.Request, v any) error {
 		return err
 	}
 	return send(w, r, "application/json; charset=utf-8", bytes.TrimSuffix(buf.Bytes(), []byte("\n")))
+}
+
+// jsMtimeMs è il mtime in millisecondi come lo vede Node: fs.Stats.mtime è
+// new Date(Math.round(sec*1e3 + nsec/1e6)), quindi arrotondato e non
+// troncato. Serve a ETag e date identici a quelli della 1.x.
+func jsMtimeMs(t time.Time) int64 {
+	return int64(math.Round(float64(t.Unix())*1e3 + float64(t.Nanosecond())/1e6))
 }
