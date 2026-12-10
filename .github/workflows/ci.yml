@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    # rewrite/go-v2: ramo di Cadenza 2.0 (docs/v2/PIANO_V2.md), verificato a ogni push
+    branches: [main, develop, rewrite/go-v2]
   pull_request:
 
 # Cancella run precedenti sullo stesso branch quando arriva un nuovo push
@@ -187,6 +188,48 @@ jobs:
           path: frontend/dist
           retention-days: 7
 
+  v2:
+    # Cadenza 2.0: backend Go (cmd/, internal/) e inventario delle API 1.x
+    # che il backend Go deve coprire (docs/v2/inventario-api.*).
+    name: Cadenza 2.0 · Go + inventario API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l cmd internal)
+          if [ -n "$unformatted" ]; then echo "File da formattare con gofmt:"; echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test (race detector)
+        run: go test -race -count=1 ./...
+
+      - name: go build
+        run: go build ./...
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Install root + backend deps
+        run: npm ci && npm --prefix backend ci
+
+      - name: Inventario API aggiornato
+        # Fallisce se una rotta della 1.x cambia senza rigenerare l'inventario:
+        # node scripts/v2/inventory-api.cjs
+        run: node scripts/v2/inventory-api.cjs --check
+
   e2e:
     name: E2E · Playwright
     # Fisso a 24.04: Playwright non supporta ancora Ubuntu 26.04 (ubuntu-latest).
@@ -234,6 +277,14 @@ jobs:
       - name: Run E2E tests
         working-directory: e2e
         run: npm test
+        env:
+          CI: "true"
+
+      - name: Run API contract tests
+        # Contratto HTTP della 1.x (e2e/contract): la stessa suite girerà
+        # contro il backend Go della 2.0 con CONTRACT_BASE_URL.
+        working-directory: e2e
+        run: npm run test:contract
         env:
           CI: "true"
 
