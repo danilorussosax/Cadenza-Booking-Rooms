@@ -3,7 +3,7 @@
 const { can, assertCan, ACTIONS } = require('../../lib/access');
 
 const actors = {
-  admin: { id: 1, role: 'admin' },
+  admin: { id: 1, role: 'admin', status: 'approved' },
   teacher: { id: 2, role: 'teacher' },
   student: { id: 3, role: 'student' },
 };
@@ -44,6 +44,14 @@ describe('lib/access can()', () => {
     expect(can(null, 'booking:view', { userId: 1 })).toBe(false);
     expect(can(actors.student, 'booking:view', undefined)).toBe(false);
     expect(can(actors.admin, 'booking:view', undefined)).toBe(true);
+  });
+
+  it('un admin non approvato non ha i poteri di admin', () => {
+    for (const status of ['pending', 'rejected']) {
+      const admin = { id: 1, role: 'admin', status };
+      expect(can(admin, 'booking:view', { userId: 2 })).toBe(false);
+      expect(can(admin, 'booking:cancel', { userId: 2 })).toBe(false);
+    }
   });
 
   it('assertCan lancia 403 FORBIDDEN', () => {

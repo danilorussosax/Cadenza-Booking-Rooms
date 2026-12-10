@@ -20,6 +20,7 @@ const { withSerializableRetry } = require('../lib/serializableTx');
 const institutionTime = require('../lib/institutionTime');
 const mailContext = require('./mailContext');
 const rules = require('./monteOrePlanRules');
+const { isAdmin } = require('../lib/access');
 
 const { STATUS, fail, minuteOf, activeMinutes, amendmentOperations } = rules;
 
@@ -451,7 +452,7 @@ async function decideAmendment(
 ) {
   return transact(async (transaction) => {
     const plan = await loadPlan(id, transaction, true);
-    if (administrative && actor.role !== 'admin') fail('Non autorizzato', 'FORBIDDEN', 403);
+    if (administrative && !isAdmin(actor)) fail('Non autorizzato', 'FORBIDDEN', 403);
     if (administrative && (!operations?.length || !String(reason || '').trim()))
       fail('Inserisci modifiche e motivazione della rivalidazione');
     const amendment = administrative
