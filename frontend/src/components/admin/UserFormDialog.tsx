@@ -200,7 +200,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
             ...payload,
             ...contract,
             // Vuota = non cambiarla: il server rifiuta una stringa vuota (PASSWORD_POLICY).
-            newPassword: values.password?.trim() || undefined,
+            newPassword: values.password?.trim() ? values.password.trim() : undefined,
           })
         : await usersApi.create({ ...payload, ...contract, password: values.password ?? '' });
       return result;
