@@ -1952,6 +1952,7 @@
       "ORIGIN_FORBIDDEN": "Request origin not allowed.",
       "TOO_MUCH_CONTENTION": "Too many simultaneous operations: try again in a moment.",
       "ACCOUNT_LOCKED": "Account temporarily locked after too many failed attempts.",
+      "OAUTH_EMAIL_UNTRUSTED": "This account cannot be linked securely. Sign in with email and password or contact your institute's administration.",
       "TWO_FA_SEND_FAILED": "Unable to send the verification code. Try again shortly.",
       "TWO_FA_BAD_TEMP_TOKEN": "Temporary token invalid or expired: sign in again.",
       "PASSWORD_POLICY": "The password must be at least 10 characters long, with an uppercase letter and a digit.",

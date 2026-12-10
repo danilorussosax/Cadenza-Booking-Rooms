@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const path = require('path');
 const multer = require('multer');
 const passport = require('../config/passport');
-const { OAuthDomainNotAllowedError } = require('../config/passport');
+const { OAuthDomainNotAllowedError, OAuthEmailUntrustedError } = require('../config/passport');
 const { body, validationResult } = require('express-validator');
 const { User, Course } = require('../models');
 const { authenticate, signToken } = require('../middleware/auth');
@@ -637,6 +637,9 @@ function oauthCallbackHandler(strategy) {
         });
         return res.redirect(`${FRONTEND_URL}/login?${params.toString()}`);
       }
+      if (err instanceof OAuthEmailUntrustedError) {
+        return res.redirect(`${FRONTEND_URL}/login?error=oauth_email_untrusted`);
+      }
       if (err || !user) {
         return res.redirect(`${FRONTEND_URL}/login?error=oauth_failed`);
       }
@@ -646,13 +649,35 @@ function oauthCallbackHandler(strategy) {
   };
 }
 
-router.get('/google/callback', oauthCallbackHandler('google'), async (req, res) => {
-  const { token, needsProfile } = await authSession.startSession(req.user, { via: 'google' });
-  // Token nel fragment (#) invece che in query string (?): i fragment NON
-  // vengono inviati al server, NON appaiono negli access log, NON sono
-  // inclusi nel header Referer di richieste successive.
+// Chiude il login OAuth. Chi ha attivato la 2FA la deve completare anche
+// qui, come dopo la password: codice via email e tempToken pre-2FA, poi
+// POST /2fa/verify con il tempToken. Senza 2FA la sessione parte subito.
+// Token e tempToken viaggiano nel fragment (#) invece che in query string
+// (?): i fragment NON vengono inviati al server, NON appaiono negli access
+// log, NON sono inclusi nel header Referer di richieste successive.
+async function finishOAuthLogin(req, res, via) {
+  const user = req.user;
+  if (user.twoFaEnabled) {
+    const send = await twoFaFlow.issueAndSend(user, 'login');
+    if (!send.ok) {
+      // SMTP giù: nessun tempToken, come nel login con password.
+      return res.redirect(`${FRONTEND_URL}/login?error=twofa_send_failed`);
+    }
+    const params = new URLSearchParams({
+      twoFa: '1',
+      tempToken: twoFa.signPre2faToken(user.id, user.tokenVersion),
+      sentTo: send.sentTo,
+      expiresInMinutes: String(send.expiresInMinutes),
+    });
+    return res.redirect(`${FRONTEND_URL}/oauth-callback.html#${params.toString()}`);
+  }
+  const { token, needsProfile } = await authSession.startSession(user, { via });
   res.redirect(`${FRONTEND_URL}/oauth-callback.html#token=${token}&needsProfile=${needsProfile}`);
-});
+}
+
+router.get('/google/callback', oauthCallbackHandler('google'), (req, res) =>
+  finishOAuthLogin(req, res, 'google'),
+);
 
 // =====================================================
 // OAuth Microsoft
@@ -665,13 +690,9 @@ router.get('/microsoft', (req, res, next) => {
   passport.authenticate('microsoft', { session: false })(req, res, next);
 });
 
-router.get('/microsoft/callback', oauthCallbackHandler('microsoft'), async (req, res) => {
-  const { token, needsProfile } = await authSession.startSession(req.user, { via: 'microsoft' });
-  // Token nel fragment (#) invece che in query string (?): i fragment NON
-  // vengono inviati al server, NON appaiono negli access log, NON sono
-  // inclusi nel header Referer di richieste successive.
-  res.redirect(`${FRONTEND_URL}/oauth-callback.html#token=${token}&needsProfile=${needsProfile}`);
-});
+router.get('/microsoft/callback', oauthCallbackHandler('microsoft'), (req, res) =>
+  finishOAuthLogin(req, res, 'microsoft'),
+);
 
 // =====================================================
 // Password reset — flusso self-service via email

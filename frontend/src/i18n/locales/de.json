@@ -1952,6 +1952,7 @@
       "ORIGIN_FORBIDDEN": "Herkunft der Anfrage nicht zugelassen.",
       "TOO_MUCH_CONTENTION": "Zu viele gleichzeitige Vorgänge: bitte gleich nochmals versuchen.",
       "ACCOUNT_LOCKED": "Konto wegen zu vieler Fehlversuche vorübergehend gesperrt.",
+      "OAUTH_EMAIL_UNTRUSTED": "Dieses Konto kann nicht sicher verknüpft werden. Melde dich mit E-Mail und Passwort an oder wende dich an die Verwaltung deiner Einrichtung.",
       "TWO_FA_SEND_FAILED": "Der Bestätigungscode konnte nicht gesendet werden. Bitte gleich nochmals versuchen.",
       "TWO_FA_BAD_TEMP_TOKEN": "Temporäres Token ungültig oder abgelaufen: bitte erneut anmelden.",
       "PASSWORD_POLICY": "Das Passwort muss mindestens 10 Zeichen, einen Großbuchstaben und eine Ziffer enthalten.",

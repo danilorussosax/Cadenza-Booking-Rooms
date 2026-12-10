@@ -1952,6 +1952,7 @@
       "ORIGIN_FORBIDDEN": "Origen de la solicitud no autorizado.",
       "TOO_MUCH_CONTENTION": "Demasiadas operaciones simultáneas: inténtalo de nuevo en un momento.",
       "ACCOUNT_LOCKED": "Cuenta bloqueada temporalmente por demasiados intentos fallidos.",
+      "OAUTH_EMAIL_UNTRUSTED": "No se puede vincular esta cuenta de forma segura. Inicia sesión con correo y contraseña o contacta con la administración del centro.",
       "TWO_FA_SEND_FAILED": "No se pudo enviar el código de verificación. Inténtalo de nuevo en breve.",
       "TWO_FA_BAD_TEMP_TOKEN": "Token temporal no válido o caducado: inicia sesión de nuevo.",
       "PASSWORD_POLICY": "La contraseña debe tener al menos 10 caracteres, una mayúscula y un dígito.",

@@ -28,6 +28,33 @@ class OAuthDomainNotAllowedError extends Error {
 }
 
 /**
+ * L'email del profilo non identifica l'utente in modo affidabile: Microsoft
+ * con un'authority multi-tenant ('common', 'organizations', 'consumers')
+ * accetta account di qualunque tenant, e l'email di un account aziendale la
+ * imposta l'amministratore di quel tenant ("nOAuth"); Google con un'email
+ * dichiarata non verificata. In questi casi l'email non basta né per
+ * collegare un account esistente né per crearne uno nuovo.
+ */
+class OAuthEmailUntrustedError extends Error {
+  constructor(provider) {
+    super(`Email del profilo ${provider} non affidabile per collegare l'account`);
+    this.code = 'OAUTH_EMAIL_UNTRUSTED';
+    this.provider = provider;
+  }
+}
+
+const MULTI_TENANT_AUTHORITIES = new Set(['common', 'organizations', 'consumers']);
+
+/** true se il tenant Microsoft configurato ammette account di altri tenant. */
+function isMultiTenantAuthority(tenant) {
+  return MULTI_TENANT_AUTHORITIES.has(
+    String(tenant ?? 'common')
+      .trim()
+      .toLowerCase(),
+  );
+}
+
+/**
  * Provider → nome campo che persiste l'ID utente lato User model.
  * Aggiungere qui un nuovo provider è sufficiente: il resto del flusso non cambia.
  */
@@ -62,11 +89,16 @@ async function getAllowedEmailDomains() {
  * @param {string} args.lastName - cognome dal profilo (fallback al provider name).
  * @param {string[]} [args.allowedDomains] - whitelist iniettata per test;
  *        in produzione viene letta dal DB se omessa.
+ * @param {boolean} [args.emailTrusted=true] - false se l'email del profilo non
+ *        identifica l'utente (vedi OAuthEmailUntrustedError): vale solo il
+ *        match per ID provider, niente collegamento per email né creazione.
  * @param {string[]|null} [args.groups] - displayName gruppi M365 dell'utente
  *        (solo provider microsoft col gate attivo). Se valorizzato attiva la
  *        risoluzione ruolo + lo snapshot; se null/undefined comportamento legacy.
  * @returns {Promise<User>}
  * @throws {OAuthDomainNotAllowedError} se il dominio email non è in whitelist.
+ * @throws {OAuthEmailUntrustedError} se l'email non è affidabile e l'account
+ *         non è già collegato al provider.
  */
 async function findOrCreateOAuthUser({
   provider,
@@ -76,6 +108,7 @@ async function findOrCreateOAuthUser({
   lastName,
   allowedDomains,
   groups,
+  emailTrusted = true,
 }) {
   const idField = PROVIDER_ID_FIELD[provider];
   if (!idField) {
@@ -121,6 +154,9 @@ async function findOrCreateOAuthUser({
   // 1) match per providerUserId — path "veloce" per chi ha già fatto login.
   let user = await User.findOne({ where: { [idField]: providerUserId } });
   if (user) return syncExistingOAuthUser(user, { mappedRole, snapshot });
+
+  // Email non affidabile: solo gli account già collegati entrano.
+  if (!emailTrusted) throw new OAuthEmailUntrustedError(provider);
 
   // 2) match per email — utenti registrati localmente al primo login OAuth:
   //    linkiamo l'ID provider senza duplicare.
@@ -182,6 +218,8 @@ async function syncExistingOAuthUser(user, { mappedRole, snapshot }) {
 
 module.exports = {
   findOrCreateOAuthUser,
+  isMultiTenantAuthority,
+  OAuthEmailUntrustedError,
   getAllowedEmailDomains,
   OAuthDomainNotAllowedError,
 };

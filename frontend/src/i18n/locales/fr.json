@@ -1952,6 +1952,7 @@
       "ORIGIN_FORBIDDEN": "Origine de la requête non autorisée.",
       "TOO_MUCH_CONTENTION": "Trop d’opérations simultanées : réessayez dans un instant.",
       "ACCOUNT_LOCKED": "Compte temporairement bloqué après trop de tentatives échouées.",
+      "OAUTH_EMAIL_UNTRUSTED": "Ce compte ne peut pas être associé de manière sûre. Connectez-vous avec e-mail et mot de passe ou contactez l'administration de l'établissement.",
       "TWO_FA_SEND_FAILED": "Impossible d'envoyer le code de vérification. Réessayez dans un instant.",
       "TWO_FA_BAD_TEMP_TOKEN": "Jeton temporaire invalide ou expiré : reconnectez-vous.",
       "PASSWORD_POLICY": "Le mot de passe doit contenir au moins 10 caractères, une majuscule et un chiffre.",

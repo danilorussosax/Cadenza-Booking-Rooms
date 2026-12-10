@@ -20,6 +20,29 @@ export default function OAuthCallback() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Utente con la 2FA attiva: il server ha mandato il codice e restituisce
+    // il tempToken pre-2FA. Si completa nella pagina di login, al passaggio
+    // del codice, come dopo la password.
+    const tempToken = hashParams.get('tempToken');
+    if (hashParams.get('twoFa') === '1' && tempToken) {
+      window.history.replaceState(null, '', window.location.pathname);
+      const returnTo = sessionStorage.getItem('oauthReturnTo');
+      sessionStorage.removeItem('oauthReturnTo');
+      const from = returnTo && /^\/(?![/\\])/.test(returnTo) ? { pathname: returnTo } : undefined;
+      void navigate('/login', {
+        replace: true,
+        state: {
+          from,
+          twoFa: {
+            tempToken,
+            sentTo: hashParams.get('sentTo') ?? '',
+            expiresInMinutes: Number(hashParams.get('expiresInMinutes')) || 10,
+          },
+        },
+      });
+      return;
+    }
+
     const token = hashParams.get('token') ?? params.get('token');
     const needsProfile = (hashParams.get('needsProfile') ?? params.get('needsProfile')) === 'true';
 
