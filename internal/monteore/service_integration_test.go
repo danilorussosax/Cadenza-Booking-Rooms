@@ -61,7 +61,7 @@ func TestIntegrazioneApprovazioneAtomica(t *testing.T) {
 	e, y := submittedPlan(t)
 	ctx := context.Background()
 	e.now = at(time.Date(y.Y, 10, 15, 0, 0, 0, 0, time.UTC), 10, 0)
-	admin := auth.User{ID: 1, Role: auth.RoleAdmin}
+	admin := auth.User{ID: 1, Role: auth.RoleAdmin, Status: auth.StatusApproved}
 	// Il secondo lunedì l'Aula 1 è occupata: l'approvazione fallisce dopo
 	// aver già creato la prenotazione del primo lunedì, e non deve restare
 	// nulla.
@@ -101,7 +101,7 @@ func TestIntegrazioneApprovazioneAtomica(t *testing.T) {
 func TestIntegrazioneApprovazioneConcorrente(t *testing.T) {
 	e, y := submittedPlan(t)
 	e.now = at(time.Date(y.Y, 10, 15, 0, 0, 0, 0, time.UTC), 10, 0)
-	admin := auth.User{ID: 1, Role: auth.RoleAdmin}
+	admin := auth.User{ID: 1, Role: auth.RoleAdmin, Status: auth.StatusApproved}
 	const n = 8
 	var wg sync.WaitGroup
 	errs := make([]error, n)

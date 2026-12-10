@@ -67,11 +67,11 @@ func TestIntegrazioneConfronto1xScritture(t *testing.T) {
 		orfano bool
 	}
 	eccezioni := map[string]eccezione{
-		"edificio: modifica id non numerico":  {voluta: "id non intero: 404 come un id inesistente (la 1.x 500 dal cast di PostgreSQL)", goStatus: 404},
-		"JSON malformato":                     {voluta: "messaggio italiano fisso invece di quello del parser di body-parser", goStatus: 400},
-		"istituto: testo da numero":           {voluta: "la 1.x risponde col valore del corpo (numero, booleano), la 2.0 col testo salvato", goStatus: 200},
-		"logo: formato non ammesso":           {voluta: "400 invece del 500 della 1.x (errore di multer senza stato)", goStatus: 400},
-		"logo: istituto inesistente con file": {orfano: true},
+		"edificio: modifica id non numerico": {voluta: "id non intero: 404 come un id inesistente (la 1.x 500 dal cast di PostgreSQL)", goStatus: 404},
+		"JSON malformato":                    {voluta: "messaggio italiano fisso invece di quello del parser di body-parser", goStatus: 400},
+		"istituto: testo da numero":          {voluta: "la 1.x risponde col valore del corpo (numero, booleano), la 2.0 col testo salvato", goStatus: 200},
+		// Dalla 1.23.2 anche la 1.x risponde 400 a un formato non ammesso.
+		// Dalla 1.23.2 nemmeno la 1.x lascia il file orfano: caricamenti uguali.
 	}
 	casi := []caso{
 		// Permessi.

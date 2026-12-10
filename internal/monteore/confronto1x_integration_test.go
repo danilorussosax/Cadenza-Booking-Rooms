@@ -223,7 +223,7 @@ func field(body json.RawMessage, k string) json.RawMessage {
 func (e *goEnv) exec(st step) (any, error) {
 	ctx := context.Background()
 	s, db := e.svc, e.pool
-	actor := func() auth.User { return auth.User{ID: st.ActorID, Role: auth.RoleAdmin} }
+	actor := func() auth.User { return auth.User{ID: st.ActorID, Role: auth.RoleAdmin, Status: auth.StatusApproved} }
 	wrap := func(k string, v any, err error) (any, error) {
 		if err != nil {
 			return nil, err

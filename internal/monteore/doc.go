@@ -20,6 +20,12 @@
 //     (ResolveThreshold);
 //   - teacher.go, admin.go, amend.go: le operazioni di docente e
 //     coordinatore sul Service, in transazioni SERIALIZABLE con retry;
+//   - admin_calendar.go, admin_years.go, admin_suspensions.go,
+//     admin_proposals.go: il resto del lato coordinatore (aggiornamento del
+//     calendario con conferma d'impatto, impostazioni e anni accademici,
+//     sospensioni e sessioni d'esame, pattern modificati dall'admin,
+//     generazione degli anni senza calendario, inbox delle variazioni); le
+//     mail del calendario passano da CalendarNotifier;
 //   - generator.go: il generatore slot → prenotazioni, che chiede al dominio
 //     delle prenotazioni solo l'interfaccia Bookings (implementata da
 //     bookingadapter sopra booking/validate e booking/lifecycle);

@@ -1,7 +1,11 @@
 package structureapi
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -13,7 +17,9 @@ import (
 var equipmentAllowed = []fieldSpec{
 	{name: "roomId", typ: ftInteger, min: bound(1), nullable: true},
 	{name: "name", typ: ftString, maxLength: 100},
-	{name: "type", typ: ftString, maxLength: 50, nullable: true},
+	// ENUM nel database: fuori elenco è 400 INVALID_ENUM (1.23.2), non il 500
+	// dell'errore di PostgreSQL.
+	{name: "type", typ: ftEnum, values: enumStrings(tenantdb.AllEnumEquipmentTypeValues()), nullable: true},
 	{name: "brand", typ: ftString, maxLength: 100, nullable: true},
 	{name: "model", typ: ftString, maxLength: 100, nullable: true},
 	{name: "quantity", typ: ftInteger, min: bound(0), max: bound(10000), nullable: true},
@@ -180,6 +186,9 @@ func (wr *writer) createTemplate(w http.ResponseWriter, r *http.Request) error {
 	if err := v.err(); err != nil {
 		return err
 	}
+	if err := assertTemplateType(b["type"]); err != nil {
+		return err
+	}
 	name, isString := stringOf(b["name"])
 	var created tenantdb.EquipmentTemplate
 	err = inTx(r.Context(), func(q *tenantdb.Queries) error {
@@ -202,6 +211,34 @@ func (wr *writer) createTemplate(w http.ResponseWriter, r *http.Request) error {
 	return writeStatusJSON(w, http.StatusCreated, map[string]any{"template": newTemplate(created)})
 }
 
+// enumStrings converte i valori di un enum sqlc, nell'ordine dello schema
+// (lo stesso dei values del modello Sequelize).
+func enumStrings[T ~string](vals []T) []string {
+	out := make([]string, len(vals))
+	for i, v := range vals {
+		out[i] = string(v)
+	}
+	return out
+}
+
+// templateTypes sono i tipi ammessi per le dotazioni.
+var templateTypes = enumStrings(tenantdb.AllEnumEquipmentTemplatesTypeValues())
+
+// assertTemplateType replica assertTemplateType della 1.23.2: tipo assente,
+// null o vuoto passa (vale il default); fuori elenco è 400 INVALID_ENUM.
+func assertTemplateType(raw json.RawMessage) error {
+	switch kindOf(raw) {
+	case kindAbsent, kindNull:
+		return nil
+	}
+	str, isString := stringOf(raw)
+	if isString && (str == "" || slices.Contains(templateTypes, str)) {
+		return nil
+	}
+	return sanitizeError(apierror.CodeInvalidEnum, "type",
+		fmt.Sprintf("Valore \"%s\" non valido per \"type\". Ammessi: %s", jsToString(raw), strings.Join(templateTypes, ", ")))
+}
+
 // errInternalCreate segnala un errore interno della creazione (il TypeError
 // della 1.x), da rendere con il 500 della rotta.
 var errInternalCreate = apierror.HTTP(http.StatusInternalServerError, "errore interno della creazione")
@@ -222,6 +259,9 @@ func (wr *writer) updateTemplate(w http.ResponseWriter, r *http.Request) error {
 		old, err := q.LockEquipmentTemplate(r.Context(), id)
 		if err != nil {
 			return notFound(err, errNotFound)
+		}
+		if err := assertTemplateType(b["type"]); err != nil {
+			return err
 		}
 		row := old
 		if name, ok := stringOf(b["name"]); ok {

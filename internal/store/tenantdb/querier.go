@@ -349,6 +349,14 @@ type Querier interface {
 	MailEnqueue(ctx context.Context, arg MailEnqueueParams) (int64, error)
 	// Institute.findOne({ order: [['id', 'ASC']] }) di buildBookingContext.
 	MailInstitute(ctx context.Context) (MailInstituteRow, error)
+	// Mail del Monte Ore (internal/mail, monteore.go): righe di mail_outbox
+	// scritte nella transazione del dominio, come renderAndQueue con
+	// transaction (decisioni sulle variazioni) e MailOutbox.create
+	// (aggiornamento del calendario) della 1.x.
+	// MailOutbox.create nella transazione del chiamante: nessun filtro bounce o
+	// throttle e nessun ON CONFLICT, come la 1.x (una chiave di idempotenza già
+	// presente fa fallire l'operazione).
+	MailMoEnqueue(ctx context.Context, arg MailMoEnqueueParams) error
 	// Filtro bounce di enqueueMail: il destinatario è un utente con hard-bounce.
 	MailRecipientBounced(ctx context.Context, recipient string) (bool, error)
 	// Filtro throttle di enqueueMail: mail in coda più quelle inviate dopo @since
@@ -360,6 +368,85 @@ type Querier interface {
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
 	// Anno attivato dall'admin per i docenti.
 	MoActiveSettings(ctx context.Context) (MonteOreSetting, error)
+	// generateFromPatterns: MonteOreSlot.findAll({ where: { proposalId,
+	// isActive: true, isLocked: false } }).
+	MoAdmActiveUnlockedSlots(ctx context.Context, proposalid int32) ([]MonteOreSlot, error)
+	// GET /amendments: tutte le variazioni, più recenti prima.
+	MoAdmAmendmentsInbox(ctx context.Context, arg MoAdmAmendmentsInboxParams) ([]MonteOreAmendment, error)
+	// slot.update({ bookingId: null }) di cancelForSlots.
+	MoAdmClearSlotBooking(ctx context.Context, arg MoAdmClearSlotBookingParams) (MonteOreSlot, error)
+	MoAdmCountSlots(ctx context.Context, proposalid int32) (int64, error)
+	MoAdmCountSuspensions(ctx context.Context, arg MoAdmCountSuspensionsParams) (int64, error)
+	// MonteOreSettings.update({ isActiveForTeachers: false }, { where }) di
+	// activate-for-teachers: tutti gli anni attivi dell'istituto o solo uno.
+	MoAdmDeactivateForTeachers(ctx context.Context, arg MoAdmDeactivateForTeachersParams) (int64, error)
+	MoAdmDeleteRuleException(ctx context.Context, id int32) error
+	MoAdmDeleteSuspension(ctx context.Context, id int32) error
+	// findExistingSuspension: stesso istituto, anno, date e nome (minuscolo,
+	// senza spazi ai lati).
+	MoAdmDuplicateSuspension(ctx context.Context, arg MoAdmDuplicateSuspensionParams) (MonteOreSuspension, error)
+	// GET /exam-sessions: categoria exam_session, dell'istituto delle
+	// impostazioni se ci sono.
+	MoAdmExamSessions(ctx context.Context, arg MoAdmExamSessionsParams) ([]MonteOreSuspension, error)
+	// Monte Ore lato coordinatore (internal/monteore, file admin_*.go): anni
+	// accademici, impostazioni, sospensioni e sessioni d'esame, aggiornamento
+	// del calendario con conferma d'impatto, inbox delle variazioni, pattern
+	// modificati dall'admin e generazione per gli anni senza calendario
+	// (routes/monteOre/{settings,suspensions,examSessions,adminAcademicYears,
+	// amendmentInbox,adminProposals}.js e i servizi academicYearBootstrap.js,
+	// monteOreCalendarUpdateService.js, monteOreBookingGenerator.js della 1.x).
+	//
+	// Come in monteore.sql: dove la 1.x non ordina, l'ordine è la posizione
+	// fisica (ctid); institutes è paranoid, le tabelle monte_ore_* no.
+	// resolveDefaultInstituteId: Institute.findOne({ order: [['id', 'ASC']] }).
+	MoAdmFirstInstituteID(ctx context.Context) (int32, error)
+	// proposal.update(...) dopo la sospensione di lezioni dal calendario.
+	MoAdmFlagCalendarRevalidation(ctx context.Context, arg MoAdmFlagCalendarRevalidationParams) error
+	// BookingRuleException.create della sospensione applicata a tutte le
+	// prenotazioni (blocco per tutti i ruoli).
+	MoAdmInsertRuleException(ctx context.Context, arg MoAdmInsertRuleExceptionParams) (int32, error)
+	MoAdmInsertSettings(ctx context.Context, arg MoAdmInsertSettingsParams) (MonteOreSetting, error)
+	MoAdmInsertSuspension(ctx context.Context, arg MoAdmInsertSuspensionParams) (MonteOreSuspension, error)
+	// Institute.findByPk(id, { lock: UPDATE }): serializza creazione e cambi di
+	// stato degli anni dello stesso istituto. :many perché l'istituto può non
+	// esserci (findByPk restituisce null senza errore).
+	MoAdmLockInstitute(ctx context.Context, id int32) ([]int32, error)
+	// requireModuleEnabled('monteOre'): il flag del primo istituto (senza
+	// istituti il modulo è attivo).
+	MoAdmModuleEnabled(ctx context.Context) (bool, error)
+	MoAdmPendingAmendmentsCount(ctx context.Context) (int64, error)
+	MoAdmProposalsByIDs(ctx context.Context, ids []int32) ([]MonteOreProposal, error)
+	// updateCalendar: MonteOreProposal.findAll({ where: { academicYear }, lock }).
+	MoAdmProposalsOfYearForUpdate(ctx context.Context, academicyear string) ([]MonteOreProposal, error)
+	// settings.update(values): riscrive i campi modificabili.
+	MoAdmSaveSettings(ctx context.Context, arg MoAdmSaveSettingsParams) (MonteOreSetting, error)
+	MoAdmSaveSuspension(ctx context.Context, arg MoAdmSaveSuspensionParams) (MonteOreSuspension, error)
+	// plan.proposal.update({ revision }) dopo una modifica admin dei pattern.
+	MoAdmSetProposalRevision(ctx context.Context, arg MoAdmSetProposalRevisionParams) error
+	// slot.update({ isLocked, lockReason }) degli slot non selezionati.
+	MoAdmSetSlotLock(ctx context.Context, arg MoAdmSetSlotLockParams) error
+	MoAdmSettingsByID(ctx context.Context, id int32) (MonteOreSetting, error)
+	// GET /settings/list: per anno decrescente.
+	MoAdmSettingsList(ctx context.Context, academicYear *string) ([]MonteOreSetting, error)
+	// MonteOreSettings.findOne({ where: { academicYear, instituteId } }).
+	MoAdmSettingsOf(ctx context.Context, arg MoAdmSettingsOfParams) (MonteOreSetting, error)
+	MoAdmSettingsOfForUpdate(ctx context.Context, arg MoAdmSettingsOfForUpdateParams) (MonteOreSetting, error)
+	MoAdmSlotsByIDs(ctx context.Context, ids []int32) ([]MonteOreSlot, error)
+	// slot.update({ isActive: false, isLocked: true, lockReason }) delle lezioni
+	// sospese dal calendario.
+	MoAdmSuspendSlot(ctx context.Context, arg MoAdmSuspendSlotParams) (MonteOreSlot, error)
+	MoAdmSuspensionByID(ctx context.Context, id int32) (MonteOreSuspension, error)
+	// Sospensioni di un anno dell'istituto (bootstrap e anno sorgente), in
+	// posizione fisica.
+	MoAdmSuspensionsOfInstitute(ctx context.Context, arg MoAdmSuspensionsOfInstituteParams) ([]MonteOreSuspension, error)
+	// GET /suspensions: MonteOreSuspension.findAll({ where: { academicYear },
+	// order: [['dateFrom', 'ASC']] }).
+	MoAdmSuspensionsOfYear(ctx context.Context, academicyear string) ([]MonteOreSuspension, error)
+	// BookingRuleException.update(linked, { where: { id } }): solo i campi
+	// presenti (narg NULL = invariato; nome e date non sono mai NULL).
+	MoAdmUpdateRuleException(ctx context.Context, arg MoAdmUpdateRuleExceptionParams) error
+	// Include "requester" dell'inbox: i richiedenti cancellati non compaiono.
+	MoAdmUsersByIDs(ctx context.Context, ids []int32) ([]User, error)
 	// GET /academic-years (admin): MonteOreSettings.findAll ordinati per anno
 	// decrescente.
 	MoAllSettingsDesc(ctx context.Context) ([]MonteOreSetting, error)
