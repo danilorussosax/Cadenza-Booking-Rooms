@@ -227,17 +227,14 @@ type roomJSON struct {
 	RequiresApproval bool                    `json:"requiresApproval"`
 	Notes            *string                 `json:"notes"`
 	PhotoURL         *string                 `json:"photoUrl"`
-	// QrToken è il segreto del QR di check-in: solo per gli admin (vedi
-	// visibility). Per gli altri la chiave manca del tutto.
-	QrToken   secretString     `json:"qrToken,omitzero"`
-	CreatedAt jsonx.Time       `json:"createdAt"`
-	UpdatedAt jsonx.Time       `json:"updatedAt"`
-	DeletedAt *jsonx.Time      `json:"deletedAt"`
-	Building  *buildingJSON    `json:"building,omitempty"`
-	Equipment *[]equipmentJSON `json:"equipment,omitempty"`
+	CreatedAt        jsonx.Time              `json:"createdAt"`
+	UpdatedAt        jsonx.Time              `json:"updatedAt"`
+	DeletedAt        *jsonx.Time             `json:"deletedAt"`
+	Building         *buildingJSON           `json:"building,omitempty"`
+	Equipment        *[]equipmentJSON        `json:"equipment,omitempty"`
 }
 
-func newRoom(r tenantdb.Room, v visibility) roomJSON {
+func newRoom(r tenantdb.Room) roomJSON {
 	out := roomJSON{
 		ID:               r.ID,
 		BuildingID:       r.BuildingId,
@@ -256,9 +253,6 @@ func newRoom(r tenantdb.Room, v visibility) roomJSON {
 		CreatedAt:        jsonx.NewTime(r.CreatedAt),
 		UpdatedAt:        jsonx.NewTime(r.UpdatedAt),
 		DeletedAt:        jsonx.TimePtr(r.DeletedAt),
-	}
-	if v.qrToken {
-		out.QrToken = secretString{value: r.QrToken, visible: true}
 	}
 	return out
 }
@@ -371,24 +365,6 @@ func rawJSON(b []byte) json.RawMessage {
 		return nil
 	}
 	return json.RawMessage(b)
-}
-
-// secretString è una stringa nullable che si può nascondere: con visible
-// false la chiave manca dal JSON (omitzero), altrimenti vale la stringa o null.
-type secretString struct {
-	value   *string
-	visible bool
-}
-
-// IsZero implementa l'interfaccia usata da omitzero.
-func (s secretString) IsZero() bool { return !s.visible }
-
-// MarshalJSON implementa json.Marshaler senza escape HTML, come JSON.stringify.
-func (s secretString) MarshalJSON() ([]byte, error) {
-	if s.value == nil {
-		return []byte("null"), nil
-	}
-	return marshalJSON(*s.value)
 }
 
 // marshalJSON serializza v come JSON.stringify: niente escape di <, >, & e

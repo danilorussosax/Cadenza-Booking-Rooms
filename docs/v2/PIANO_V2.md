@@ -65,11 +65,13 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] Ciclo di vita comune dei processi (`internal/service`: slog JSON, SIGTERM, shutdown graduale) e `GET /api/health` del core conforme al contratto 1.x
 - [ ] `golangci-lint` con configurazione condivisa
 - [x] Registro `cadenza_platform` (UUID, slug, stato, moduli, piano, riferimento al segreto DB, shard, versione schema): `internal/platform`, `migrations/platform` (Goose), test d'integrazione su Postgres in CI
-- [x] Tenant resolver: host canonico → tenant; host sconosciuti rifiutati, nessun fallback (`internal/tenancy`, adattatore `platform.TenancyRegistry`). Da fare: cache del registro e montaggio in `cmd/core`
-- [~] Contesto immutabile per richiesta: tenant e fuso orario sì; pool e identità ancora da collegare
+- [x] Tenant resolver: host canonico → tenant; host sconosciuti rifiutati, nessun fallback (`internal/tenancy`, adattatore `platform.TenancyRegistry`, cache con singleflight), montato in `cmd/core`
+- [x] Contesto per richiesta: tenant, connessione al DB dell'istituto (`reqctx`, rilasciata anche dopo un panic) e identità (`internal/httpx`)
 - [x] Pool aperti su richiesta, minimo zero, chiusura per inattività, tetto per processo e per tenant (`platform.PoolManager`)
 - [x] Migrazioni Goose `platform` e `tenant`: la `tenant/00001` è lo schema della 1.x estratto da PostgreSQL (45 tabelle, 32 enum, vincolo EXCLUDE), verificato riga per riga con un giro completo; `platform.MigrateTenant` la applica
-- [ ] sqlc e `StepRunner` concreto del provisioning (CREATE ROLE/DATABASE)
+- [x] sqlc sullo schema dei tenant (`internal/store/tenantdb`), controllo `sqlc diff` in CI
+- [x] `cmd/cadenza-dev bootstrap`: istituto di sviluppo `e2e.localhost` con lo stesso seed degli E2E
+- [ ] `StepRunner` concreto del provisioning (CREATE ROLE/DATABASE) e archivio dei segreti per istituto (oggi `dsn-template`, provvisorio)
 - [ ] Test di isolamento cross-tenant e di provisioning (Testcontainers)
 
 ### Fase 2 — Core amministrativo
@@ -78,6 +80,10 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [ ] Corsi, sedi, edifici, aule, regole, inventario
 - [x] Busta d'errore e catalogo dei 224 codici della 1.x (`internal/apierror`), con controllo di parità sul backend Node e sulle traduzioni; 404/405 in JSON
 - [x] `internal/auth`: JWT HS256 e bcrypt compatibili con la 1.x (verificati contro jsonwebtoken e bcryptjs con fixture generate dalle librerie Node), middleware di autenticazione, ruoli, approvazione, profilo e 2FA admin; il token pre-2FA non vale come sessione
+
+- [x] Prime API in Go, identiche alla 1.x: `POST /api/auth/login` (blocco, 2FA con riga in `mail_outbox`), `GET/PATCH /api/auth/me`, `POST /api/auth/logout`, aule, edifici, corsi, livelli, istituto pubblico (confronto automatico con il server Node: 50/50 risposte identiche)
+- [x] Contratti contro Go in CI (`npm --prefix e2e run test:contract:go`): **13/33** passano, tutti quelli delle aree portate
+- [ ] Rotte admin (audit log, quote, outbox, panoramica utenti), registrazione, OAuth, 2FA verify/resend, reset password
 
 ### Fase 3 — Prenotazioni e Monte Ore
 
@@ -124,6 +130,9 @@ Altri difetti della 1.x emersi durante la fase 1 (agenti auth e apierror):
 | 5   | L'eccezione al blocco "admin senza 2FA" confronta `req.path` relativo al router: `/me` vale anche per `/api/monte-ore/me` e simili, non solo `/api/auth/me`                  | **Corretto su `main`** (`1cce368`)                                                                                                                      |
 | 6   | 25 codici d'errore arrivano al frontend senza traduzione (`RECURRENCE_*`, `TWO_FA_*`, `LOAN_QUOTA_EXCEEDED_*`, …) e 18 chiavi `errors.code.*` dei locale non sono più emesse | **Corretto su `main`** (`afccb2b`): 25 codici tradotti, scanner Node esteso (192 → 222 codici). Le 18 chiavi inutilizzate restano: innocue, da ripulire |
 | 7   | Gli errori 500 non previsti restituiscono `err.message` anche in produzione                                                                                                  | **Corretto su `main`** (`1cce368`)                                                                                                                      |
+| 8   | `Room.qrToken` (segreto del QR di check-in) restituito a ogni utente loggato da `/api/structure/rooms` e dalle aule annidate: check-in possibile senza essere in aula        | **Corretto su `main`** (`19e883b`)                                                                                                                      |
+
+Da correggere anche: il seed E2E della 1.x crea la «Sala concerti» con `type: 'concerto'`, che non è un valore dell'enum PostgreSQL (SQLite non lo controlla); il seed Go usa `aula_concerti`.
 
 Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
 

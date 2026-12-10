@@ -107,9 +107,15 @@ type handler struct {
 	cfg   Config
 }
 
+// Mux è ciò su cui Register monta le rotte: *http.ServeMux (test) oppure il
+// Registrar di httpx.Router.Tenant, che le avvolge con tenant e DB.
+type Mux interface {
+	Handle(pattern string, handler http.Handler)
+}
+
 // Register monta le rotte su mux. Va chiamata all'avvio: con dipendenze non
 // valide (Auth nil, Config fuori dai limiti della 1.x) va in panic.
-func Register(mux *http.ServeMux, deps Deps) {
+func Register(mux Mux, deps Deps) {
 	if deps.Auth == nil {
 		panic("authapi: Deps.Auth è obbligatorio")
 	}

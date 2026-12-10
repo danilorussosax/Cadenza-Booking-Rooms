@@ -53,6 +53,9 @@ type Querier interface {
 	GetPublicInstituteInfo(ctx context.Context) (GetPublicInstituteInfoRow, error)
 	// GET /api/public/institute: i soli dati minimi del primo istituto.
 	GetPublicInstituteSummary(ctx context.Context) (GetPublicInstituteSummaryRow, error)
+	// Ricerca per email, esatta come User.findOne({ where: { email } }) della
+	// 1.x: chi chiama passa l'email già normalizzata (trim + minuscole).
+	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)

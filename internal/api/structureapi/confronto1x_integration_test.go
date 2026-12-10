@@ -36,7 +36,7 @@ const EnvConfronto1x = "CADENZA_CONFRONTO_1X"
 // Differenze volute fra 1.x e 2.0 (vedi il commento del pacchetto). Il
 // confronto le applica alla risposta della 1.x prima di confrontare.
 //
-//   - qrToken: nella 2.0 solo gli admin lo vedono.
+//   - qrToken: la 2.0 non lo espone mai; la 1.x lo mandava a tutti fino a 19e883b.
 func adattaRisposta1x(role string, v any) any {
 	if role == auth.RoleAdmin {
 		return v

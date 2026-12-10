@@ -256,6 +256,26 @@ jobs:
       - name: Install root + backend deps
         run: npm ci && npm --prefix backend ci
 
+      - name: Contratti delle aree già portate, contro il core Go
+        # Il core Go gira su un istituto di sviluppo (e2e.localhost) con lo
+        # stesso seed degli E2E; si eseguono solo i contratti delle rotte già
+        # portate (script test:contract:go, che cresce rotta dopo rotta).
+        shell: bash
+        env:
+          PLATFORM_DATABASE_URL: postgres://cadenza:cadenza@localhost:5432/cadenza_platform?sslmode=disable
+          TENANT_DSN_TEMPLATE: postgres://cadenza:cadenza@localhost:5432/{db}?sslmode=disable
+          BOOTSTRAP_ADMIN_DATABASE_URL: postgres://cadenza:cadenza@localhost:5432/postgres?sslmode=disable
+          JWT_SECRET: ci-contratti-go-0123456789abcdef0123456789abcdef
+          BCRYPT_COST: "4"
+        run: |
+          echo "127.0.0.1 e2e.localhost" | sudo tee -a /etc/hosts
+          npm --prefix e2e ci
+          go run ./cmd/cadenza-dev bootstrap
+          go build -o "$RUNNER_TEMP/core" ./cmd/core
+          CORE_ADDR=:3100 "$RUNNER_TEMP/core" > "$RUNNER_TEMP/core.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://e2e.localhost:3100/api/health >/dev/null && break; sleep 1; done
+          CONTRACT_BASE_URL=http://e2e.localhost:3100 CI=true npm --prefix e2e run test:contract:go || { cat "$RUNNER_TEMP/core.log"; exit 1; }
+
       - name: Inventario API aggiornato
         # Fallisce se una rotta della 1.x cambia senza rigenerare l'inventario:
         # node scripts/v2/inventory-api.cjs

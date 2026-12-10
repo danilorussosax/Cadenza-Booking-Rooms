@@ -17,7 +17,7 @@ var isoInstant = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}
 var (
 	roomKeys = []string{"id", "buildingId", "name", "code", "floor", "capacity", "type",
 		"allowedRoles", "allowedCourseIds", "isBookable", "requireCheckIn", "requiresApproval",
-		"notes", "photoUrl", "qrToken", "createdAt", "updatedAt", "deletedAt"}
+		"notes", "photoUrl", "createdAt", "updatedAt", "deletedAt"} // qrToken mai esposto
 	buildingKeys = []string{"id", "instituteId", "name", "code", "address", "floors", "description",
 		"displayEnabled", "displayIntervalSec", "displayConcertsDays", "displayConcertsEnabled",
 		"displayConcertsCount", "displayConcertsIntervalSec", "displayBookingsEnabled",
@@ -99,9 +99,6 @@ func TestIntegrazioneRooms(t *testing.T) {
 			t.Errorf("equipment %v", got)
 		}
 		expectExactKeys(t, "room.equipment[0]", eq[0], equipmentKeys)
-		if r["qrToken"] != "e2e-room-101-qr-fixed-token-12345" {
-			t.Errorf("admin: qrToken = %v", r["qrToken"])
-		}
 		if !reflect.DeepEqual(r["allowedRoles"], []any{"admin", "docente", "studente"}) {
 			t.Errorf("allowedRoles = %v (default della colonna)", r["allowedRoles"])
 		}
@@ -121,8 +118,8 @@ func TestIntegrazioneRooms(t *testing.T) {
 		}
 	})
 
-	t.Run("nessun filtro per ruolo, qrToken solo agli admin", func(t *testing.T) {
-		for _, role := range []string{auth.RoleStudente, auth.RoleDocente} {
+	t.Run("nessun filtro per ruolo e qrToken mai esposto, admin compreso", func(t *testing.T) {
+		for _, role := range []string{auth.RoleStudente, auth.RoleDocente, auth.RoleAdmin} {
 			rooms := list(t, env.getJSON(t, "/api/structure/rooms", role, http.StatusOK), "rooms")
 			// Come nella 1.x anche le aule non prenotabili o riservate ad
 			// altri ruoli sono in lista.
@@ -133,12 +130,8 @@ func TestIntegrazioneRooms(t *testing.T) {
 				if _, ok := r["qrToken"]; ok {
 					t.Errorf("%s: qrToken esposto in %v", role, r["name"])
 				}
-				expectExactKeys(t, role+" room", r, without(roomKeys, "qrToken"), []string{"building", "equipment"})
+				expectExactKeys(t, role+" room", r, roomKeys, []string{"building", "equipment"})
 			}
-		}
-		rooms := list(t, env.getJSON(t, "/api/structure/rooms", auth.RoleAdmin, http.StatusOK), "rooms")
-		if v, ok := rooms[3]["qrToken"]; !ok || v != nil {
-			t.Errorf("admin: qrToken nullo deve essere null, trovato %v (presente %v)", v, ok)
 		}
 	})
 
@@ -226,7 +219,7 @@ func TestIntegrazioneBuildings(t *testing.T) {
 		if got := names(rooms); !slices.Equal(got, []string{"Aula 101", "Aula docenti", "Sala concerti"}) {
 			t.Errorf("rooms %v", got)
 		}
-		expectExactKeys(t, "building.rooms[0] (studente)", rooms[0], without(roomKeys, "qrToken"))
+		expectExactKeys(t, "building.rooms[0] (studente)", rooms[0], roomKeys)
 		if b := buildings[1]; b["displayViewMode"] != "daily" || b["checkInDefault"] != true || b["code"] != "B" {
 			t.Errorf("Edificio B: %v", b)
 		}

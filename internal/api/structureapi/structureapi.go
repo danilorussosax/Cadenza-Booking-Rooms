@@ -13,10 +13,10 @@
 //
 // Differenze volute rispetto alla 1.x:
 //
-//   - qrToken delle aule (il segreto stampato nel QR di check-in) è visibile
-//     solo agli admin. Nella 1.x GET /rooms e GET /buildings lo mandano a
-//     qualunque utente autenticato, che potrebbe così fare il check-in senza
-//     essere in aula; il frontend non lo legge da queste rotte.
+//   - qrToken delle aule (il segreto stampato nel QR di check-in) non esce
+//     mai, per nessun ruolo, come nella 1.x dopo la correzione 19e883b: prima
+//     GET /rooms e GET /buildings lo mandavano a ogni utente autenticato, che
+//     poteva fare il check-in senza essere in aula.
 //   - Un id non numerico o fuori dall'intervallo di INTEGER risponde 404 come
 //     un id inesistente (la 1.x su PostgreSQL risponde 500 per l'errore di
 //     cast; su SQLite 404). Lo stesso vale per i filtri buildingId e
@@ -55,6 +55,12 @@ type Deps struct {
 	Authenticate func(http.Handler) http.Handler
 }
 
+// Mux è ciò su cui Register monta le rotte: *http.ServeMux (test) oppure il
+// Registrar di httpx.Router.Tenant, che le avvolge con tenant e DB.
+type Mux interface {
+	Handle(pattern string, handler http.Handler)
+}
+
 // Register monta le rotte su mux. Il database dell'istituto (reqctx) deve
 // essere già nel contesto della richiesta, messo dal middleware del core.
 //
@@ -71,7 +77,7 @@ type Deps struct {
 //	GET /api/structure/rooms
 //	GET /api/structure/buildings
 //	GET /api/structure/buildings/{id}
-func Register(mux *http.ServeMux, deps Deps) {
+func Register(mux Mux, deps Deps) {
 	if deps.Authenticate == nil {
 		panic("structureapi: Deps.Authenticate obbligatorio")
 	}
@@ -102,16 +108,6 @@ func requireIdentity(next apierror.HandlerFunc) apierror.HandlerFunc {
 		}
 		return next(w, r)
 	}
-}
-
-// visibility dice quali campi riservati può vedere l'utente della richiesta.
-type visibility struct {
-	qrToken bool
-}
-
-func visibilityFor(r *http.Request) visibility {
-	id, ok := auth.IdentityFromContext(r.Context())
-	return visibility{qrToken: ok && id.User.IsAdmin()}
 }
 
 // errNoTenantDB: manca il database dell'istituto nel contesto. È un errore di
@@ -171,7 +167,6 @@ func listRooms(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	v := visibilityFor(r)
 	// Un edificio condiviso da più aule si serializza una volta sola.
 	buildings := make(map[int32]*buildingJSON)
 	for _, row := range rows {
@@ -180,7 +175,7 @@ func listRooms(w http.ResponseWriter, r *http.Request) error {
 			b = newBuilding(row.Building, institutes[row.Building.InstituteId])
 			buildings[row.Building.ID] = b
 		}
-		room := newRoom(row.Room, v)
+		room := newRoom(row.Room)
 		room.Building = b
 		eq := equipment[row.Room.ID]
 		room.Equipment = &eq
@@ -225,10 +220,9 @@ func listBuildings(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	v := visibilityFor(r)
 	rooms := make(map[int32][]roomJSON, len(rows))
 	for _, room := range roomRows {
-		rooms[room.BuildingId] = append(rooms[room.BuildingId], newRoom(room, v))
+		rooms[room.BuildingId] = append(rooms[room.BuildingId], newRoom(room))
 	}
 	for _, b := range rows {
 		out := newBuilding(b, institutes[b.InstituteId])
@@ -274,10 +268,9 @@ func getBuilding(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	v := visibilityFor(r)
 	rooms := make([]roomJSON, 0, len(roomRows))
 	for _, room := range roomRows {
-		out := newRoom(room, v)
+		out := newRoom(room)
 		eq := equipment[room.ID]
 		out.Equipment = &eq
 		rooms = append(rooms, out)
