@@ -41,6 +41,7 @@ const RESET = { state: null, slots: null };
 
 async function finalizeBook({ slots, session }) {
   const { User } = require('../../models');
+  const { isAdmin } = require('../../lib/access');
   const user = await User.findByPk(session.userId);
   if (!user) {
     return { reply: '❌ Utente non trovato.', session: RESET };
@@ -60,7 +61,7 @@ async function finalizeBook({ slots, session }) {
       // Ricarica utente e aula DENTRO la transazione (stato attuale dell'account).
       before: async (transaction) => {
         const fresh = await User.findByPk(user.id, { transaction });
-        if (!fresh?.isActive || (fresh.role !== 'admin' && fresh.status !== 'approved'))
+        if (!fresh?.isActive || (!isAdmin(fresh) && fresh.status !== 'approved'))
           throw new Error('Account non disponibile');
         const room = await Room.findByPk(slots.roomId, {
           include: [{ model: Building, as: 'building' }],

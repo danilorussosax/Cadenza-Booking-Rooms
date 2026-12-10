@@ -49,15 +49,36 @@ function tryDeleteOldLogo(logoUrl) {
   return storage.removeStored(logoUrl);
 }
 
+// L'istituto si verifica PRIMA di multer: altrimenti il file veniva scritto
+// su disco anche per un istituto inesistente e restava orfano.
+async function loadInstitute(req, _res, next) {
+  const inst = await Institute.findByPk(req.params.id);
+  if (!inst) return next(httpError(404, 'Istituto non trovato'));
+  req.institute = inst;
+  return next();
+}
+
+// Gli errori di multer (formato non ammesso, file oltre il limite) sono errori
+// del client: 400 invece del 500 di un errore senza stato.
+function uploadLogo(req, res, next) {
+  logoUpload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return next(httpError(400, 'File troppo grande (massimo 2 MB)'));
+    }
+    return next(httpError(400, err.message || 'Caricamento non riuscito'));
+  });
+}
+
 // Upload logo (multipart/form-data, field name "file")
 router.post(
   '/institutes/:id/logo',
   authenticate,
   requireRole('admin'),
-  logoUpload.single('file'),
+  loadInstitute,
+  uploadLogo,
   async (req, res) => {
-    const inst = await Institute.findByPk(req.params.id);
-    if (!inst) throw httpError(404, 'Istituto non trovato');
+    const inst = req.institute;
     if (!req.file) throw httpError(400, 'Nessun file caricato');
 
     await tryDeleteOldLogo(inst.logoUrl);

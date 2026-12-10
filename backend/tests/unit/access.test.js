@@ -2,13 +2,17 @@
 
 const { isAdmin, isOwner, isOwnerOrAdmin, assertOwnerOrAdmin } = require('../../lib/access');
 
-const admin = { id: 1, role: 'admin' };
+const admin = { id: 1, role: 'admin', status: 'approved' };
 const teacher = { id: 2, role: 'teacher' };
 const student = { id: 3, role: 'student' };
 
 describe('lib/access', () => {
-  it('isAdmin: solo role admin', () => {
+  it('isAdmin: ruolo admin e account approvato', () => {
     expect(isAdmin(admin)).toBe(true);
+    // Decisione del 10/12/2026: un admin non approvato non ha i poteri di admin.
+    expect(isAdmin({ id: 1, role: 'admin', status: 'pending' })).toBe(false);
+    expect(isAdmin({ id: 1, role: 'admin', status: 'rejected' })).toBe(false);
+    expect(isAdmin({ id: 1, role: 'admin' })).toBe(false);
     expect(isAdmin(teacher)).toBe(false);
     expect(isAdmin(student)).toBe(false);
     expect(isAdmin(null)).toBe(false);

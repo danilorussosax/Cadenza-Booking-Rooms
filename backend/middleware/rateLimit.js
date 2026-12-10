@@ -21,8 +21,26 @@ const { ipKeyGenerator } = require('express-rate-limit');
 const logger = require('../lib/logger');
 const { getConfig } = require('../lib/config');
 const PgRateLimitStore = require('../lib/pgRateLimitStore');
+// Archivio su PostgreSQL che registra i propri guasti: con passOnStoreError
+// la richiesta passa comunque, ma l'errore non deve restare silenzioso.
+class LoggingPgRateLimitStore extends PgRateLimitStore {
+  async increment(key) {
+    try {
+      return await super.increment(key);
+    } catch (err) {
+      logger.error(
+        { err: err.message, scope: 'rateLimit.store' },
+        'archivio del rate limit non disponibile',
+      );
+      throw err;
+    }
+  }
+}
+
 function sharedStore(prefix) {
-  return process.env.DB_DIALECT === 'postgres' ? { store: new PgRateLimitStore(prefix) } : {};
+  return process.env.DB_DIALECT === 'postgres'
+    ? { store: new LoggingPgRateLimitStore(prefix) }
+    : {};
 }
 
 function buildHandler({ logHint }) {
@@ -43,6 +61,10 @@ function buildHandler({ logHint }) {
 const baseOptions = {
   standardHeaders: 'draft-7', // RateLimit-* headers
   legacyHeaders: false, // niente X-RateLimit-*
+  // Se l'archivio dei contatori fallisce (es. database momentaneamente
+  // irraggiungibile) la richiesta passa invece di rispondere 500 su tutte le
+  // /api; l'errore viene registrato da LoggingPgRateLimitStore.
+  passOnStoreError: true,
 };
 
 // In ambiente test i rate limiter sono di default disattivati: cumulerebbero
@@ -192,6 +214,7 @@ const passwordResetConfirmLimiter = rateLimit({
 });
 
 module.exports = {
+  _internal: { baseOptions },
   loginLimiter: wrap(loginLimiter),
   registerLimiter: wrap(registerLimiter),
   apiDefaultLimiter: wrap(apiDefaultLimiter),

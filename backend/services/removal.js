@@ -232,6 +232,9 @@ async function removeUser(id, opts = {}) {
   let photos = [];
   const result = await inTransaction(
     async (t) => {
+      // guard(t): controlli da fare nella stessa transazione, prima di tutto
+      // (es. anti-lockout dell'ultimo admin, services/adminLockout.js).
+      if (opts.guard) await opts.guard(t);
       const exists = await User.count({ where: { id }, transaction: t });
       if (!exists) throw domainError('USER_NOT_FOUND', 'Utente non trovato', { status: 404 });
       const r = await removeUsersInTx([id], policy, t, opts.prepare);
@@ -254,6 +257,7 @@ async function removeUsers(ids, opts = {}) {
   const files = opts.files ?? defaultFiles;
   let photos = [];
   const result = await inTransaction(async (t) => {
+    if (opts.guard) await opts.guard(t);
     const { photos: p, ...r } = await removeUsersInTx(ids, policy, t);
     photos = p;
     return r;

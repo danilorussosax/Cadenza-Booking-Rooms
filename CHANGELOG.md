@@ -10,6 +10,56 @@ Le versioni seguono [Semantic Versioning](https://semver.org/lang/it/):
 - **MINOR**: nuove feature backward-compatible
 - **PATCH**: bug fix e ottimizzazioni interne
 
+## [1.23.2] — 10 dicembre 2026
+
+Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la versione 2.0 in sviluppo, e una regola nuova sugli account amministratore.
+
+**Sicurezza**
+
+- Password: una password che cominciava con `$2` veniva scambiata per una password già cifrata e salvata così com'era. Ora ogni password viene sempre cifrata.
+- Amministratori non approvati: un account con ruolo amministratore ma ancora «in attesa» o «rifiutato» poteva usare tutte le funzioni di amministrazione. Ora deve essere approvato; prima del rilascio è stato verificato che tutti gli amministratori in uso lo siano.
+- Ultimo amministratore: due operazioni contemporanee (disattivazione, cambio di ruolo, cancellazione) potevano lasciare l'istituto senza amministratori; lo stesso poteva fare il riallineamento dei ruoli dai gruppi Microsoft 365. Ora il controllo vale in ogni caso, anche in contemporanea.
+- Registro di audit: scritture contemporanee potevano spezzare la catena di verifica e far segnalare false anomalie. Ora ogni riga si aggancia alla precedente in modo atomico.
+
+**Correzioni**
+
+- Se il servizio che conta le richieste (limitazione degli accessi) non risponde, l'applicazione continua a funzionare invece di dare errore su tutte le pagine; il guasto resta nei log.
+- Corsi: la creazione e la modifica accettano solo i campi del corso.
+- Logo dell'istituto: non resta più un file orfano se l'istituto non esiste; un formato non ammesso o un file troppo grande danno un messaggio chiaro invece di un errore interno.
+- Attrezzature e dotazioni: un tipo non valido dà un messaggio di validazione invece di un errore interno.
+- Link di primo accesso: se la mail non parte, il link generato non resta valido.
+
+**Note di operatività e compatibilità**
+
+- Nessuna modifica a schema o configurazione. Le API cambiano solo dove indicato sopra (account amministratore non approvati, errori di validazione al posto di errori interni).
+
+Verifiche: 2.776 test backend superati sia in Europe/Rome sia in UTC; test su PostgreSQL che riproducono le operazioni contemporanee (falliscono con il codice precedente, passano con quello nuovo); 23 test E2E; CI verde su tutti i job.
+
+### English
+
+Security and reliability fixes, found by comparing 1.x with the 2.0 version under development, and a new rule for administrator accounts.
+
+**Security**
+
+- Passwords: a password starting with `$2` was mistaken for an already encrypted password and stored as it was. Every password is now always encrypted.
+- Unapproved administrators: an account with the administrator role but still “pending” or “rejected” could use every administration feature. It must now be approved; before release we checked that all administrators in use are approved.
+- Last administrator: two simultaneous operations (deactivation, role change, deletion) could leave the institute without administrators; so could the role realignment from Microsoft 365 groups. The check now holds in every case, including simultaneous requests.
+- Audit log: simultaneous writes could break the verification chain and report false anomalies. Each row is now linked to the previous one atomically.
+
+**Fixes**
+
+- If the service that counts requests (rate limiting) does not respond, the application keeps working instead of failing on every page; the failure stays in the logs.
+- Courses: create and update accept only course fields.
+- Institute logo: no orphan file is left when the institute does not exist; a format that is not allowed or a file that is too large gives a clear message instead of an internal error.
+- Equipment and templates: an invalid type gives a validation message instead of an internal error.
+- First-access link: if the email is not sent, the generated link does not stay valid.
+
+**Operations and compatibility notes**
+
+- No schema or configuration changes. The API changes only where noted above (unapproved administrator accounts, validation errors instead of internal errors).
+
+Checks: 2,776 backend tests passed in both Europe/Rome and UTC; PostgreSQL tests that reproduce the simultaneous operations (they fail with the previous code and pass with the new one); 23 E2E tests; CI green on every job.
+
 ## [1.23.1] — 10 dicembre 2026
 
 Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la nuova versione 2.0 in sviluppo. Le correzioni di sicurezza erano già in produzione prima di questa versione; le altre arrivano con il suo deploy.

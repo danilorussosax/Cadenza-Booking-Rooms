@@ -318,14 +318,20 @@ module.exports = (sequelize) => {
   );
 
   // Hook per hashing password
+  // Un valore è "già cifrato" solo se ha il formato completo di un hash bcrypt
+  // (import CSV, seed). Prima bastava che cominciasse con "$2": una password
+  // scelta dall'utente come "$2Segreto…" finiva salvata in chiaro.
+  const BCRYPT_HASH = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+  const needsHash = (v) => typeof v === 'string' && v !== '' && !BCRYPT_HASH.test(v);
+
   User.beforeCreate(async (user) => {
-    if (user.passwordHash && !user.passwordHash.startsWith('$2')) {
+    if (needsHash(user.passwordHash)) {
       user.passwordHash = await bcrypt.hash(user.passwordHash, BCRYPT_COST);
     }
   });
 
   User.beforeUpdate(async (user) => {
-    if (user.changed('passwordHash') && user.passwordHash && !user.passwordHash.startsWith('$2')) {
+    if (user.changed('passwordHash') && needsHash(user.passwordHash)) {
       user.passwordHash = await bcrypt.hash(user.passwordHash, BCRYPT_COST);
     }
     // Email cambiata → reset del bounce flag: il nuovo indirizzo non eredita

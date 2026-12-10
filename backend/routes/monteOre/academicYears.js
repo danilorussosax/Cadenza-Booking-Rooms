@@ -4,6 +4,7 @@ const { MonteOreSettings } = require('../../models');
 const { authenticate } = require('../../middleware/auth');
 const academicYearContext = require('../../services/academicYearContext');
 const calendarService = require('../../services/monteOreCalendarService');
+const { isAdmin } = require('../../lib/access');
 
 module.exports = function registerAcademicYears(router) {
   /**
@@ -37,10 +38,10 @@ module.exports = function registerAcademicYears(router) {
       const phaseOf = (aa) => calendarService.academicYearPhase(aa, referenceYear);
       const labelOf = (aa) => `AA ${aa} (${calendarService.PHASE_LABEL_IT[phaseOf(aa)]})`;
 
-      const isAdmin =
-        req.user?.role === 'admin' || (req.query.scope === 'admin' && req.user?.role === 'admin');
+      // Vista admin solo per un admin effettivo (ruolo + account approvato).
+      const adminView = isAdmin(req.user);
 
-      if (!isAdmin) {
+      if (!adminView) {
         // Stessa risoluzione e stessa regola di finestra usate dall'invio.
         const {
           academicYear: target,

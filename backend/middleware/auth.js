@@ -87,6 +87,16 @@ async function authenticate(req, res, next) {
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'Non autenticato' });
+    // Un admin non approvato non passa dalle porte riservate agli admin.
+    if (req.user.role === 'admin' && roles.includes('admin') && !isAdmin(req.user)) {
+      return res.status(403).json({
+        error:
+          req.user.status === 'rejected'
+            ? "Il tuo account è stato rifiutato dall'amministratore"
+            : 'Account in attesa di approvazione',
+        code: req.user.status === 'rejected' ? 'ACCOUNT_REJECTED' : 'ACCOUNT_PENDING',
+      });
+    }
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({ error: 'Accesso negato: permessi insufficienti' });
     }

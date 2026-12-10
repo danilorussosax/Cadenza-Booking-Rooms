@@ -189,7 +189,7 @@ function auditMiddleware(req, res, next) {
       ip: req.ip || null,
       userAgent: (req.get('user-agent') || '').slice(0, 255) || null,
     };
-    const writePromise = AuditLog.create(entry).catch((err) => {
+    const writePromise = AuditLog.appendChained(entry).catch((err) => {
       logger.error({ err, entry: { ...entry, payload: undefined } }, 'audit log write failed');
     });
     // I test (e solo i test) possono awaitare il completamento della write

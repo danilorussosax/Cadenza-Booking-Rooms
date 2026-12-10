@@ -7,8 +7,10 @@
  */
 const { domainError } = require('./domainError');
 
+// Admin effettivo: ruolo admin E account approvato. Un admin "in attesa" o
+// "rifiutato" non ha i poteri di admin (decisione del 10/12/2026).
 function isAdmin(user) {
-  return user?.role === 'admin';
+  return user?.role === 'admin' && user?.status === 'approved';
 }
 
 function isOwner(user, ownerId) {

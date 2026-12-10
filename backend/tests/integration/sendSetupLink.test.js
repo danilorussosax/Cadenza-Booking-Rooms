@@ -240,3 +240,27 @@ describe('POST /api/users/send-setup-links-bulk', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('sendSetupLink: mail non partita', () => {
+  beforeEach(async () => {
+    await globalThis.resetDatabase();
+  });
+
+  it('il token appena creato viene invalidato (nessun link valido senza mail)', async () => {
+    const mailContext = require('../../services/mailContext');
+    const { sendSetupLink } = require('../../services/auth/sendSetupLink');
+    const spy = vi
+      .spyOn(mailContext, 'renderAndQueue')
+      .mockResolvedValue({ ok: false, error: 'smtp giù' });
+    try {
+      const { user } = await createAuthedUser({ role: 'docente' });
+      const r = await sendSetupLink({ user, purpose: 'initial_setup' });
+      expect(r).toMatchObject({ ok: false, code: 'SEND_FAILED' });
+      const tokens = await PasswordResetToken.findAll({ where: { userId: user.id } });
+      expect(tokens).toHaveLength(1);
+      expect(tokens[0].usedAt).not.toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

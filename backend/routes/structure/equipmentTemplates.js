@@ -9,6 +9,7 @@ const { EquipmentTemplate } = require('../../models');
 const { authenticate, requireRole } = require('../../middleware/auth');
 
 const { httpError } = require('../../lib/domainError');
+const { ValidationError } = require('../../lib/sanitize');
 
 const { stringify: csvStringify } = require('csv-stringify/sync');
 
@@ -119,6 +120,20 @@ router.post('/equipment-templates/import', authenticate, requireRole('admin'), a
   });
 });
 
+// Il tipo è un ENUM nel database: un valore fuori elenco è 400 INVALID_ENUM,
+// come per le attrezzature, invece del 500 dell'errore di Postgres.
+const TEMPLATE_TYPES = EquipmentTemplate.getAttributes().type.values;
+function assertTemplateType(type) {
+  if (type === undefined || type === null || type === '') return;
+  if (!TEMPLATE_TYPES.includes(type)) {
+    throw new ValidationError(
+      `Valore "${type}" non valido per "type". Ammessi: ${TEMPLATE_TYPES.join(', ')}`,
+      'INVALID_ENUM',
+      'type',
+    );
+  }
+}
+
 router.post(
   '/equipment-templates',
   authenticate,
@@ -127,6 +142,7 @@ router.post(
   async (req, res) => {
     const errs = validationResult(req);
     if (!errs.isEmpty()) throw httpError(400, 'Validazione fallita', { details: errs.array() });
+    assertTemplateType(req.body.type);
     try {
       const tpl = await EquipmentTemplate.create({
         name: req.body.name.trim(),
@@ -145,6 +161,7 @@ router.post(
 router.put('/equipment-templates/:id', authenticate, requireRole('admin'), async (req, res) => {
   const tpl = await EquipmentTemplate.findByPk(req.params.id);
   if (!tpl) throw httpError(404, 'Dotazione non trovata');
+  assertTemplateType(req.body.type);
   await tpl.update({
     name: typeof req.body.name === 'string' ? req.body.name.trim() : tpl.name,
     type: req.body.type || tpl.type,

@@ -34,6 +34,7 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const institutionTime = require('../lib/institutionTime');
+const { isAdmin } = require('../lib/access');
 
 const DEFAULT_ORIGIN = 'monte_ore';
 const DEFAULT_BYPASS = Object.freeze({
@@ -383,7 +384,7 @@ async function generateFromPatterns(plan, transaction, { actorUser, includePast 
       }
     }
   }
-  const admin = !!actorUser && actorUser.role === 'admin';
+  const admin = !!actorUser && isAdmin(actorUser);
   return reconcile(plan, resolveSlots(plan, slots), transaction, {
     onConflict: 'skip',
     cancelExisting: false,

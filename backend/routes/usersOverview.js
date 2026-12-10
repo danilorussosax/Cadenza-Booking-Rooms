@@ -1,7 +1,8 @@
 'use strict';
 
 const express = require('express');
-const { User, OAuthSettings } = require('../models');
+const { sequelize, User, OAuthSettings } = require('../models');
+const adminLockout = require('../services/adminLockout');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { loadCadenzaRules, resolveCadenzaRole } = require('../lib/group-role-map');
 const { httpError } = require('../lib/domainError');
@@ -82,9 +83,16 @@ router.post('/realign', authenticate, requireRole('admin'), async (req, res) => 
     throw httpError(400, 'Nessun ruolo risolto dai gruppi: niente da riallineare');
   }
 
-  target.role = resolved;
-  if (target.status === 'pending') target.status = 'approved';
-  await target.save();
+  await sequelize.transaction(async (transaction) => {
+    // Anti-lockout: il riallineamento non può togliere l'ultimo admin attivo.
+    if (adminLockout.wouldStripAdmin(target, { role: resolved })) {
+      await adminLockout.lockAdmins(transaction);
+      await adminLockout.assertNotLastAdmin(target, { role: resolved }, transaction);
+    }
+    target.role = resolved;
+    if (target.status === 'pending') target.status = 'approved';
+    await target.save({ transaction });
+  });
 
   res.json({ email, role: resolved, status: target.status });
 });
