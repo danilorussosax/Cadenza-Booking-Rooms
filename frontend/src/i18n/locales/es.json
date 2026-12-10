@@ -1664,6 +1664,9 @@
         "break_incoherent": "Rellena ambos campos de la pausa (horas + minutos) o déjalos ambos vacíos.",
         "placeholder_example": "ej. {{value}}"
       }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Forzar la sobrescritura incluso de las propuestas ya aprobadas. Un plan con reservas generadas nunca se sobrescribe: antes hay que usar «Anular generación»."
     }
   },
   "waitlist": {

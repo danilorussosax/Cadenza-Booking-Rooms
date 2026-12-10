@@ -1664,6 +1664,9 @@
         "break_incoherent": "Compila entrambi i campi della pausa (ore + minuti), oppure lasciali entrambi vuoti.",
         "placeholder_example": "es. {{value}}"
       }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Forza la sovrascrittura anche delle proposte già approvate. Un piano con prenotazioni generate non si sovrascrive mai: prima serve «Annulla generazione»."
     }
   },
   "waitlist": {

@@ -344,10 +344,7 @@ export function ImportExcelDialog({ open, onClose, academicYear }: Props) {
                       onCheckedChange={(v) => setForceOverwrite(v === true)}
                       className="mt-0.5"
                     />
-                    <span className="text-xs">
-                      Forza sovrascrittura (anche su proposte <em>approvate/generate</em>). Le
-                      prenotazioni già create non vengono rimosse: usare con cautela.
-                    </span>
+                    <span className="text-xs">{t('admin.monte_ore_import.force_overwrite')}</span>
                   </label>
                 </AlertDescription>
               </Alert>

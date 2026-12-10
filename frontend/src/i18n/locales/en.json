@@ -1664,6 +1664,9 @@
         "break_incoherent": "Fill in both break fields (hours + minutes), or leave both empty.",
         "placeholder_example": "e.g. {{value}}"
       }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Force overwriting even proposals that are already approved. A plan with generated bookings is never overwritten: first use «Cancel generation»."
     }
   },
   "waitlist": {

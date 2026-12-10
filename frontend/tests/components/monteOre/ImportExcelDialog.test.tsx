@@ -140,6 +140,9 @@ describe('<ImportExcelDialog />', () => {
     await waitFor(() =>
       expect(screen.queryByText(/Proposta in stato non sovrascrivibile/i)).toBeInTheDocument(),
     );
+    // L'opzione non promette di sovrascrivere i piani già generati.
+    expect(screen.getByText('admin.monte_ore_import.force_overwrite')).toBeInTheDocument();
+    expect(screen.queryByText(/generate/i)).toBeNull();
     // Bottone "Forza import" presente ma disabilitato finché la checkbox non è spuntata
     const forceBtn = screen.getByRole('button', { name: /Forza import/i });
     expect(forceBtn).toBeDisabled();

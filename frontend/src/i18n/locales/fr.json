@@ -1664,6 +1664,9 @@
         "break_incoherent": "Remplissez les deux champs de la pause (heures + minutes), ou laissez-les tous deux vides.",
         "placeholder_example": "ex. {{value}}"
       }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Forcer l'écrasement même des propositions déjà approuvées. Un plan avec des réservations générées n'est jamais écrasé : il faut d'abord « Annuler la génération »."
     }
   },
   "waitlist": {

@@ -1664,6 +1664,9 @@
         "break_incoherent": "Füllen Sie beide Pausenfelder aus (Stunden + Minuten) oder lassen Sie beide leer.",
         "placeholder_example": "z. B. {{value}}"
       }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Überschreiben auch bereits genehmigter Vorschläge erzwingen. Ein Plan mit erzeugten Buchungen wird nie überschrieben: Zuerst ist «Erzeugung aufheben» nötig."
     }
   },
   "waitlist": {
