@@ -34,7 +34,7 @@ internal/
   httpx, reqctx, config  catene di middleware, connessione al DB nel contesto, configurazione
   auth, authstore        JWT e bcrypt compatibili con la 1.x, middleware dei ruoli
   api/<area>api          handler HTTP per area (authapi, structureapi, …)
-  booking/…, mail        dominio delle prenotazioni e notifiche (in corso)
+  booking/…, mail        prenotazioni (validazione, ciclo di vita) e notifiche
   store/tenantdb         codice sqlc generato da queries/tenant/*.sql
   apierror, jsonx        busta d'errore e date in JSON come la 1.x
 migrations/{platform,tenant}  migrazioni Goose
@@ -80,7 +80,7 @@ La CI esegue tutto questo a ogni push su `rewrite/go-v2` (job «Cadenza 2.0»), 
 
 ### Stato
 
-Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico (13 dei 33 contratti passano contro Go). In corso: prenotazioni. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
+Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico, prenotazioni (creazione, modifica, annullo, approvazione, letture, mail in outbox): 24 dei 33 contratti passano contro Go. Prossimi: Monte Ore e rotte admin. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
 
 ---
 

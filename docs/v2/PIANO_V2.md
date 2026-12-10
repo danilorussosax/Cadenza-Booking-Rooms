@@ -82,10 +82,19 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] `internal/auth`: JWT HS256 e bcrypt compatibili con la 1.x (verificati contro jsonwebtoken e bcryptjs con fixture generate dalle librerie Node), middleware di autenticazione, ruoli, approvazione, profilo e 2FA admin; il token pre-2FA non vale come sessione
 
 - [x] Prime API in Go, identiche alla 1.x: `POST /api/auth/login` (blocco, 2FA con riga in `mail_outbox`), `GET/PATCH /api/auth/me`, `POST /api/auth/logout`, aule, edifici, corsi, livelli, istituto pubblico (confronto automatico con il server Node: 50/50 risposte identiche)
-- [x] Contratti contro Go in CI (`npm --prefix e2e run test:contract:go`): **13/33** passano, tutti quelli delle aree portate
+- [x] Contratti contro Go in CI (`npm --prefix e2e run test:contract:go`): **24/33** passano, tutti quelli delle aree portate (mancano Monte Ore e rotte admin)
 - [ ] Rotte admin (audit log, quote, outbox, panoramica utenti), registrazione, OAuth, 2FA verify/resend, reset password
 
 ### Fase 3 — Prenotazioni e Monte Ore
+
+- [x] Prenotazioni in Go, con parità verificata contro il codice Node sullo stesso database:
+  - validazione e alternative (`internal/booking/validate`): 0 differenze su 9.650 validazioni e 1.508 alternative, anche in altri fusi e nelle notti del cambio d'ora; 9 query per validazione;
+  - ciclo di vita (`internal/booking/lifecycle`, `internal/booking/waitlist`, `internal/api/bookingsapi`): creazione, modifica, annullo idempotente, approvazione e rifiuto in SERIALIZABLE con retry, mail e lista d'attesa nella stessa transazione; 32/32 casi identici; una sola prenotazione su 12-16 richieste parallele, anche col solo vincolo EXCLUDE;
+  - letture (`internal/api/bookingsreadapi`): lista, dettaglio, disponibilità, utilizzo; 164/164 risposte identiche;
+  - mail (`internal/mail`): righe di `mail_outbox` identiche in 74/74 casi.
+- [ ] Da decidere: l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`) per riprodurre la 1.x, che non ordina; un ordine stabile per id sarebbe preferibile come differenza voluta
+- [ ] Link nelle mail per istituto (host del tenant) e worker di invio; mail `claim_waitlist` (`waitlist.Notifier`) e promemoria
+- [ ] Rotte prenotazioni non ancora portate: `pending`, `checkin-candidates`, `ical`, ricorrenze, concerti, check-in, azioni admin
 
 - [ ] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap`
 - [ ] Waitlist, ricorrenze, quote, approvazioni, variazioni
@@ -131,8 +140,12 @@ Altri difetti della 1.x emersi durante la fase 1 (agenti auth e apierror):
 | 6   | 25 codici d'errore arrivano al frontend senza traduzione (`RECURRENCE_*`, `TWO_FA_*`, `LOAN_QUOTA_EXCEEDED_*`, …) e 18 chiavi `errors.code.*` dei locale non sono più emesse | **Corretto su `main`** (`afccb2b`): 25 codici tradotti, scanner Node esteso (192 → 222 codici). Le 18 chiavi inutilizzate restano: innocue, da ripulire |
 | 7   | Gli errori 500 non previsti restituiscono `err.message` anche in produzione                                                                                                  | **Corretto su `main`** (`1cce368`)                                                                                                                      |
 | 8   | `Room.qrToken` (segreto del QR di check-in) restituito a ogni utente loggato da `/api/structure/rooms` e dalle aule annidate: check-in possibile senza essere in aula        | **Corretto su `main`** (`19e883b`)                                                                                                                      |
+| 9   | L'avviso agli admin per una prenotazione da approvare arrivava a un solo admin a caso (chiave di idempotenza uguale per tutti)                                               | **Corretto su `main`** (`077eb8d`)                                                                                                                      |
+| 10  | Nello stesso avviso il «richiedente» era l'admin destinatario invece di chi ha prenotato                                                                                     | **Corretto su `main`** (`077eb8d`)                                                                                                                      |
 
 Da correggere anche: il seed E2E della 1.x crea la «Sala concerti» con `type: 'concerto'`, che non è un valore dell'enum PostgreSQL (SQLite non lo controlla); il seed Go usa `aula_concerti`.
+
+Privacy da decidere (ereditata dalla 1.x, replicata nella 2.0): la lista `GET /api/bookings` mostra a ogni utente loggato le prenotazioni altrui con email e matricola.
 
 Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
 

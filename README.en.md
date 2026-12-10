@@ -34,7 +34,7 @@ internal/
   httpx, reqctx, config  middleware chains, DB connection in the request context, configuration
   auth, authstore        JWT and bcrypt compatible with 1.x, role middleware
   api/<area>api          HTTP handlers per area (authapi, structureapi, …)
-  booking/…, mail        booking domain and notifications (in progress)
+  booking/…, mail        bookings (validation, lifecycle) and notifications
   store/tenantdb         sqlc code generated from queries/tenant/*.sql
   apierror, jsonx        error envelope and JSON dates as in 1.x
 migrations/{platform,tenant}  Goose migrations
@@ -80,7 +80,7 @@ CI runs all of this on every push to `rewrite/go-v2` (job “Cadenza 2.0”), in
 
 ### Status
 
-Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute (13 of 33 contracts pass against Go). In progress: bookings. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
+Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute, bookings (create, update, cancel, approval, reads, outbox emails): 24 of 33 contracts pass against Go. Next: Monte Ore and admin routes. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
 
 ---
 

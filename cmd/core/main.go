@@ -26,12 +26,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/authapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsreadapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/structureapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/lifecycle"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/validate"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/health"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/service"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
@@ -230,6 +235,28 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	})
 	structureapi.Register(rt.Tenant(), structureapi.Deps{
 		Authenticate: d.Stack.RequireUser,
+	})
+
+	// Prenotazioni: validazione e alternative identiche alla 1.x, ciclo di
+	// vita in transazione SERIALIZABLE, mail scritte in mail_outbox nella
+	// stessa transazione. Il Mailer non ha ancora un BaseURL: i link vanno
+	// costruiti dall'host dell'istituto (da fare insieme al worker di invio).
+	validator := validate.New()
+	bookings, err := lifecycle.New(lifecycle.Config{
+		Validator: validator,
+		Mailer:    &mail.Mailer{},
+	})
+	if err != nil {
+		// Solo con una configurazione sbagliata: errore di avvio, come le Register.
+		panic("core: ciclo di vita delle prenotazioni: " + err.Error())
+	}
+	bookingsreadapi.Register(rt.Tenant(), bookingsreadapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+	})
+	bookingsapi.Register(rt.Tenant(), bookingsapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Lifecycle:    bookings,
+		Suggester:    validator.Suggester(),
 	})
 
 	for _, f := range extra {
