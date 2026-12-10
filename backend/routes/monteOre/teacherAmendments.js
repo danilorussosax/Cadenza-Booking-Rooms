@@ -65,7 +65,7 @@ async function createAndApplyAmendment({ req, proposal, slot, kind, payload }) {
   });
 }
 
-const { findOwnProposalEditable, serializeAmendments } = require('./shared');
+const { findOwnProposalEditable, serializeAmendments, requireTeacher } = require('./shared');
 
 module.exports = function registerTeacherAmendments(router) {
   /**
@@ -82,6 +82,7 @@ module.exports = function registerTeacherAmendments(router) {
     '/me/amendments/add-new-day',
     authenticate,
     requireApproved,
+    requireTeacher,
     async (req, res, next) => {
       try {
         const year = await resolveTeacherYear(req);
@@ -150,6 +151,7 @@ module.exports = function registerTeacherAmendments(router) {
     '/me/slots/:id/change-time',
     authenticate,
     requireApproved,
+    requireTeacher,
     async (req, res, next) => {
       try {
         const { proposal, slot } = await loadOwnApprovedSlot(req.params.id, req.user.id);
@@ -191,6 +193,7 @@ module.exports = function registerTeacherAmendments(router) {
     '/me/slots/:id/change-room',
     authenticate,
     requireApproved,
+    requireTeacher,
     async (req, res, next) => {
       try {
         const { proposal, slot } = await loadOwnApprovedSlot(req.params.id, req.user.id);
@@ -226,123 +229,147 @@ module.exports = function registerTeacherAmendments(router) {
    *
    * Ogni spostamento richiede la decisione del revisore.
    */
-  router.post('/me/slots/:id/move-to', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const { proposal, slot: source } = await loadOwnApprovedSlot(req.params.id, req.user.id);
-      if (!source.isActive) {
-        return res
-          .status(400)
-          .json({ error: 'Lo slot sorgente non è attivo', code: 'SOURCE_NOT_ACTIVE' });
+  router.post(
+    '/me/slots/:id/move-to',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const { proposal, slot: source } = await loadOwnApprovedSlot(req.params.id, req.user.id);
+        if (!source.isActive) {
+          return res
+            .status(400)
+            .json({ error: 'Lo slot sorgente non è attivo', code: 'SOURCE_NOT_ACTIVE' });
+        }
+        const targetSlotId = Number(req.body?.targetSlotId);
+        if (!Number.isInteger(targetSlotId) || targetSlotId <= 0) {
+          return res.status(400).json({ error: 'targetSlotId obbligatorio' });
+        }
+        if (targetSlotId === source.id) {
+          return res.status(400).json({ error: 'Source e target coincidono' });
+        }
+        const target = await MonteOreSlot.findByPk(targetSlotId);
+        if (!target || target.proposalId !== proposal.id) {
+          return res.status(400).json({ error: 'Target non valido', code: 'TARGET_NOT_FOUND' });
+        }
+        if (target.isLocked) {
+          return res
+            .status(400)
+            .json({ error: 'Cella target bloccata (festività)', code: 'TARGET_LOCKED' });
+        }
+        if (target.isActive) {
+          return res
+            .status(400)
+            .json({ error: 'Cella target già attiva', code: 'TARGET_ALREADY_ACTIVE' });
+        }
+        const amendment = await createAndApplyAmendment({
+          req,
+          proposal,
+          slot: source,
+          kind: 'move_to',
+          payload: { targetSlotId: target.id, sourceDate: source.date, targetDate: target.date },
+        });
+        res.status(201).json({ amendment: amendment.toJSON() });
+      } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
+        next(err);
       }
-      const targetSlotId = Number(req.body?.targetSlotId);
-      if (!Number.isInteger(targetSlotId) || targetSlotId <= 0) {
-        return res.status(400).json({ error: 'targetSlotId obbligatorio' });
-      }
-      if (targetSlotId === source.id) {
-        return res.status(400).json({ error: 'Source e target coincidono' });
-      }
-      const target = await MonteOreSlot.findByPk(targetSlotId);
-      if (!target || target.proposalId !== proposal.id) {
-        return res.status(400).json({ error: 'Target non valido', code: 'TARGET_NOT_FOUND' });
-      }
-      if (target.isLocked) {
-        return res
-          .status(400)
-          .json({ error: 'Cella target bloccata (festività)', code: 'TARGET_LOCKED' });
-      }
-      if (target.isActive) {
-        return res
-          .status(400)
-          .json({ error: 'Cella target già attiva', code: 'TARGET_ALREADY_ACTIVE' });
-      }
-      const amendment = await createAndApplyAmendment({
-        req,
-        proposal,
-        slot: source,
-        kind: 'move_to',
-        payload: { targetSlotId: target.id, sourceDate: source.date, targetDate: target.date },
-      });
-      res.status(201).json({ amendment: amendment.toJSON() });
-    } catch (err) {
-      if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
-      next(err);
-    }
-  });
+    },
+  );
 
   /**
    * Elenco amendments della propria proposta (per visibilità docente).
    */
-  router.post('/me/amendments', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const proposal = await MonteOreProposal.findOne({
-        where: {
-          userId: req.user.id,
-          academicYear: await resolveTeacherYear(req),
-        },
-      });
-      if (!proposal) return res.status(404).json({ error: 'Proposta non trovata' });
-      const amendment = await workflow.requestAmendment(proposal.id, req.user.id, req.body);
-      res.status(201).json({ amendment });
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.post(
+    '/me/amendments',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const proposal = await MonteOreProposal.findOne({
+          where: {
+            userId: req.user.id,
+            academicYear: await resolveTeacherYear(req),
+          },
+        });
+        if (!proposal) return res.status(404).json({ error: 'Proposta non trovata' });
+        const amendment = await workflow.requestAmendment(proposal.id, req.user.id, req.body);
+        res.status(201).json({ amendment });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.post('/me/slots/select', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const proposal = await findOwnProposalEditable(req.user.id, await resolveTeacherYear(req));
-      const { dateFrom, dateTo, dayOfWeek, isActive } = req.body;
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(dateFrom || '') ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(dateTo || '') ||
-        dateFrom > dateTo ||
-        typeof isActive !== 'boolean'
-      )
-        return res.status(400).json({ error: 'Periodo o selezione non validi' });
-      await workflow.transact(async (transaction) => {
-        await findOwnProposalEditable(req.user.id, proposal.academicYear, transaction);
-        const where = {
-          proposalId: proposal.id,
-          isLocked: false,
-          date: { [Op.between]: [dateFrom, dateTo] },
-        };
-        if (dayOfWeek !== undefined && dayOfWeek !== null) {
-          if (!Number.isInteger(dayOfWeek) || dayOfWeek < 1 || dayOfWeek > 6)
-            workflow.fail('Giorno non valido');
-          where.dayOfWeek = dayOfWeek;
-        }
-        await MonteOreSlot.update({ isActive }, { where, transaction, validate: false });
-        await slotService.recomputeTotals(proposal.id, { transaction });
-      });
-      res.json({ ok: true });
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.post(
+    '/me/slots/select',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const proposal = await findOwnProposalEditable(req.user.id, await resolveTeacherYear(req));
+        const { dateFrom, dateTo, dayOfWeek, isActive } = req.body;
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(dateFrom || '') ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(dateTo || '') ||
+          dateFrom > dateTo ||
+          typeof isActive !== 'boolean'
+        )
+          return res.status(400).json({ error: 'Periodo o selezione non validi' });
+        await workflow.transact(async (transaction) => {
+          await findOwnProposalEditable(req.user.id, proposal.academicYear, transaction);
+          const where = {
+            proposalId: proposal.id,
+            isLocked: false,
+            date: { [Op.between]: [dateFrom, dateTo] },
+          };
+          if (dayOfWeek !== undefined && dayOfWeek !== null) {
+            if (!Number.isInteger(dayOfWeek) || dayOfWeek < 1 || dayOfWeek > 6)
+              workflow.fail('Giorno non valido');
+            where.dayOfWeek = dayOfWeek;
+          }
+          await MonteOreSlot.update({ isActive }, { where, transaction, validate: false });
+          await slotService.recomputeTotals(proposal.id, { transaction });
+        });
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get('/me/amendments', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const year = await resolveTeacherYear(req);
-      const proposal = await MonteOreProposal.findOne({
-        where: { userId: req.user.id, academicYear: year },
-      });
-      if (!proposal) return res.json({ amendments: [] });
-      const amendments = await MonteOreAmendment.findAll({
-        where: { proposalId: proposal.id },
-        order: [['createdAt', 'DESC']],
-      });
-      const settings = await MonteOreSettings.findOne({ where: { academicYear: year } });
-      const maximum = settings?.maxAmendmentsPerYear ?? 3;
-      res.json({
-        amendments: await serializeAmendments(amendments),
-        budget: {
-          used: proposal.requestCount,
-          maximum,
-          remaining: Math.max(0, maximum - proposal.requestCount),
-        },
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    '/me/amendments',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const year = await resolveTeacherYear(req);
+        const proposal = await MonteOreProposal.findOne({
+          where: { userId: req.user.id, academicYear: year },
+        });
+        if (!proposal) return res.json({ amendments: [] });
+        const amendments = await MonteOreAmendment.findAll({
+          where: { proposalId: proposal.id },
+          order: [['createdAt', 'DESC']],
+        });
+        const settings = await MonteOreSettings.findOne({ where: { academicYear: year } });
+        const maximum = settings?.maxAmendmentsPerYear ?? 3;
+        res.json({
+          amendments: await serializeAmendments(amendments),
+          budget: {
+            used: proposal.requestCount,
+            maximum,
+            remaining: Math.max(0, maximum - proposal.requestCount),
+          },
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 };

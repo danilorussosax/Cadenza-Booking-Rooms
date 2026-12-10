@@ -3,7 +3,7 @@
 const { User, MonteOreSlot, MonteOreAmendment } = require('../../models');
 const { authenticate, requireRole } = require('../../middleware/auth');
 const workflow = require('../../services/monteOreWorkflowService');
-const { serializeAmendments } = require('./shared');
+const { serializeAmendments, rejectArchivedYear } = require('./shared');
 
 module.exports = function registerAmendmentDecisions(adminRouter) {
   // ============================================================
@@ -30,6 +30,7 @@ module.exports = function registerAmendmentDecisions(adminRouter) {
     '/:id/revalidate',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         const amendment = await workflow.decideAmendment(Number(req.params.id), null, req.user, {
@@ -48,6 +49,7 @@ module.exports = function registerAmendmentDecisions(adminRouter) {
     '/:id/amendments/:aid/approve',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         let operations = req.body.operations;
@@ -82,6 +84,7 @@ module.exports = function registerAmendmentDecisions(adminRouter) {
     '/:id/amendments/:aid/reject',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         const amendment = await workflow.decideAmendment(

@@ -22,6 +22,7 @@ const {
   serializeProposal,
   findOwnProposalEditable,
   sanitizeSchedule,
+  requireTeacher,
 } = require('./shared');
 
 module.exports = function registerTeacherProposals(router) {
@@ -35,32 +36,38 @@ module.exports = function registerTeacherProposals(router) {
    * Restituisce { minHours, bypassDayConstraint, source, contractType, reason }.
    * Usato dal banner docente quando ha un override personalizzato.
    */
-  router.get('/me/threshold', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const year = await resolveTeacherYear(req);
-      const resolved = await resolveAnnualThreshold(req.user.id, year);
-      // Esponi anche i vincoli giornalieri istituzionali (Z2/Z3) per consentire
-      // al frontend di mostrare warning inline durante l'editing del pattern.
-      const settings = await MonteOreSettings.findOne({
-        where: { academicYear: year },
-        attributes: ['maxHoursPerDay', 'dailyBreakAfterHours', 'dailyBreakMinutes'],
-      });
-      res.json({
-        academicYear: year,
-        ...resolved,
-        dailyConstraints: {
-          maxHoursPerDay: settings?.maxHoursPerDay ?? null,
-          dailyBreakAfterHours: settings?.dailyBreakAfterHours ?? null,
-          dailyBreakMinutes: settings?.dailyBreakMinutes ?? null,
-        },
-      });
-    } catch (err) {
-      if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
-      next(err);
-    }
-  });
+  router.get(
+    '/me/threshold',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const year = await resolveTeacherYear(req);
+        const resolved = await resolveAnnualThreshold(req.user.id, year);
+        // Esponi anche i vincoli giornalieri istituzionali (Z2/Z3) per consentire
+        // al frontend di mostrare warning inline durante l'editing del pattern.
+        const settings = await MonteOreSettings.findOne({
+          where: { academicYear: year },
+          attributes: ['maxHoursPerDay', 'dailyBreakAfterHours', 'dailyBreakMinutes'],
+        });
+        res.json({
+          academicYear: year,
+          ...resolved,
+          dailyConstraints: {
+            maxHoursPerDay: settings?.maxHoursPerDay ?? null,
+            dailyBreakAfterHours: settings?.dailyBreakAfterHours ?? null,
+            dailyBreakMinutes: settings?.dailyBreakMinutes ?? null,
+          },
+        });
+      } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
+        next(err);
+      }
+    },
+  );
 
-  router.get('/me', authenticate, requireApproved, async (req, res, next) => {
+  router.get('/me', authenticate, requireApproved, requireTeacher, async (req, res, next) => {
     try {
       const year = await resolveTeacherYear(req);
       const settings = await MonteOreSettings.findOne({ where: { academicYear: year } });
@@ -127,7 +134,7 @@ module.exports = function registerTeacherProposals(router) {
     }
   });
 
-  router.put('/me', authenticate, requireApproved, async (req, res, next) => {
+  router.put('/me', authenticate, requireApproved, requireTeacher, async (req, res, next) => {
     try {
       const proposal = await workflow.transact(async (transaction) => {
         const proposal = await findOwnProposalEditable(
@@ -153,101 +160,125 @@ module.exports = function registerTeacherProposals(router) {
     }
   });
 
-  router.post('/me/schedules', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const schedule = await workflow.transact(async (transaction) => {
-        const proposal = await findOwnProposalEditable(
-          req.user.id,
-          await resolveTeacherYear(req),
-          transaction,
-        );
-        const data = sanitizeSchedule(req.body);
-        if (!data.bookingType) data.bookingType = 'lezione';
-        if (data.dayOfWeek === undefined || !data.startTime || !data.endTime)
-          workflow.fail('dayOfWeek, startTime, endTime sono obbligatori');
-        const schedule = await MonteOreSchedule.create(
-          { proposalId: proposal.id, ...data },
-          { transaction },
-        );
-        await workflow.reopenIfRejected(proposal, transaction);
-        return schedule;
-      });
-      res.status(201).json({ schedule: schedule.toJSON() });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.patch('/me/schedules/:id', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const schedule = await workflow.transact(async (transaction) => {
-        const proposal = await findOwnProposalEditable(
-          req.user.id,
-          await resolveTeacherYear(req),
-          transaction,
-        );
-        const schedule = await MonteOreSchedule.findOne({
-          where: { id: req.params.id, proposalId: proposal.id },
-          transaction,
-        });
-        if (!schedule) workflow.fail('Riga non trovata', 'NOT_FOUND', 404);
-        await schedule.update(sanitizeSchedule(req.body), { transaction });
-        return schedule;
-      });
-      res.json({ schedule: schedule.toJSON() });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.delete('/me/schedules/:id', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      await workflow.transact(async (transaction) => {
-        const proposal = await findOwnProposalEditable(
-          req.user.id,
-          await resolveTeacherYear(req),
-          transaction,
-        );
-        const schedule = await MonteOreSchedule.findOne({
-          where: { id: req.params.id, proposalId: proposal.id },
-          transaction,
-        });
-        if (!schedule) workflow.fail('Riga non trovata', 'NOT_FOUND', 404);
-        const active = await MonteOreSlot.count({
-          where: { scheduleId: schedule.id, isActive: true },
-          transaction,
-        });
-        if (active && !req.body.confirmRemoval)
-          workflow.fail(
-            `La fascia contiene ${active} date selezionate. Deselezionale prima di eliminare la fascia.`,
-            'ACTIVE_SCHEDULE',
+  router.post(
+    '/me/schedules',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const schedule = await workflow.transact(async (transaction) => {
+          const proposal = await findOwnProposalEditable(
+            req.user.id,
+            await resolveTeacherYear(req),
+            transaction,
           );
-        await schedule.destroy({ transaction });
-        await slotService.recomputeTotals(proposal.id, { transaction });
-      });
-      res.json({ message: 'Riga eliminata' });
-    } catch (err) {
-      next(err);
-    }
-  });
+          const data = sanitizeSchedule(req.body);
+          if (!data.bookingType) data.bookingType = 'lezione';
+          if (data.dayOfWeek === undefined || !data.startTime || !data.endTime)
+            workflow.fail('dayOfWeek, startTime, endTime sono obbligatori');
+          const schedule = await MonteOreSchedule.create(
+            { proposalId: proposal.id, ...data },
+            { transaction },
+          );
+          await workflow.reopenIfRejected(proposal, transaction);
+          return schedule;
+        });
+        res.status(201).json({ schedule: schedule.toJSON() });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.post('/me/submit', authenticate, requireApproved, async (req, res, next) => {
-    try {
-      const year = await resolveTeacherYear(req);
-      const yearCtx = await academicYearContext.getAcademicYearContext(year, req.user);
-      if (!yearCtx.canSubmit)
-        workflow.fail(
-          'Sei fuori dalla finestra di inserimento del monte ore',
-          'OUTSIDE_SUBMISSION_WINDOW',
-        );
-      const proposal = await workflow.submitPlan(req.user.id, year);
-      res.json({ proposal: proposal.toJSON() });
-    } catch (err) {
-      if (err.violations)
-        return res
-          .status(err.status)
-          .json({ error: err.message, code: err.code, violations: err.violations });
-      next(err);
-    }
-  });
+  router.patch(
+    '/me/schedules/:id',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const schedule = await workflow.transact(async (transaction) => {
+          const proposal = await findOwnProposalEditable(
+            req.user.id,
+            await resolveTeacherYear(req),
+            transaction,
+          );
+          const schedule = await MonteOreSchedule.findOne({
+            where: { id: req.params.id, proposalId: proposal.id },
+            transaction,
+          });
+          if (!schedule) workflow.fail('Riga non trovata', 'NOT_FOUND', 404);
+          await schedule.update(sanitizeSchedule(req.body), { transaction });
+          return schedule;
+        });
+        res.json({ schedule: schedule.toJSON() });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.delete(
+    '/me/schedules/:id',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        await workflow.transact(async (transaction) => {
+          const proposal = await findOwnProposalEditable(
+            req.user.id,
+            await resolveTeacherYear(req),
+            transaction,
+          );
+          const schedule = await MonteOreSchedule.findOne({
+            where: { id: req.params.id, proposalId: proposal.id },
+            transaction,
+          });
+          if (!schedule) workflow.fail('Riga non trovata', 'NOT_FOUND', 404);
+          const active = await MonteOreSlot.count({
+            where: { scheduleId: schedule.id, isActive: true },
+            transaction,
+          });
+          if (active && !req.body.confirmRemoval)
+            workflow.fail(
+              `La fascia contiene ${active} date selezionate. Deselezionale prima di eliminare la fascia.`,
+              'ACTIVE_SCHEDULE',
+            );
+          await schedule.destroy({ transaction });
+          await slotService.recomputeTotals(proposal.id, { transaction });
+        });
+        res.json({ message: 'Riga eliminata' });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/me/submit',
+    authenticate,
+    requireApproved,
+    requireTeacher,
+    async (req, res, next) => {
+      try {
+        const year = await resolveTeacherYear(req);
+        const yearCtx = await academicYearContext.getAcademicYearContext(year, req.user);
+        if (!yearCtx.canSubmit)
+          workflow.fail(
+            'Sei fuori dalla finestra di inserimento del monte ore',
+            'OUTSIDE_SUBMISSION_WINDOW',
+          );
+        const proposal = await workflow.submitPlan(req.user.id, year);
+        res.json({ proposal: proposal.toJSON() });
+      } catch (err) {
+        if (err.violations)
+          return res
+            .status(err.status)
+            .json({ error: err.message, code: err.code, violations: err.violations });
+        next(err);
+      }
+    },
+  );
 };
