@@ -841,7 +841,7 @@
     },
     "backups": {
       "title": "Sauvegardes et restauration",
-      "subtitle": "Snapshots automatiques quotidiens de la base de données et des photos. Restauration avec confirmation explicite et snapshot de sécurité pré-restauration.",
+      "subtitle": "Instantanés quotidiens automatiques de la base de données et des photos. La restauration s'exécute service arrêté, depuis la ligne de commande du serveur.",
       "create_now": "Sauvegarder maintenant",
       "upload": "Téléverser une sauvegarde externe",
       "scheduler": {
@@ -870,7 +870,7 @@
         "f_keep_weekly": "Sauvegardes hebdomadaires",
         "f_keep_monthly": "Sauvegardes mensuelles",
         "f_auto_restart": "Redémarrage backend activé",
-        "f_auto_restart_help": "Active le bouton « Redémarrer » dans la carte post-restauration (nécessite un process manager).",
+        "f_auto_restart_help": "Permet de redémarrer le backend via l'API (POST /api/admin/backups/restart) ; nécessite un gestionnaire de processus.",
         "f_dir": "Dossier de sauvegarde"
       },
       "list": {
@@ -881,34 +881,26 @@
         "col_size": "Taille",
         "col_actions": "Actions",
         "download": "Télécharger",
-        "restore": "Restaurer"
-      },
-      "restore_dialog": {
-        "title": "Restaurer {{file}} ?",
-        "description": "Un snapshot pré-restauration de sécurité sera créé, puis la BD et les photos seront remplacées par le contenu de la sauvegarde. L'opération est irréversible sauf à réutiliser le snapshot pré-restauration.",
-        "confirm": "Oui, restaurer maintenant"
+        "restore": "Comment restaurer"
       },
       "delete_dialog": {
         "title": "Supprimer la sauvegarde {{file}} ?",
         "description": "Le fichier sera supprimé définitivement du disque."
       },
-      "restore_success": {
-        "title": "Restauration terminée : {{file}}",
-        "pre_snapshot": "Snapshot pré-restauration créé : {{file}}. Utilisez-le pour faire un rollback si nécessaire.",
-        "help": "Pour appliquer le schéma actuel et recharger le pool BD, redémarrez le backend."
-      },
-      "restart": {
-        "button": "Redémarrer le backend",
-        "confirm_title": "Redémarrer le backend ?",
-        "confirm_description": "Le processus sera arrêté ; le process manager (systemd / pm2) le redémarrera automatiquement.",
-        "warning": "Si vous n'avez pas de process manager configuré, le serveur restera arrêté. À n'utiliser que si vous savez ce que vous faites.",
-        "reload_hint": "La page se rechargera automatiquement dans quelques secondes."
-      },
       "toast": {
         "created": "Sauvegarde créée : {{file}}",
         "deleted": "Sauvegarde supprimée",
-        "uploaded": "Sauvegarde téléversée : {{file}}",
-        "restored": "Restauration terminée"
+        "uploaded": "Sauvegarde téléversée : {{file}}"
+      },
+      "restore_help": {
+        "title": "Comment restaurer {{file}}",
+        "intro": "Une restauration remplace la base de données et les photos : elle ne se lance donc pas d'ici, mais doit être exécutée, service arrêté, par la personne qui gère le serveur du backend.",
+        "step_stop": "Arrêtez toutes les instances du backend et tout autre processus qui écrit dans la même base (bots, planificateur). Avec PM2 : pm2 stop cadenza-backend.",
+        "step_run": "Depuis le dossier de l'application, exécutez :",
+        "step_snapshot": "Le script vérifie l'archive, enregistre un instantané préalable dans backend/data/snapshots/ puis restaure la base de données et les photos.",
+        "step_restart": "S'il se termine sans erreur, redémarrez les instances et vérifiez /api/ready. En cas d'erreur, laissez le service arrêté : le fichier backend/data/restore-maintenance.lock empêche tout nouveau démarrage tant que vous n'avez pas vérifié les données.",
+        "copy": "Copier la commande",
+        "copied": "Commande copiée"
       }
     },
     "messaging": {

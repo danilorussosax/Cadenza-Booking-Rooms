@@ -909,7 +909,7 @@
     },
     "backups": {
       "title": "Backup & restore",
-      "subtitle": "Daily automatic snapshots of database and uploaded files. Restore requires explicit confirmation and creates a pre-restore safety snapshot.",
+      "subtitle": "Automatic daily snapshots of the database and photos. Restores are run with the service stopped, from the server command line.",
       "create_now": "Backup now",
       "upload": "Upload external backup",
       "scheduler": {
@@ -938,7 +938,7 @@
         "f_keep_weekly": "Weekly backups",
         "f_keep_monthly": "Monthly backups",
         "f_auto_restart": "Backend restart enabled",
-        "f_auto_restart_help": "Enables the \"Restart\" button in the post-restore card (requires process manager).",
+        "f_auto_restart_help": "Allows restarting the backend through the API (POST /api/admin/backups/restart); requires a process manager.",
         "f_dir": "Backup folder"
       },
       "list": {
@@ -949,34 +949,26 @@
         "col_size": "Size",
         "col_actions": "Actions",
         "download": "Download",
-        "restore": "Restore"
-      },
-      "restore_dialog": {
-        "title": "Restore {{file}}?",
-        "description": "A pre-restore safety snapshot will be created, then DB and uploads will be replaced with the backup content. Operation is irreversible unless you reuse the pre-restore snapshot.",
-        "confirm": "Yes, restore now"
+        "restore": "How to restore"
       },
       "delete_dialog": {
         "title": "Delete backup {{file}}?",
         "description": "The file will be permanently removed from disk."
       },
-      "restore_success": {
-        "title": "Restore complete: {{file}}",
-        "pre_snapshot": "Pre-restore snapshot created: {{file}}. Use it to rollback if needed.",
-        "help": "To apply the current schema and reload the DB pool, restart the backend."
-      },
-      "restart": {
-        "button": "Restart backend",
-        "confirm_title": "Restart backend?",
-        "confirm_description": "The process will exit; your process manager (systemd / pm2) will restart it automatically.",
-        "warning": "Without a configured process manager the server will stay down. Use only if you know what you are doing.",
-        "reload_hint": "The page will reload automatically in a few seconds."
-      },
       "toast": {
         "created": "Backup created: {{file}}",
         "deleted": "Backup deleted",
-        "uploaded": "Backup uploaded: {{file}}",
-        "restored": "Restore complete"
+        "uploaded": "Backup uploaded: {{file}}"
+      },
+      "restore_help": {
+        "title": "How to restore {{file}}",
+        "intro": "A restore replaces the database and photos, so it cannot be started from here: whoever manages the backend server must run it with the service stopped.",
+        "step_stop": "Stop every backend instance and any other process writing to the same database (bots, scheduler). With PM2: pm2 stop cadenza-backend.",
+        "step_run": "From the application folder run:",
+        "step_snapshot": "The script checks the archive, saves a pre-restore snapshot in backend/data/snapshots/ and then restores the database and photos.",
+        "step_restart": "If it completes without errors, restart the instances and check /api/ready. If it fails, keep the service stopped: the file backend/data/restore-maintenance.lock prevents new starts until you have checked the data.",
+        "copy": "Copy command",
+        "copied": "Command copied"
       }
     },
     "messaging": {

@@ -927,7 +927,7 @@
     },
     "backups": {
       "title": "Copias de seguridad y restauración",
-      "subtitle": "Snapshots automáticos diarios de la base de datos y de las fotos. La restauración requiere confirmación explícita y crea un snapshot de seguridad pre-restauración.",
+      "subtitle": "Instantáneas diarias automáticas de la base de datos y las fotos. La restauración se ejecuta con el servicio detenido, desde la línea de comandos del servidor.",
       "create_now": "Crear copia ahora",
       "upload": "Subir copia externa",
       "scheduler": {
@@ -956,7 +956,7 @@
         "f_keep_weekly": "Copias semanales",
         "f_keep_monthly": "Copias mensuales",
         "f_auto_restart": "Reinicio del backend habilitado",
-        "f_auto_restart_help": "Habilita el botón \"Reiniciar\" en la tarjeta post-restauración (requiere process manager).",
+        "f_auto_restart_help": "Permite reiniciar el backend mediante la API (POST /api/admin/backups/restart); requiere un gestor de procesos.",
         "f_dir": "Carpeta de copias"
       },
       "list": {
@@ -967,34 +967,26 @@
         "col_size": "Tamaño",
         "col_actions": "Acciones",
         "download": "Descargar",
-        "restore": "Restaurar"
-      },
-      "restore_dialog": {
-        "title": "¿Restaurar {{file}}?",
-        "description": "Se creará un snapshot de seguridad pre-restauración y, a continuación, la base de datos y las fotos serán reemplazadas por el contenido de la copia. La operación es irreversible salvo que se reutilice el snapshot pre-restauración.",
-        "confirm": "Sí, restaurar ahora"
+        "restore": "Cómo restaurar"
       },
       "delete_dialog": {
         "title": "¿Eliminar la copia {{file}}?",
         "description": "El archivo se eliminará definitivamente del disco."
       },
-      "restore_success": {
-        "title": "Restauración completada: {{file}}",
-        "pre_snapshot": "Snapshot pre-restauración creado: {{file}}. Úsalo para hacer rollback si es necesario.",
-        "help": "Para aplicar el esquema actual y recargar el pool de la base de datos, reinicia el backend."
-      },
-      "restart": {
-        "button": "Reiniciar el backend",
-        "confirm_title": "¿Reiniciar el backend?",
-        "confirm_description": "El proceso será terminado; el process manager (systemd / pm2) lo reiniciará automáticamente.",
-        "warning": "Si no tienes un process manager configurado, el servidor permanecerá apagado. Úsalo solo si sabes lo que haces.",
-        "reload_hint": "La página se recargará automáticamente en unos segundos."
-      },
       "toast": {
         "created": "Copia creada: {{file}}",
         "deleted": "Copia eliminada",
-        "uploaded": "Copia subida: {{file}}",
-        "restored": "Restauración completada"
+        "uploaded": "Copia subida: {{file}}"
+      },
+      "restore_help": {
+        "title": "Cómo restaurar {{file}}",
+        "intro": "La restauración sustituye la base de datos y las fotos, por lo que no se inicia desde aquí: debe ejecutarla, con el servicio detenido, quien gestiona el servidor del backend.",
+        "step_stop": "Detén todas las instancias del backend y cualquier otro proceso que escriba en la misma base de datos (bots, programador). Con PM2: pm2 stop cadenza-backend.",
+        "step_run": "Desde la carpeta de la aplicación ejecuta:",
+        "step_snapshot": "El script verifica el archivo, guarda una instantánea previa en backend/data/snapshots/ y luego restaura la base de datos y las fotos.",
+        "step_restart": "Si termina sin errores, reinicia las instancias y comprueba /api/ready. En caso de error deja el servicio detenido: el archivo backend/data/restore-maintenance.lock impide nuevos arranques hasta que hayas verificado los datos.",
+        "copy": "Copiar comando",
+        "copied": "Comando copiado"
       }
     },
     "structure": {

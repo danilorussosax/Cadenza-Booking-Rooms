@@ -841,7 +841,7 @@
     },
     "backups": {
       "title": "Backup und Wiederherstellung",
-      "subtitle": "Automatische tägliche Snapshots von Datenbank und Fotos. Wiederherstellung mit expliziter Bestätigung und Sicherheits-Snapshot vor dem Restore.",
+      "subtitle": "Automatische tägliche Snapshots von Datenbank und Fotos. Die Wiederherstellung erfolgt bei gestopptem Dienst über die Kommandozeile des Servers.",
       "create_now": "Jetzt sichern",
       "upload": "Externes Backup hochladen",
       "scheduler": {
@@ -870,7 +870,7 @@
         "f_keep_weekly": "Wöchentliche Backups",
         "f_keep_monthly": "Monatliche Backups",
         "f_auto_restart": "Backend-Neustart aktiviert",
-        "f_auto_restart_help": "Aktiviert die Schaltfläche \"Neu starten\" in der Karte nach dem Restore (erfordert Process Manager).",
+        "f_auto_restart_help": "Erlaubt den Neustart des Backends über die API (POST /api/admin/backups/restart); erfordert einen Prozessmanager.",
         "f_dir": "Backup-Ordner"
       },
       "list": {
@@ -881,34 +881,26 @@
         "col_size": "Größe",
         "col_actions": "Aktionen",
         "download": "Herunterladen",
-        "restore": "Wiederherstellen"
-      },
-      "restore_dialog": {
-        "title": "{{file}} wiederherstellen?",
-        "description": "Es wird ein Sicherheits-Snapshot vor dem Restore erstellt, dann werden DB und Fotos durch den Inhalt des Backups ersetzt. Der Vorgang ist unumkehrbar, außer durch erneutes Verwenden des Pre-Restore-Snapshots.",
-        "confirm": "Ja, jetzt wiederherstellen"
+        "restore": "Wiederherstellen: Anleitung"
       },
       "delete_dialog": {
         "title": "Backup {{file}} löschen?",
         "description": "Die Datei wird endgültig von der Festplatte entfernt."
       },
-      "restore_success": {
-        "title": "Wiederherstellung abgeschlossen: {{file}}",
-        "pre_snapshot": "Pre-Restore-Snapshot erstellt: {{file}}. Verwenden Sie ihn, falls ein Rollback erforderlich ist.",
-        "help": "Um das aktuelle Schema anzuwenden und den DB-Pool neu zu laden, starten Sie das Backend neu."
-      },
-      "restart": {
-        "button": "Backend neu starten",
-        "confirm_title": "Backend neu starten?",
-        "confirm_description": "Der Prozess wird beendet; der Process Manager (systemd / pm2) startet ihn automatisch neu.",
-        "warning": "Wenn Sie keinen Process Manager konfiguriert haben, bleibt der Server aus. Nur verwenden, wenn Sie wissen, was Sie tun.",
-        "reload_hint": "Die Seite wird in wenigen Sekunden automatisch neu geladen."
-      },
       "toast": {
         "created": "Backup erstellt: {{file}}",
         "deleted": "Backup gelöscht",
-        "uploaded": "Backup hochgeladen: {{file}}",
-        "restored": "Wiederherstellung abgeschlossen"
+        "uploaded": "Backup hochgeladen: {{file}}"
+      },
+      "restore_help": {
+        "title": "{{file}} wiederherstellen",
+        "intro": "Eine Wiederherstellung ersetzt Datenbank und Fotos und kann daher nicht von hier gestartet werden: Sie wird bei gestopptem Dienst von der Person ausgeführt, die den Backend-Server verwaltet.",
+        "step_stop": "Stoppen Sie alle Backend-Instanzen und jeden anderen Prozess, der in dieselbe Datenbank schreibt (Bots, Scheduler). Mit PM2: pm2 stop cadenza-backend.",
+        "step_run": "Führen Sie im Anwendungsordner aus:",
+        "step_snapshot": "Das Skript prüft das Archiv, speichert einen Snapshot vor der Wiederherstellung in backend/data/snapshots/ und stellt dann Datenbank und Fotos wieder her.",
+        "step_restart": "Wenn es fehlerfrei endet, starten Sie die Instanzen neu und prüfen Sie /api/ready. Bei einem Fehler lassen Sie den Dienst gestoppt: Die Datei backend/data/restore-maintenance.lock verhindert neue Starts, bis Sie die Daten geprüft haben.",
+        "copy": "Befehl kopieren",
+        "copied": "Befehl kopiert"
       }
     },
     "messaging": {

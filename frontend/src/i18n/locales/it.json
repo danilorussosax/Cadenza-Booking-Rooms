@@ -909,7 +909,7 @@
     },
     "backups": {
       "title": "Backup e ripristino",
-      "subtitle": "Snapshot automatici quotidiani di database e foto. Ripristino con conferma esplicita e snapshot di sicurezza pre-restore.",
+      "subtitle": "Snapshot automatici quotidiani di database e foto. Il ripristino si esegue a servizio fermo, dalla riga di comando del server.",
       "create_now": "Backup adesso",
       "upload": "Carica backup esterno",
       "scheduler": {
@@ -938,7 +938,7 @@
         "f_keep_weekly": "Backup settimanali",
         "f_keep_monthly": "Backup mensili",
         "f_auto_restart": "Riavvio backend abilitato",
-        "f_auto_restart_help": "Permette il pulsante \"Riavvia\" nella card post-restore (richiede process manager).",
+        "f_auto_restart_help": "Consente il riavvio del backend tramite API (POST /api/admin/backups/restart); richiede un process manager.",
         "f_dir": "Cartella backup"
       },
       "list": {
@@ -949,34 +949,26 @@
         "col_size": "Dimensione",
         "col_actions": "Azioni",
         "download": "Scarica",
-        "restore": "Ripristina"
-      },
-      "restore_dialog": {
-        "title": "Ripristinare {{file}}?",
-        "description": "Verrà creato uno snapshot pre-restore di sicurezza, poi DB e foto verranno sostituiti con il contenuto del backup. L'operazione è irreversibile salvo riusare lo snapshot pre-restore.",
-        "confirm": "Sì, ripristina ora"
+        "restore": "Come ripristinare"
       },
       "delete_dialog": {
         "title": "Eliminare il backup {{file}}?",
         "description": "Il file verrà rimosso definitivamente dal disco."
       },
-      "restore_success": {
-        "title": "Ripristino completato: {{file}}",
-        "pre_snapshot": "Snapshot pre-restore creato: {{file}}. Usalo per fare rollback se necessario.",
-        "help": "Per applicare lo schema attuale e ricaricare il pool DB, riavvia il backend."
-      },
-      "restart": {
-        "button": "Riavvia il backend",
-        "confirm_title": "Riavviare il backend?",
-        "confirm_description": "Il processo verrà terminato; il process manager (systemd / pm2) lo riavvierà automaticamente.",
-        "warning": "Se non hai un process manager configurato, il server resterà spento. Usa solo se sai cosa stai facendo.",
-        "reload_hint": "La pagina si ricaricherà automaticamente tra qualche secondo."
-      },
       "toast": {
         "created": "Backup creato: {{file}}",
         "deleted": "Backup eliminato",
-        "uploaded": "Backup caricato: {{file}}",
-        "restored": "Ripristino completato"
+        "uploaded": "Backup caricato: {{file}}"
+      },
+      "restore_help": {
+        "title": "Come ripristinare {{file}}",
+        "intro": "Il ripristino sostituisce database e foto, quindi non si avvia da qui: va eseguito a servizio fermo da chi gestisce il server del backend.",
+        "step_stop": "Arresta tutte le istanze del backend e ogni altro processo che scrive sullo stesso database (bot, scheduler). Con PM2: pm2 stop cadenza-backend.",
+        "step_run": "Dalla cartella dell'applicazione esegui:",
+        "step_snapshot": "Lo script verifica l'archivio, salva uno snapshot pre-restore in backend/data/snapshots/ e poi ripristina database e foto.",
+        "step_restart": "Se termina senza errori, riavvia le istanze e controlla /api/ready. In caso di errore lascia il servizio fermo: il file backend/data/restore-maintenance.lock impedisce nuovi avvii finché non hai verificato i dati.",
+        "copy": "Copia comando",
+        "copied": "Comando copiato"
       }
     },
     "messaging": {
