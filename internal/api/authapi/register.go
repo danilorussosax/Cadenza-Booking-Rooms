@@ -224,7 +224,81 @@ func (h *handler) register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, http.StatusCreated, loginResponse{Token: token, User: NewSafeUser(u)})
+	return writeJSON(w, http.StatusCreated, struct {
+		Token string         `json:"token"`
+		User  registeredUser `json:"user"`
+	}{token, newRegisteredUser(u)})
+}
+
+// registeredUser è l'utente appena creato come lo serializza la 1.x dopo
+// User.create: le chiavi seguono l'ordine in cui Sequelize valorizza
+// dataValues (prima i default del modello, poi id e i campi passati, poi i
+// timestamp e infine le colonne lette dal RETURNING), non quello del
+// modello come nelle altre risposte. Nessun segreto, come SafeUser.
+type registeredUser struct {
+	M365Groups                     json.RawMessage `json:"m365Groups"`
+	IsActive                       *bool           `json:"isActive"`
+	EmailNotifications             *bool           `json:"emailNotifications"`
+	NotifyOnConfirmation           *bool           `json:"notifyOnConfirmation"`
+	NotifyOnReminder               *bool           `json:"notifyOnReminder"`
+	NotifyOnCancellation           *bool           `json:"notifyOnCancellation"`
+	NotifyOnAnnouncements          *bool           `json:"notifyOnAnnouncements"`
+	FailedLoginAttempts            int32           `json:"failedLoginAttempts"`
+	TokenVersion                   int32           `json:"tokenVersion"`
+	TwoFaEnabled                   bool            `json:"twoFaEnabled"`
+	MonteOreBypassDayConstraint    bool            `json:"monteOreBypassDayConstraint"`
+	ID                             int32           `json:"id"`
+	Email                          string          `json:"email"`
+	FirstName                      string          `json:"firstName"`
+	LastName                       string          `json:"lastName"`
+	Matricola                      *string         `json:"matricola"`
+	CourseID                       *int32          `json:"courseId"`
+	Role                           string          `json:"role"`
+	Status                         string          `json:"status"`
+	UpdatedAt                      any             `json:"updatedAt"`
+	CreatedAt                      any             `json:"createdAt"`
+	GoogleID                       *string         `json:"googleId"`
+	MicrosoftID                    *string         `json:"microsoftId"`
+	EmailBouncedAt                 any             `json:"emailBouncedAt"`
+	EmailBouncedReason             *string         `json:"emailBouncedReason"`
+	ProfilePhotoURL                *string         `json:"profilePhotoUrl"`
+	IcalTokenHash                  *string         `json:"icalTokenHash"`
+	LastLogin                      any             `json:"lastLogin"`
+	LockedUntil                    any             `json:"lockedUntil"`
+	TwoFaActivatedAt               any             `json:"twoFaActivatedAt"`
+	ExternalSource                 *string         `json:"externalSource"`
+	ExternalID                     *string         `json:"externalId"`
+	ExternalStatusNote             *string         `json:"externalStatusNote"`
+	LastExternalSyncAt             any             `json:"lastExternalSyncAt"`
+	ContractType                   *string         `json:"contractType"`
+	MonteOreAnnualHoursOverride    *float64        `json:"monteOreAnnualHoursOverride"`
+	MonteOreOverrideReason         *string         `json:"monteOreOverrideReason"`
+	MonteOreOverrideSetAt          any             `json:"monteOreOverrideSetAt"`
+	MonteOreOverrideSetBy          *int32          `json:"monteOreOverrideSetBy"`
+	MonteOreSubmissionAllowedUntil any             `json:"monteOreSubmissionAllowedUntil"`
+	DeletedAt                      any             `json:"deletedAt"`
+}
+
+func newRegisteredUser(u tenantdb.User) registeredUser {
+	s := NewSafeUser(u)
+	return registeredUser{
+		M365Groups: s.M365Groups, IsActive: s.IsActive, EmailNotifications: s.EmailNotifications,
+		NotifyOnConfirmation: s.NotifyOnConfirmation, NotifyOnReminder: s.NotifyOnReminder,
+		NotifyOnCancellation: s.NotifyOnCancellation, NotifyOnAnnouncements: s.NotifyOnAnnouncements,
+		FailedLoginAttempts: s.FailedLoginAttempts, TokenVersion: s.TokenVersion, TwoFaEnabled: s.TwoFaEnabled,
+		MonteOreBypassDayConstraint: s.MonteOreBypassDayConstraint,
+		ID:                          s.ID, Email: s.Email, FirstName: s.FirstName, LastName: s.LastName,
+		Matricola: s.Matricola, CourseID: s.CourseID, Role: s.Role, Status: s.Status,
+		UpdatedAt: s.UpdatedAt, CreatedAt: s.CreatedAt,
+		GoogleID: s.GoogleID, MicrosoftID: s.MicrosoftID, EmailBouncedAt: s.EmailBouncedAt,
+		EmailBouncedReason: s.EmailBouncedReason, ProfilePhotoURL: s.ProfilePhotoURL, IcalTokenHash: s.IcalTokenHash,
+		LastLogin: s.LastLogin, LockedUntil: s.LockedUntil, TwoFaActivatedAt: s.TwoFaActivatedAt,
+		ExternalSource: s.ExternalSource, ExternalID: s.ExternalID, ExternalStatusNote: s.ExternalStatusNote,
+		LastExternalSyncAt: s.LastExternalSyncAt, ContractType: s.ContractType,
+		MonteOreAnnualHoursOverride: s.MonteOreAnnualHoursOverride, MonteOreOverrideReason: s.MonteOreOverrideReason,
+		MonteOreOverrideSetAt: s.MonteOreOverrideSetAt, MonteOreOverrideSetBy: s.MonteOreOverrideSetBy,
+		MonteOreSubmissionAllowedUntil: s.MonteOreSubmissionAllowedUntil, DeletedAt: s.DeletedAt,
+	}
 }
 
 // mapRegisterError traduce la violazione di unicità come la 1.x: email →
