@@ -1,0 +1,574 @@
+{
+  "templates": {
+    "confirmation": {
+      "subject": "Prenotazione confermata · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-ok\">CONFERMATA</span></div>\n    <h1>Prenotazione confermata</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, la tua prenotazione è stata registrata. Ecco i dettagli:</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    },
+    "cancellation": {
+      "subject": "Prenotazione annullata · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-cancel\">ANNULLATA</span></div>\n    <h1>Prenotazione annullata</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, ti confermiamo l'annullamento della seguente prenotazione:</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n      {{#if booking.cancelReason}}<div class=\"row\"><div class=\"label\">Motivo</div><div class=\"val\">{{booking.cancelReason}}</div></div>{{/if}}\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    },
+    "ghost_cancellation": {
+      "subject": "Prenotazione annullata: nessun check-in · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-cancel\">AUTO-ANNULLATA</span></div>\n    <h1>Prenotazione annullata per mancato check-in</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, la tua prenotazione è stata annullata automaticamente perché non è stato registrato il check-in entro il tempo di tolleranza. L'aula è stata liberata e resa disponibile ad altri utenti. Per la prossima prenotazione ricordati di scansionare il QR all'ingresso dell'aula:</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    },
+    "booking_pending_admin": {
+      "subject": "Nuova richiesta di prenotazione da approvare · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-info\">DA APPROVARE</span></div>\n    <h1>Richiesta di prenotazione in attesa</h1>\n    <p class=\"meta\">{{user.firstName}} {{user.lastName}} ha richiesto la prenotazione di un'aula soggetta ad approvazione. Verifica i dettagli e approva o rifiuta dal pannello amministratore.</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n      <div class=\"row\"><div class=\"label\">Richiedente</div><div class=\"val\">{{user.firstName}} {{user.lastName}} · {{user.email}}</div></div>\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    },
+    "booking_approved": {
+      "subject": "Prenotazione approvata · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-ok\">APPROVATA</span></div>\n    <h1>La tua prenotazione è stata approvata</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, la richiesta per un'aula soggetta ad approvazione è stata accolta. La prenotazione è ora confermata:</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    },
+    "booking_rejected": {
+      "subject": "Prenotazione non approvata · {{institute.name}}",
+      "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-cancel\">NON APPROVATA</span></div>\n    <h1>La tua richiesta non è stata approvata</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, la richiesta per la seguente prenotazione non è stata approvata. Puoi contattare la segreteria per maggiori informazioni o presentare una nuova richiesta.</p>\n    <div style=\"margin-top: 16px\">\n      <div class=\"row\"><div class=\"label\">Aula</div><div class=\"val\">{{room.name}}{{#if building.name}} · {{building.name}}{{/if}}{{#if room.floor}} · {{room.floor}}{{/if}}</div></div>\n      <div class=\"row\"><div class=\"label\">Quando</div><div class=\"val\">{{booking.dateLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Orario</div><div class=\"val\">{{booking.timeRange}}</div></div>\n      <div class=\"row\"><div class=\"label\">Tipo</div><div class=\"val\">{{booking.type}}</div></div>\n      {{#if booking.purpose}}<div class=\"row\"><div class=\"label\">Titolo</div><div class=\"val\">{{booking.purpose}}</div></div>{{/if}}\n      {{#if booking.cancelReason}}<div class=\"row\"><div class=\"label\">Motivo</div><div class=\"val\">{{booking.cancelReason}}</div></div>{{/if}}\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+    }
+  },
+  "ctx": {
+    "a": "<b>\"Ciao\" & 'arrivederci'</b>",
+    "vuoto": "",
+    "spazi": " \t 　﻿ ",
+    "nel": "",
+    "oggetto": {},
+    "annidato": {
+      "b": {
+        "c": "profondo"
+      },
+      "nullo": null
+    },
+    "conGraffe": "{{a}}",
+    "emoji": "Sala 🎻 Ü",
+    "user": {
+      "firstName": "D'Annunzio",
+      "lastName": "Rossi"
+    }
+  },
+  "render": [
+    {
+      "template": "{{a}}",
+      "html": "&lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt;",
+      "text": "<b>\"Ciao\" & 'arrivederci'</b>"
+    },
+    {
+      "template": "{{!a}}",
+      "html": "<b>\"Ciao\" & 'arrivederci'</b>",
+      "text": "<b>\"Ciao\" & 'arrivederci'</b>"
+    },
+    {
+      "template": "{{  a  }} {{ ! a }} {{ a }} {{\na\t}}",
+      "html": "&lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt; {{ ! a }} &lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt; &lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt;",
+      "text": "<b>\"Ciao\" & 'arrivederci'</b> {{ ! a }} <b>\"Ciao\" & 'arrivederci'</b> <b>\"Ciao\" & 'arrivederci'</b>"
+    },
+    {
+      "template": "[{{manca}}][{{a.b.c}}][{{user.manca}}][{{annidato.nullo}}][{{annidato.b.c}}]",
+      "html": "[][][][][profondo]",
+      "text": "[][][][][profondo]"
+    },
+    {
+      "template": "{{user}} {{oggetto}} {{!annidato}}",
+      "html": "[object Object] [object Object] [object Object]",
+      "text": "[object Object] [object Object] [object Object]"
+    },
+    {
+      "template": "{{#if a}}sì{{/if}}|{{#if vuoto}}no{{/if}}|{{#if spazi}}no{{/if}}|{{#if nel}}sì{{/if}}|{{#if oggetto}}sì{{/if}}|{{#if manca}}no{{/if}}|{{#if annidato.nullo}}no{{/if}}",
+      "html": "sì|||sì|sì||",
+      "text": "sì|||sì|sì||"
+    },
+    {
+      "template": "{{ #if a }}A{{ /if }}{{#if a}}B{{/if }}",
+      "html": "AB",
+      "text": "AB"
+    },
+    {
+      "template": "{{#if a}}1{{/if}}2{{#if vuoto}}3{{/if}}4{{#if a}}5{{/if}}",
+      "html": "1245",
+      "text": "1245"
+    },
+    {
+      "template": "{{#if a}}x{{#if vuoto}}y{{/if}}z{{/if}}",
+      "html": "x{{#if vuoto}}yz{{/if}}",
+      "text": "x{{#if vuoto}}yz{{/if}}"
+    },
+    {
+      "template": "{{#if a}}\nriga {{a}}\n{{/if}}",
+      "html": "\nriga &lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt;\n",
+      "text": "\nriga <b>\"Ciao\" & 'arrivederci'</b>\n"
+    },
+    {
+      "template": "{{!conGraffe}} {{conGraffe}}",
+      "html": "&lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt; {{a}}",
+      "text": "<b>\"Ciao\" & 'arrivederci'</b> {{a}}"
+    },
+    {
+      "template": "{{emoji}} {{user.firstName}} {{a..b}} {{.a}} {{a.}} {{#if}} {{}} {{ }}",
+      "html": "Sala 🎻 Ü D&#39;Annunzio    {{#if}} {{}} {{ }}",
+      "text": "Sala 🎻 Ü D'Annunzio    {{#if}} {{}} {{ }}"
+    },
+    {
+      "template": "{{#if a}}aperto senza chiusura {{a}}",
+      "html": "{{#if a}}aperto senza chiusura &lt;b&gt;&quot;Ciao&quot; &amp; &#39;arrivederci&#39;&lt;/b&gt;",
+      "text": "{{#if a}}aperto senza chiusura <b>\"Ciao\" & 'arrivederci'</b>"
+    },
+    {
+      "template": "Nessun segnaposto & niente escape <qui>",
+      "html": "Nessun segnaposto & niente escape <qui>",
+      "text": "Nessun segnaposto & niente escape <qui>"
+    },
+    {
+      "template": "",
+      "html": "",
+      "text": ""
+    }
+  ],
+  "dates": [
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-01-05T08:00:00.000Z",
+      "end": "2026-01-05T09:30:00.000Z",
+      "dateLong": "lunedì 5 gennaio 2026",
+      "dateShort": "05/01/2026",
+      "timeRange": "09:00 – 10:30",
+      "duration": "1h 30m",
+      "now": {
+        "dateTime": "05 gen 2026 · 09:00",
+        "date": "05/01/2026",
+        "time": "09:00"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-03-29T00:30:00.000Z",
+      "end": "2026-03-29T01:30:00.000Z",
+      "dateLong": "domenica 29 marzo 2026",
+      "dateShort": "29/03/2026",
+      "timeRange": "01:30 – 03:30",
+      "duration": "1h 0m",
+      "now": {
+        "dateTime": "29 mar 2026 · 01:30",
+        "date": "29/03/2026",
+        "time": "01:30"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-10-25T00:15:00.000Z",
+      "end": "2026-10-25T01:59:59.999Z",
+      "dateLong": "domenica 25 ottobre 2026",
+      "dateShort": "25/10/2026",
+      "timeRange": "02:15 – 02:59",
+      "duration": "1h 44m",
+      "now": {
+        "dateTime": "25 ott 2026 · 02:15",
+        "date": "25/10/2026",
+        "time": "02:15"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-12-31T23:30:00.000Z",
+      "end": "2027-01-01T00:15:00.000Z",
+      "dateLong": "venerdì 1 gennaio 2027",
+      "dateShort": "01/01/2027",
+      "timeRange": "00:30 – 01:15",
+      "duration": "45 min",
+      "now": {
+        "dateTime": "01 gen 2027 · 00:30",
+        "date": "01/01/2027",
+        "time": "00:30"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:59:59.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "12:00 – 12:59",
+      "duration": "59 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 12:00",
+        "date": "07/06/2026",
+        "time": "12:00"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "12:00 – 12:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 12:00",
+        "date": "07/06/2026",
+        "time": "12:00"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T09:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "12:00 – 11:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 12:00",
+        "date": "07/06/2026",
+        "time": "12:00"
+      }
+    },
+    {
+      "tz": "Europe/Rome",
+      "start": "2026-02-14T13:05:00.000Z",
+      "end": "2026-02-14T15:10:00.000Z",
+      "dateLong": "sabato 14 febbraio 2026",
+      "dateShort": "14/02/2026",
+      "timeRange": "14:05 – 16:10",
+      "duration": "2h 5m",
+      "now": {
+        "dateTime": "14 feb 2026 · 14:05",
+        "date": "14/02/2026",
+        "time": "14:05"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-01-05T08:00:00.000Z",
+      "end": "2026-01-05T09:30:00.000Z",
+      "dateLong": "lunedì 5 gennaio 2026",
+      "dateShort": "05/01/2026",
+      "timeRange": "08:00 – 09:30",
+      "duration": "1h 30m",
+      "now": {
+        "dateTime": "05 gen 2026 · 08:00",
+        "date": "05/01/2026",
+        "time": "08:00"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-03-29T00:30:00.000Z",
+      "end": "2026-03-29T01:30:00.000Z",
+      "dateLong": "domenica 29 marzo 2026",
+      "dateShort": "29/03/2026",
+      "timeRange": "00:30 – 01:30",
+      "duration": "1h 0m",
+      "now": {
+        "dateTime": "29 mar 2026 · 00:30",
+        "date": "29/03/2026",
+        "time": "00:30"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-10-25T00:15:00.000Z",
+      "end": "2026-10-25T01:59:59.999Z",
+      "dateLong": "domenica 25 ottobre 2026",
+      "dateShort": "25/10/2026",
+      "timeRange": "00:15 – 01:59",
+      "duration": "1h 44m",
+      "now": {
+        "dateTime": "25 ott 2026 · 00:15",
+        "date": "25/10/2026",
+        "time": "00:15"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-12-31T23:30:00.000Z",
+      "end": "2027-01-01T00:15:00.000Z",
+      "dateLong": "giovedì 31 dicembre 2026",
+      "dateShort": "31/12/2026",
+      "timeRange": "23:30 – 00:15",
+      "duration": "45 min",
+      "now": {
+        "dateTime": "31 dic 2026 · 23:30",
+        "date": "31/12/2026",
+        "time": "23:30"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:59:59.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "10:00 – 10:59",
+      "duration": "59 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 10:00",
+        "date": "07/06/2026",
+        "time": "10:00"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "10:00 – 10:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 10:00",
+        "date": "07/06/2026",
+        "time": "10:00"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T09:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "10:00 – 09:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 10:00",
+        "date": "07/06/2026",
+        "time": "10:00"
+      }
+    },
+    {
+      "tz": "UTC",
+      "start": "2026-02-14T13:05:00.000Z",
+      "end": "2026-02-14T15:10:00.000Z",
+      "dateLong": "sabato 14 febbraio 2026",
+      "dateShort": "14/02/2026",
+      "timeRange": "13:05 – 15:10",
+      "duration": "2h 5m",
+      "now": {
+        "dateTime": "14 feb 2026 · 13:05",
+        "date": "14/02/2026",
+        "time": "13:05"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-01-05T08:00:00.000Z",
+      "end": "2026-01-05T09:30:00.000Z",
+      "dateLong": "lunedì 5 gennaio 2026",
+      "dateShort": "05/01/2026",
+      "timeRange": "03:00 – 04:30",
+      "duration": "1h 30m",
+      "now": {
+        "dateTime": "05 gen 2026 · 03:00",
+        "date": "05/01/2026",
+        "time": "03:00"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-03-29T00:30:00.000Z",
+      "end": "2026-03-29T01:30:00.000Z",
+      "dateLong": "sabato 28 marzo 2026",
+      "dateShort": "28/03/2026",
+      "timeRange": "20:30 – 21:30",
+      "duration": "1h 0m",
+      "now": {
+        "dateTime": "28 mar 2026 · 20:30",
+        "date": "28/03/2026",
+        "time": "20:30"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-10-25T00:15:00.000Z",
+      "end": "2026-10-25T01:59:59.999Z",
+      "dateLong": "sabato 24 ottobre 2026",
+      "dateShort": "24/10/2026",
+      "timeRange": "20:15 – 21:59",
+      "duration": "1h 44m",
+      "now": {
+        "dateTime": "24 ott 2026 · 20:15",
+        "date": "24/10/2026",
+        "time": "20:15"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-12-31T23:30:00.000Z",
+      "end": "2027-01-01T00:15:00.000Z",
+      "dateLong": "giovedì 31 dicembre 2026",
+      "dateShort": "31/12/2026",
+      "timeRange": "18:30 – 19:15",
+      "duration": "45 min",
+      "now": {
+        "dateTime": "31 dic 2026 · 18:30",
+        "date": "31/12/2026",
+        "time": "18:30"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:59:59.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "06:00 – 06:59",
+      "duration": "59 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 06:00",
+        "date": "07/06/2026",
+        "time": "06:00"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "06:00 – 06:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 06:00",
+        "date": "07/06/2026",
+        "time": "06:00"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T09:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "06:00 – 05:00",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 06:00",
+        "date": "07/06/2026",
+        "time": "06:00"
+      }
+    },
+    {
+      "tz": "America/New_York",
+      "start": "2026-02-14T13:05:00.000Z",
+      "end": "2026-02-14T15:10:00.000Z",
+      "dateLong": "sabato 14 febbraio 2026",
+      "dateShort": "14/02/2026",
+      "timeRange": "08:05 – 10:10",
+      "duration": "2h 5m",
+      "now": {
+        "dateTime": "14 feb 2026 · 08:05",
+        "date": "14/02/2026",
+        "time": "08:05"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-01-05T08:00:00.000Z",
+      "end": "2026-01-05T09:30:00.000Z",
+      "dateLong": "lunedì 5 gennaio 2026",
+      "dateShort": "05/01/2026",
+      "timeRange": "13:30 – 15:00",
+      "duration": "1h 30m",
+      "now": {
+        "dateTime": "05 gen 2026 · 13:30",
+        "date": "05/01/2026",
+        "time": "13:30"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-03-29T00:30:00.000Z",
+      "end": "2026-03-29T01:30:00.000Z",
+      "dateLong": "domenica 29 marzo 2026",
+      "dateShort": "29/03/2026",
+      "timeRange": "06:00 – 07:00",
+      "duration": "1h 0m",
+      "now": {
+        "dateTime": "29 mar 2026 · 06:00",
+        "date": "29/03/2026",
+        "time": "06:00"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-10-25T00:15:00.000Z",
+      "end": "2026-10-25T01:59:59.999Z",
+      "dateLong": "domenica 25 ottobre 2026",
+      "dateShort": "25/10/2026",
+      "timeRange": "05:45 – 07:29",
+      "duration": "1h 44m",
+      "now": {
+        "dateTime": "25 ott 2026 · 05:45",
+        "date": "25/10/2026",
+        "time": "05:45"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-12-31T23:30:00.000Z",
+      "end": "2027-01-01T00:15:00.000Z",
+      "dateLong": "venerdì 1 gennaio 2027",
+      "dateShort": "01/01/2027",
+      "timeRange": "05:00 – 05:45",
+      "duration": "45 min",
+      "now": {
+        "dateTime": "01 gen 2027 · 05:00",
+        "date": "01/01/2027",
+        "time": "05:00"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:59:59.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "15:30 – 16:29",
+      "duration": "59 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 15:30",
+        "date": "07/06/2026",
+        "time": "15:30"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T10:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "15:30 – 15:30",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 15:30",
+        "date": "07/06/2026",
+        "time": "15:30"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-06-07T10:00:00.000Z",
+      "end": "2026-06-07T09:00:00.000Z",
+      "dateLong": "domenica 7 giugno 2026",
+      "dateShort": "07/06/2026",
+      "timeRange": "15:30 – 14:30",
+      "duration": "0 min",
+      "now": {
+        "dateTime": "07 giu 2026 · 15:30",
+        "date": "07/06/2026",
+        "time": "15:30"
+      }
+    },
+    {
+      "tz": "Asia/Kolkata",
+      "start": "2026-02-14T13:05:00.000Z",
+      "end": "2026-02-14T15:10:00.000Z",
+      "dateLong": "sabato 14 febbraio 2026",
+      "dateShort": "14/02/2026",
+      "timeRange": "18:35 – 20:40",
+      "duration": "2h 5m",
+      "now": {
+        "dateTime": "14 feb 2026 · 18:35",
+        "date": "14/02/2026",
+        "time": "18:35"
+      }
+    }
+  ]
+}

@@ -93,6 +93,34 @@ type Querier interface {
 	// le aule rimaste orfane di un edificio soft-deleted (required: true nella
 	// 1.x). building_ids NULL = nessun filtro; un array vuoto non trova nulla.
 	ListRoomsWithBuilding(ctx context.Context, arg ListRoomsWithBuildingParams) ([]ListRoomsWithBuildingRow, error)
+	// notifyAdminsOfPendingBooking di services/bookingPolicy.js: admin attivi.
+	// La 1.x non ordina; qui per id, l'ordine di inserimento.
+	MailActiveAdmins(ctx context.Context) ([]MailActiveAdminsRow, error)
+	// Notifiche email delle prenotazioni (internal/mail): letture del contesto dei
+	// modelli e scrittura in mail_outbox, come services/emailService.js della 1.x.
+	//
+	// Le tabelle paranoid della 1.x (bookings, users, rooms, buildings,
+	// institutes) escludono le righe con "deletedAt" valorizzato, anche dentro gli
+	// include facoltativi di Sequelize (filtro nella clausola ON della LEFT JOIN).
+	// loadFull di services/bookingLifecycle.js: la prenotazione con proprietario
+	// (solo i campi caricati dalla 1.x: niente matricola) e aula con edificio.
+	// Proprietario, aula ed edificio cancellati valgono NULL, come nella 1.x.
+	MailBookingForEmail(ctx context.Context, id int32) (MailBookingForEmailRow, error)
+	// MailOutbox.create di enqueueMail: riga "pending", 0 tentativi su 5, invio
+	// immediato. Una chiave di idempotenza già presente non scrive nulla (0 righe)
+	// e, a differenza dell'errore di unicità, non interrompe la transazione.
+	MailEnqueue(ctx context.Context, arg MailEnqueueParams) (int64, error)
+	// Institute.findOne({ order: [['id', 'ASC']] }) di buildBookingContext.
+	MailInstitute(ctx context.Context) (MailInstituteRow, error)
+	// Filtro bounce di enqueueMail: il destinatario è un utente con hard-bounce.
+	MailRecipientBounced(ctx context.Context, recipient string) (bool, error)
+	// Filtro throttle di enqueueMail: mail in coda più quelle inviate dopo @since
+	// (un'ora fa) allo stesso destinatario.
+	MailRecipientRecentCount(ctx context.Context, arg MailRecipientRecentCountParams) (int32, error)
+	// MailSettings.findByPk(1) di loadConfig: replyTo e soglia anti-flapping.
+	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
+	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
+	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
