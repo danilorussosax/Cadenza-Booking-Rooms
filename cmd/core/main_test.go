@@ -1,26 +1,79 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"uuid"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
+
+type fakePinger struct{ err error }
+
+func (f fakePinger) Ping(context.Context) error { return f.err }
+
+// noConns fa fallire il test se una rotta di piattaforma chiede il DB.
+type noConns struct{ t *testing.T }
+
+func (n noConns) Acquire(context.Context, uuid.UUID) (httpx.TenantConn, error) {
+	n.t.Error("connessione al DB chiesta da una rotta che non ne ha bisogno")
+	return nil, errors.New("nessun DB")
+}
+
+func testRoutes(t *testing.T, db pinger) http.Handler {
+	t.Helper()
+	d, err := tenancy.ParseDomain("localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := tenancy.NewStaticRegistry(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := auth.New(auth.Config{Secret: []byte("segreto-di-test")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stack, err := httpx.NewStack(httpx.Options{
+		Registry: reg,
+		Tenancy:  tenancy.Options{Domain: d},
+		Conns:    noConns{t},
+		Auth:     svc,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return routes(routeDeps{Stack: stack, Auth: svc, DB: db})
+}
 
 func TestRoutes(t *testing.T) {
 	cases := []struct {
-		method, path string
-		want         int
-		code         string // code atteso nella busta d'errore JSON
+		method, host, path string
+		want               int
+		code               string // code atteso nella busta d'errore JSON
 	}{
-		{http.MethodGet, "/api/health", http.StatusOK, ""},
-		{http.MethodPost, "/api/health", http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED"},
-		{http.MethodGet, "/api/rotta-che-non-esiste", http.StatusNotFound, "NOT_FOUND"},
+		{http.MethodGet, "", "/api/health", http.StatusOK, ""},
+		// Le sonde rispondono su qualunque host, anche sconosciuto.
+		{http.MethodGet, "ignoto.localhost", "/api/health", http.StatusOK, ""},
+		{http.MethodGet, "ignoto.localhost", "/api/ready", http.StatusOK, ""},
+		{http.MethodPost, "", "/api/health", http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED"},
+		{http.MethodGet, "", "/api/rotta-che-non-esiste", http.StatusNotFound, "NOT_FOUND"},
 	}
-	h := routes()
+	h := testRoutes(t, fakePinger{})
 	for _, c := range cases {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(c.method, c.path, nil))
+		req := httptest.NewRequest(c.method, c.path, nil)
+		if c.host != "" {
+			req.Host = c.host
+		}
+		h.ServeHTTP(rec, req)
 		if rec.Code != c.want {
 			t.Errorf("%s %s = %d, want %d", c.method, c.path, rec.Code, c.want)
 		}
@@ -35,5 +88,42 @@ func TestRoutes(t *testing.T) {
 		if body.Code != c.code || body.Error == "" {
 			t.Errorf("%s %s: busta = %+v, want code %s", c.method, c.path, body, c.code)
 		}
+	}
+}
+
+// /api/ready ha la forma della 1.x (e2e/contract/platform.spec.ts) e non
+// espone il messaggio del driver.
+func TestReadiness(t *testing.T) {
+	type body struct {
+		Status string
+		Checks map[string]struct {
+			OK        bool   `json:"ok"`
+			LatencyMs *int64 `json:"latencyMs"`
+			Error     string `json:"error"`
+		}
+		Timestamp string
+	}
+	read := func(db pinger) (int, body, string) {
+		rec := httptest.NewRecorder()
+		testRoutes(t, db).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/ready", nil))
+		var b body
+		if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil {
+			t.Fatalf("risposta non JSON: %q", rec.Body.String())
+		}
+		return rec.Code, b, rec.Body.String()
+	}
+
+	code, b, _ := read(fakePinger{})
+	if code != http.StatusOK || b.Status != "ready" || !b.Checks["database"].OK ||
+		b.Checks["database"].LatencyMs == nil || b.Timestamp == "" {
+		t.Errorf("ready = %d %+v", code, b)
+	}
+	code, b, raw := read(fakePinger{err: errors.New("dial tcp: password=segreta")})
+	if code != http.StatusServiceUnavailable || b.Status != "not_ready" || b.Checks["database"].OK ||
+		b.Checks["database"].Error != "database_unreachable" {
+		t.Errorf("not ready = %d %+v", code, b)
+	}
+	if strings.Contains(raw, "segreta") {
+		t.Errorf("messaggio del driver esposto: %s", raw)
 	}
 }

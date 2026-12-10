@@ -9,6 +9,9 @@ import (
 )
 
 type Querier interface {
+	// Ricerca per email, esatta come User.findOne({ where: { email } }) della
+	// 1.x: chi chiama passa l'email già normalizzata (trim + minuscole).
+	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)

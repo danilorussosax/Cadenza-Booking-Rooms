@@ -9,6 +9,66 @@ import (
 	"context"
 )
 
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, email, "passwordHash", "firstName", "lastName", role, status, matricola, "courseId", "googleId", "microsoftId", "m365Groups", "isActive", "emailNotifications", "notifyOnConfirmation", "notifyOnReminder", "notifyOnCancellation", "notifyOnAnnouncements", "emailBouncedAt", "emailBouncedReason", "profilePhotoUrl", "icalTokenHash", "lastLogin", "failedLoginAttempts", "lockedUntil", "tokenVersion", "twoFaEnabled", "twoFaChallenge", "twoFaSecretEncrypted", "twoFaRecoveryCodes", "twoFaActivatedAt", "botBindingChallenge", "externalSource", "externalId", "externalStatusNote", "lastExternalSyncAt", "contractType", "monteOreAnnualHoursOverride", "monteOreBypassDayConstraint", "monteOreOverrideReason", "monteOreOverrideSetAt", "monteOreOverrideSetBy", "monteOreSubmissionAllowedUntil", "createdAt", "updatedAt", "deletedAt" FROM users WHERE email = $1 AND "deletedAt" IS NULL
+`
+
+// Ricerca per email, esatta come User.findOne({ where: { email } }) della
+// 1.x: chi chiama passa l'email già normalizzata (trim + minuscole).
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.FirstName,
+		&i.LastName,
+		&i.Role,
+		&i.Status,
+		&i.Matricola,
+		&i.CourseId,
+		&i.GoogleId,
+		&i.MicrosoftId,
+		&i.M365Groups,
+		&i.IsActive,
+		&i.EmailNotifications,
+		&i.NotifyOnConfirmation,
+		&i.NotifyOnReminder,
+		&i.NotifyOnCancellation,
+		&i.NotifyOnAnnouncements,
+		&i.EmailBouncedAt,
+		&i.EmailBouncedReason,
+		&i.ProfilePhotoUrl,
+		&i.IcalTokenHash,
+		&i.LastLogin,
+		&i.FailedLoginAttempts,
+		&i.LockedUntil,
+		&i.TokenVersion,
+		&i.TwoFaEnabled,
+		&i.TwoFaChallenge,
+		&i.TwoFaSecretEncrypted,
+		&i.TwoFaRecoveryCodes,
+		&i.TwoFaActivatedAt,
+		&i.BotBindingChallenge,
+		&i.ExternalSource,
+		&i.ExternalId,
+		&i.ExternalStatusNote,
+		&i.LastExternalSyncAt,
+		&i.ContractType,
+		&i.MonteOreAnnualHoursOverride,
+		&i.MonteOreBypassDayConstraint,
+		&i.MonteOreOverrideReason,
+		&i.MonteOreOverrideSetAt,
+		&i.MonteOreOverrideSetBy,
+		&i.MonteOreSubmissionAllowedUntil,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 
 SELECT id, email, "passwordHash", "firstName", "lastName", role, status, matricola, "courseId", "googleId", "microsoftId", "m365Groups", "isActive", "emailNotifications", "notifyOnConfirmation", "notifyOnReminder", "notifyOnCancellation", "notifyOnAnnouncements", "emailBouncedAt", "emailBouncedReason", "profilePhotoUrl", "icalTokenHash", "lastLogin", "failedLoginAttempts", "lockedUntil", "tokenVersion", "twoFaEnabled", "twoFaChallenge", "twoFaSecretEncrypted", "twoFaRecoveryCodes", "twoFaActivatedAt", "botBindingChallenge", "externalSource", "externalId", "externalStatusNote", "lastExternalSyncAt", "contractType", "monteOreAnnualHoursOverride", "monteOreBypassDayConstraint", "monteOreOverrideReason", "monteOreOverrideSetAt", "monteOreOverrideSetBy", "monteOreSubmissionAllowedUntil", "createdAt", "updatedAt", "deletedAt" FROM users WHERE id = $1 AND "deletedAt" IS NULL
