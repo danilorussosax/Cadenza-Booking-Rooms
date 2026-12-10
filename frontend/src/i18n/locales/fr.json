@@ -1508,7 +1508,7 @@
         "audience": "Public",
         "audience_target": "Destinataire",
         "body": "Corps",
-        "body_help": "Texte libre. Les sauts de ligne sont conservés.",
+        "body_help": "Prend en charge le Markdown : **gras**, *italique*, listes à puces et liens. Les sauts de ligne sont conservés ; le HTML n'est pas autorisé.",
         "expires_at": "Expire le",
         "expires_at_help": "Laissez vide pour ne jamais faire expirer",
         "pinned": "En évidence",

@@ -2,16 +2,27 @@ import { Megaphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PublicAnnouncement } from '@/api/public';
 import { dayjs } from '@/lib/date';
+import { MarkdownText } from '@/components/MarkdownText';
+
+/** Prime `max` righe non vuote del corpo, con le righe vuote intermedie (il Markdown resta valido). */
+function firstLines(body: string, max = 6): string {
+  const out: string[] = [];
+  let count = 0;
+  for (const line of body.split(/\r?\n/)) {
+    if (line.trim()) {
+      if (count === max) break;
+      count++;
+    }
+    out.push(line);
+  }
+  return out.join('\n').trim();
+}
 
 // Slide annuncio: layout istituzionale full-bleed con icona megafono,
-// titolo grande e corpo a paragrafi. Le interruzioni di riga del corpo
-// vengono mantenute (textarea preservation).
+// titolo grande e corpo in Markdown (grassetto, elenchi…). Le interruzioni di
+// riga del corpo vengono mantenute; sul kiosk i link restano testo.
 export function AnnouncementSlide({ announcement }: { announcement: PublicAnnouncement }) {
   const { t } = useTranslation();
-  const paragraphs = announcement.body
-    .split(/\r?\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
   const published = dayjs(announcement.publishedAt);
   return (
     <section className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-linear-to-br from-rose-900 via-rose-700 to-amber-600 text-white">
@@ -34,11 +45,12 @@ export function AnnouncementSlide({ announcement }: { announcement: PublicAnnoun
         <h2 className="font-display text-4xl font-semibold leading-tight tracking-tight md:text-5xl xl:text-6xl 2xl:text-7xl">
           {announcement.title}
         </h2>
-        <div className="space-y-3 text-lg leading-relaxed text-white/95 md:text-xl xl:text-2xl 2xl:text-3xl">
-          {paragraphs.slice(0, 6).map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
+        <MarkdownText
+          links={false}
+          className="space-y-3 text-lg leading-relaxed text-white/95 md:text-xl xl:text-2xl 2xl:text-3xl"
+        >
+          {firstLines(announcement.body)}
+        </MarkdownText>
       </div>
     </section>
   );

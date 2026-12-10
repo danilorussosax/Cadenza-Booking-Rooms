@@ -1576,7 +1576,7 @@
         "audience": "Audience",
         "audience_target": "Target",
         "body": "Body",
-        "body_help": "Free text. Line breaks are preserved.",
+        "body_help": "Supports Markdown: **bold**, *italic*, bullet lists and links. Line breaks are preserved; HTML is not allowed.",
         "expires_at": "Expires on",
         "expires_at_help": "Leave empty to never expire",
         "pinned": "Pinned",

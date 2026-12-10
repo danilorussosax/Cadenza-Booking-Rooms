@@ -1508,7 +1508,7 @@
         "audience": "Público",
         "audience_target": "Destinatario",
         "body": "Cuerpo",
-        "body_help": "Texto libre. Los saltos de línea se conservan.",
+        "body_help": "Admite Markdown: **negrita**, *cursiva*, listas con viñetas y enlaces. Los saltos de línea se conservan; no se admite HTML.",
         "expires_at": "Caduca el",
         "expires_at_help": "Deja vacío para no caducar nunca",
         "pinned": "Destacado",

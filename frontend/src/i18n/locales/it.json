@@ -1576,7 +1576,7 @@
         "audience": "Pubblico",
         "audience_target": "Destinatario",
         "body": "Corpo",
-        "body_help": "Testo libero. Le interruzioni di riga vengono mantenute.",
+        "body_help": "Supporta Markdown: **grassetto**, *corsivo*, elenchi puntati e link. Le interruzioni di riga vengono mantenute; l'HTML non è ammesso.",
         "expires_at": "Scade il",
         "expires_at_help": "Lascia vuoto per non far scadere mai",
         "pinned": "In evidenza",

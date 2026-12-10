@@ -1508,7 +1508,7 @@
         "audience": "Zielgruppe",
         "audience_target": "Empfänger",
         "body": "Inhalt",
-        "body_help": "Freier Text. Zeilenumbrüche werden beibehalten.",
+        "body_help": "Unterstützt Markdown: **fett**, *kursiv*, Aufzählungen und Links. Zeilenumbrüche werden beibehalten; HTML ist nicht erlaubt.",
         "expires_at": "Läuft ab am",
         "expires_at_help": "Leer lassen, damit nie abläuft",
         "pinned": "Hervorgehoben",

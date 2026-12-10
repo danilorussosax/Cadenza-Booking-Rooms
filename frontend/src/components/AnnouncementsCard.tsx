@@ -1,3 +1,4 @@
+import { MarkdownText } from '@/components/MarkdownText';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -127,11 +128,11 @@ function AnnouncementItem({
             )}
             <h3 className="font-medium leading-tight">{announcement.title}</h3>
           </div>
-          <p
-            className={`mt-1 whitespace-pre-wrap text-sm text-muted-foreground ${expanded ? '' : 'line-clamp-2'}`}
+          <MarkdownText
+            className={`mt-1 text-sm text-muted-foreground ${expanded ? '' : 'line-clamp-2'}`}
           >
             {announcement.body}
-          </p>
+          </MarkdownText>
           <p className="mt-2 text-[11px] text-muted-foreground">
             {dayjs(announcement.publishedAt).format('DD MMM YYYY · HH:mm')}
           </p>
