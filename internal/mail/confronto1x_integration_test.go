@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -48,10 +49,6 @@ type caso1x struct {
 	serie []string
 	// righe attese: controllo di senso oltre all'uguaglianza.
 	righe int
-	// corsaAdmin: il destinatario della 1.x non è deterministico; si
-	// confrontano solo il numero di righe e la chiave, e il destinatario
-	// deve essere un admin idoneo.
-	corsaAdmin bool
 }
 
 func casiConfronto1x(f *fixture) []caso1x {
@@ -143,12 +140,10 @@ func casiConfronto1x(f *fixture) []caso1x {
 	add(caso1x{nome: "oggetto vuoto dopo il rendering", op: "booking", booking: "base", kind: booking.MailConfirmation,
 		setup: []string{tpl("confirmation", "{{manca}}", "corpo", true)}})
 
-	// Admin. Con più admin idonei la 1.x accoda le mail in parallelo
-	// (Promise.all) con la stessa chiave di idempotenza: la riga va a chi
-	// inserisce per primo, in modo non deterministico. Per confrontare il
-	// contenuto i casi lasciano un solo admin idoneo (admin2 senza notifiche
-	// email); il caso "più admin idonei" verifica solo che entrambe le
-	// versioni scrivano una riga sola, a uno degli admin.
+	// Admin. Dopo la correzione 077eb8d (1.x) ogni admin idoneo riceve la sua
+	// riga (chiave con :to:<id>) e il testo parla del richiedente. La 1.x le
+	// accoda in parallelo: il confronto ordina le righe per destinatario. Molti
+	// casi lasciano un solo admin idoneo per tenere le uscite brevi.
 	soloAdmin1 := `UPDATE users SET "emailNotifications" = false WHERE email = 'admin2@test.local'`
 	add(caso1x{nome: "admin/predefinito", op: "admins", serie: []string{"pendente"}, righe: 1, setup: []string{soloAdmin1}})
 	add(caso1x{nome: "admin/personalizzato", op: "admins", serie: []string{"pendente"}, righe: 1,
@@ -161,7 +156,7 @@ func casiConfronto1x(f *fixture) []caso1x {
 		setup: []string{`UPDATE users SET "emailBouncedAt" = now() WHERE email = 'admin1@test.local'`}})
 	add(caso1x{nome: "admin/tutti con hard-bounce", op: "admins", serie: []string{"pendente"},
 		setup: []string{`UPDATE users SET "emailBouncedAt" = now() WHERE email IN ('admin1@test.local', 'admin2@test.local')`}})
-	add(caso1x{nome: "admin/più admin idonei", op: "admins", serie: []string{"pendente"}, righe: 1, corsaAdmin: true})
+	add(caso1x{nome: "admin/più admin idonei", op: "admins", serie: []string{"pendente"}, righe: 2})
 	return casi
 }
 
@@ -222,17 +217,17 @@ func TestIntegrazioneConfronto1xMail(t *testing.T) {
 			if len(goRows) != len(nodeRows) {
 				t.Fatalf("righe: go %d, 1.x %d\n go:  %v\n 1.x: %v", len(goRows), len(nodeRows), summary(goRows), summary(nodeRows))
 			}
-			if c.corsaAdmin {
-				for i := range goRows {
-					idonei := map[string]bool{"admin1@test.local": true, "admin2@test.local": true}
-					if !idonei[nodeRows[i].To] || goRows[i].To != "admin1@test.local" ||
-						deref(goRows[i].IdempotencyKey) != deref(nodeRows[i].IdempotencyKey) {
-						t.Errorf("riga %d: go %s %s, 1.x %s %s", i, goRows[i].To, deref(goRows[i].IdempotencyKey), nodeRows[i].To, deref(nodeRows[i].IdempotencyKey))
+			// Ordine indipendente dall'inserimento (la 1.x accoda in parallelo).
+			byRecipient := func(rows []outboxRow) {
+				sort.Slice(rows, func(a, b int) bool {
+					if rows[a].To != rows[b].To {
+						return rows[a].To < rows[b].To
 					}
-					t.Logf("più admin idonei: la 1.x ha scritto a %s, il Go ad admin1 (primo per id)", nodeRows[i].To)
-				}
-				return
+					return deref(rows[a].IdempotencyKey) < deref(rows[b].IdempotencyKey)
+				})
 			}
+			byRecipient(goRows)
+			byRecipient(nodeRows)
 			for i := range goRows {
 				g, n := goRows[i], nodeRows[i]
 				g.ID, n.ID = "", ""

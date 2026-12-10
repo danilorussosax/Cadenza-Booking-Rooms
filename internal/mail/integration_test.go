@@ -132,6 +132,9 @@ func TestIntegrazioneMailRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Rilascia la connessione anche se il test si ferma prima: senza, la
+	// pulizia del pool aspetta per sempre.
+	defer func() { _ = tx.Rollback(context.Background()) }()
 	if err := m.BookingEmail(ctx, tx, f.bookings["base"], booking.MailConfirmation); err != nil {
 		t.Fatal(err)
 	}
@@ -142,8 +145,10 @@ func TestIntegrazioneMailRollback(t *testing.T) {
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM mail_outbox`).Scan(&inTx); err != nil {
 		t.Fatal(err)
 	}
-	if inTx != 2 {
-		t.Fatalf("righe nella transazione: %d, attese 2", inTx)
+	// La conferma più un avviso per ciascuno dei due admin idonei (correzione
+	// 077eb8d della 1.x: una riga per admin).
+	if inTx != 3 {
+		t.Fatalf("righe nella transazione: %d, attese 3", inTx)
 	}
 	// Il dominio fallisce dopo l'accodamento.
 	if _, err := tx.Exec(ctx, `SELECT 1/0`); err == nil {
@@ -182,29 +187,38 @@ func TestIntegrazioneMailAdminsPending(t *testing.T) {
 	m := newMailer()
 	ctx := context.Background()
 
-	// Serie: una notifica sola, per la prima prenotazione dell'elenco; la
-	// chiave è unica per prenotazione, quindi la riga va al primo admin.
+	// Serie: una notifica sola, per la prima prenotazione dell'elenco; ogni
+	// admin idoneo riceve la sua riga (chiave con :to:<id>, correzione 077eb8d
+	// della 1.x) e il testo nomina il richiedente, non l'admin.
 	f.resetMutable(t)
 	ids := []int64{f.bookings["serie1"], f.bookings["serie2"], f.bookings["serie3"], f.bookings["pendente"], 999_999}
 	f.inTx(t, func(tx pgx.Tx) error { return m.AdminsPending(ctx, tx, ids) })
 	rows := f.outbox(t)
-	if len(rows) != 2 {
-		t.Fatalf("righe: %d, attese 2 (serie + pendente)", len(rows))
+	if len(rows) != 4 {
+		t.Fatalf("righe: %d, attese 4 (serie + pendente, per due admin)", len(rows))
 	}
-	keys := map[string]string{}
+	got := map[string]mailRowSummary{}
 	for _, r := range rows {
-		keys[deref(r.IdempotencyKey)] = r.To
-		if r.Kind != mail.KindPendingAdmin || !strings.Contains(r.BodyHTML, "Anna Admin") {
-			t.Errorf("riga inattesa: %s %s", r.Kind, r.To)
+		if r.Kind != mail.KindPendingAdmin {
+			t.Errorf("kind inatteso: %s", r.Kind)
 		}
+		got[deref(r.IdempotencyKey)] = mailRowSummary{to: r.To, html: r.BodyHTML}
 	}
-	for _, k := range []string{"serie1", "pendente"} {
-		if to := keys["booking:"+itoa(f.bookings[k])+":booking_pending_admin"]; to != "admin1@test.local" {
-			t.Errorf("%s: destinatario %q", k, to)
+	for _, c := range []struct{ booking, requester string }{{"serie1", "Nino Ann"}, {"pendente", "Mario"}} {
+		for _, a := range []struct{ key, email string }{{"admin1", "admin1@test.local"}, {"admin2", "admin2@test.local"}} {
+			key := "booking:" + itoa(f.bookings[c.booking]) + ":booking_pending_admin:to:" + itoa(f.users[a.key])
+			r, ok := got[key]
+			if !ok || r.to != a.email {
+				t.Errorf("%s → %s: riga %q mancante o al destinatario sbagliato (%q)", c.booking, a.email, key, r.to)
+				continue
+			}
+			if !strings.Contains(r.html, c.requester) || strings.Contains(r.html, "Anna Admin") || strings.Contains(r.html, "Bruno Admin") {
+				t.Errorf("%s → %s: il testo deve nominare %s, non gli admin", c.booking, a.email, c.requester)
+			}
 		}
 	}
 
-	// Primo admin con hard-bounce: la riga va al secondo.
+	// Primo admin con hard-bounce: resta solo la riga del secondo.
 	f.resetMutable(t)
 	mustExec(t, f.pool, `UPDATE users SET "emailBouncedAt" = now() WHERE email = 'admin1@test.local'`)
 	f.inTx(t, func(tx pgx.Tx) error { return m.AdminsPending(ctx, tx, []int64{f.bookings["pendente"]}) })
@@ -283,3 +297,5 @@ func TestIntegrazioneMailImpostazioni(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+type mailRowSummary struct{ to, html string }

@@ -131,7 +131,7 @@ func (m *Mailer) BookingEmail(ctx context.Context, db tenantdb.DBTX, bookingID i
 		return nil
 	}
 	user := Recipient{FirstName: deref(b.UserFirstName), LastName: deref(b.UserLastName), Email: *b.UserEmail}
-	return m.send(ctx, q, k, user, b, nil)
+	return m.send(ctx, q, k, user, user, b, nil, "")
 }
 
 // AdminsPending implementa booking.Mailer come notifyAdminsOfPendingBooking
@@ -180,8 +180,16 @@ func (m *Mailer) AdminsPending(ctx context.Context, db tenantdb.DBTX, bookingIDs
 			if a.Email == "" || isFalse(a.EmailNotifications) {
 				continue
 			}
-			user := Recipient{FirstName: a.FirstName, LastName: a.LastName, Email: a.Email}
-			if err := m.send(ctx, q, KindPendingAdmin, user, b, extra); err != nil {
+			admin := Recipient{FirstName: a.FirstName, LastName: a.LastName, Email: a.Email}
+			// Come la 1.x dopo 077eb8d: la mail va all'admin ma parla del
+			// richiedente ({{user.*}} nel modello; se l'utente non c'è più ricade
+			// sull'admin, come aboutUser || user), e la chiave include il
+			// destinatario, così ogni admin riceve la sua riga.
+			about := admin
+			if b.UserID != nil {
+				about = Recipient{FirstName: deref(b.UserFirstName), LastName: deref(b.UserLastName), Email: deref(b.UserEmail)}
+			}
+			if err := m.send(ctx, q, KindPendingAdmin, admin, about, b, extra, fmt.Sprintf(":to:%d", a.ID)); err != nil {
 				return err
 			}
 		}
@@ -215,7 +223,10 @@ func checkInRequired(b tenantdb.MailBookingForEmailRow) bool {
 }
 
 // send è buildBookingContext + renderAndQueue + enqueueMail della 1.x.
-func (m *Mailer) send(ctx context.Context, q *tenantdb.Queries, kind string, user Recipient, b tenantdb.MailBookingForEmailRow, extra map[string]string) error {
+// to è il destinatario (indirizzo), about la persona di cui parla la mail
+// ({{user.*}}, aboutUser della 1.x); keySuffix distingue i destinatari quando
+// la stessa prenotazione avvisa più persone.
+func (m *Mailer) send(ctx context.Context, q *tenantdb.Queries, kind string, to, about Recipient, b tenantdb.MailBookingForEmailRow, extra map[string]string, keySuffix string) error {
 	now := m.now()
 
 	var inst *InstituteData
@@ -257,7 +268,7 @@ func (m *Mailer) send(ctx context.Context, q *tenantdb.Queries, kind string, use
 			data.Room.BuildingName = b.BuildingName
 		}
 	}
-	vars := BookingContext(user, data, inst, loc, now, m.BaseURL, extra)
+	vars := BookingContext(about, data, inst, loc, now, m.BaseURL, extra)
 
 	tpl, err := templateFor(ctx, q, kind)
 	if err != nil {
@@ -265,10 +276,10 @@ func (m *Mailer) send(ctx context.Context, q *tenantdb.Queries, kind string, use
 	}
 	return m.enqueue(ctx, q, outboxMail{
 		kind:           kind,
-		to:             user.Email,
+		to:             to.Email,
 		subject:        RenderText(tpl.Subject, vars),
 		html:           RenderHTML(tpl.BodyHTML, vars),
-		idempotencyKey: fmt.Sprintf("booking:%d:%s", b.ID, kind),
+		idempotencyKey: fmt.Sprintf("booking:%d:%s%s", b.ID, kind, keySuffix),
 	}, now)
 }
 
