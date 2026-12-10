@@ -179,3 +179,40 @@ func TestIntegrazioneConfronto1xWorkflow(t *testing.T) {
 	}
 	t.Logf("workflow: %d casi, %d differenze", total, diffs)
 }
+
+// ---------------------------------------------------------------------------
+// Contratto del docente
+// ---------------------------------------------------------------------------
+
+func TestIntegrazioneConfronto1xContratti(t *testing.T) {
+	requireConfronto1x(t)
+	y := newYears()
+	now := at(time.Date(y.Y, 10, 15, 0, 0, 0, 0, time.UTC), 10, 0)
+	bodies := []map[string]any{
+		{}, {"contractType": "titolare"}, {"contractType": "titolare", "monteOreAnnualHoursOverride": 300},
+		{"contractType": "titolare", "monteOreAnnualHoursOverride": "324"}, {"contractType": "tempo_definito", "monteOreAnnualHoursOverride": 170},
+		{"contractType": "tempo_definito", "monteOreAnnualHoursOverride": 100.5}, {"contractType": "collaborazione"},
+		{"contractType": "collaborazione", "monteOreAnnualHoursOverride": ""}, {"contractType": "collaborazione", "monteOreAnnualHoursOverride": 12.01},
+		{"contractType": "custom_req"}, {"contractType": "custom_req", "monteOreAnnualHoursOverride": 8}, {"contractType": "gone"},
+		{"contractType": "sconosciuto"}, {"contractType": ""}, {"contractType": nil, "monteOreAnnualHoursOverride": nil},
+		{"monteOreAnnualHoursOverride": 0}, {"monteOreAnnualHoursOverride": 1501}, {"monteOreAnnualHoursOverride": "abc"},
+		{"monteOreBypassDayConstraint": "si", "monteOreOverrideReason": "Motivo"}, {"monteOreBypassDayConstraint": 0, "monteOreOverrideReason": ""},
+		{"contractType": "supplente", "monteOreAnnualHoursOverride": 18.25},
+	}
+	var steps []step
+	for _, uid := range []int64{0, 2, 3, 4, 6, 9, 10} {
+		for _, b := range bodies {
+			steps = append(steps, step{Now: now, Op: "contractFields", UserID: uid, Body: raw(b), label: "campi del contratto"})
+		}
+	}
+	// Piani in vari stati, poi modifiche del contratto che li fanno
+	// rivalidare (o no, se nulla cambia).
+	steps = append(steps, workflowSteps(y)[:60]...)
+	for _, b := range []map[string]any{{}, {"monteOreOverrideReason": "Solo motivo"}, {"monteOreAnnualHoursOverride": 20},
+		{"contractType": "collaborazione"}, {"monteOreBypassDayConstraint": true}} {
+		steps = append(steps, step{Now: now, Op: "flagChanged", UserID: 2, Body: raw(b), label: "contratto cambiato"},
+			step{Now: now, Op: "me", UserID: 2, Year: y.A, label: "dopo il cambio"})
+	}
+	n, d := runBoth(t, "contratti", "Europe/Rome", "Europe/Rome", seedFor(y), steps)
+	t.Logf("contratti: %d casi, %d differenze", n, d)
+}

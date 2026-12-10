@@ -300,6 +300,22 @@ async function main() {
     },
     rejectAmendment: async (s) => ({ amendment: json(await workflow.decideAmendment(s.id, s.aid,
       await loadUser(s.actorId), { reject: true, reason: s.reason })) }),
+    contractFields: async (s) => {
+      const { contractFields } = req('services/teacherContractService');
+      return contractFields(s.body || {}, s.userId ? await loadUser(s.userId) : null);
+    },
+    flagChanged: async (s) => {
+      // Modifica del contratto di un utente: campi validati e piani da
+      // rivalidare nella stessa transazione.
+      const { contractFields, flagChangedPlans } = req('services/teacherContractService');
+      return workflow.transact(async (transaction) => {
+        const user = await User.findByPk(s.userId, { transaction });
+        const fields = await contractFields(s.body || {}, user, transaction);
+        await flagChangedPlans(user, fields, transaction);
+        await user.update(fields, { transaction });
+        return fields;
+      });
+    },
     dump: async () => {
       const q = async (sql) => (await sequelize.query(sql, { type: sequelize.QueryTypes.SELECT }));
       return {

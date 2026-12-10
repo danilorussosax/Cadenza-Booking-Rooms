@@ -20,6 +20,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/validate"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/testpg"
 )
 
@@ -310,11 +311,59 @@ func (e *goEnv) exec(st step) (any, error) {
 		v, err := s.ApproveAmendment(ctx, db, st.ID, st.AID, actor(), monteore.Decision{
 			Operations: field(st.Body, "operations"), Reason: field(st.Body, "reason"), RoomID: field(st.Body, "roomId")})
 		return wrap("amendment", v, err)
+	case "contractFields":
+		var user *tenantdb.User
+		if st.UserID != 0 {
+			u, err := tenantdb.New(db).MoUserByID(ctx, int32(st.UserID))
+			if err != nil {
+				return nil, err
+			}
+			user = &u
+		}
+		return monteore.ValidateContract(ctx, db, contractInput(st.Body), user)
+	case "flagChanged":
+		return e.flagChanged(ctx, st)
 	case "rejectAmendment":
 		v, err := s.RejectAmendment(ctx, db, st.ID, st.AID, actor(), st.Reason)
 		return wrap("amendment", v, err)
 	}
 	return nil, fmt.Errorf("passo sconosciuto %q", st.Op)
+}
+
+func contractInput(body json.RawMessage) monteore.ContractInput {
+	return monteore.ContractInput{
+		ContractType: field(body, "contractType"), MonteOreAnnualHoursOverride: field(body, "monteOreAnnualHoursOverride"),
+		MonteOreBypassDayConstraint: field(body, "monteOreBypassDayConstraint"), MonteOreOverrideReason: field(body, "monteOreOverrideReason"),
+	}
+}
+
+// flagChanged è la modifica del contratto di un utente lato Go: lo stesso
+// giro della 1.x in una transazione (validazione, piani da rivalidare,
+// salvataggio dei campi sull'utente).
+func (e *goEnv) flagChanged(ctx context.Context, st step) (any, error) {
+	tx, err := e.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := tenantdb.New(tx)
+	u, err := q.MoUserByID(ctx, int32(st.UserID))
+	if err != nil {
+		return nil, err
+	}
+	f, err := monteore.ValidateContract(ctx, tx, contractInput(st.Body), &u)
+	if err != nil {
+		return nil, err
+	}
+	if err := e.svc.FlagChangedPlans(ctx, tx, u, f); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET "contractType" = $1, "monteOreAnnualHoursOverride" = $2,
+		"monteOreBypassDayConstraint" = $3, "monteOreOverrideReason" = $4, "updatedAt" = now() WHERE id = $5`,
+		f.ContractType, f.MonteOreAnnualHoursOverride, f.MonteOreBypassDayConstraint, f.MonteOreOverrideReason, st.UserID); err != nil {
+		return nil, err
+	}
+	return f, tx.Commit(ctx)
 }
 
 func scheduleInput(body json.RawMessage) monteore.ScheduleInput {
@@ -642,6 +691,8 @@ func dump(t *testing.T, pool *pgxpool.Pool) map[string][]string {
 		"amendments": `SELECT row_to_json(t)::text FROM monte_ore_amendments t ORDER BY id`,
 		"bookings": `SELECT row_to_json(t)::text FROM (SELECT id, "userId", "roomId", "startTime", "endTime", purpose,
 			type, notes, status, origin, "cancelReason", "deletedAt" FROM bookings ORDER BY id) t`,
+		"users": `SELECT row_to_json(t)::text FROM (SELECT id, "contractType", "monteOreAnnualHoursOverride",
+			"monteOreBypassDayConstraint", "monteOreOverrideReason" FROM users ORDER BY id) t`,
 	}
 	for name, q := range queries {
 		rows, err := pool.Query(ctx, q)
@@ -696,22 +747,6 @@ func runBoth(t *testing.T, what, instTZ, procTZ string, seed func(*testing.T, *p
 	seed(t, poolNode)
 	seed(t, poolGo)
 	node := run1x(t, root, nodeBin, poolNode, instTZ, procTZ, steps)
-	if os.Getenv("MO_EXPLAIN") != "" {
-		for _, q := range []string{
-			`EXPLAIN SELECT * FROM monte_ore_slots WHERE "proposalId" = 1`,
-			`EXPLAIN SELECT * FROM monte_ore_schedules WHERE "proposalId" = 1`,
-			`EXPLAIN SELECT * FROM monte_ore_amendments WHERE "proposalId" = 1 AND status = 'pending'`,
-			`EXPLAIN SELECT p.*, s.* FROM monte_ore_proposals p LEFT JOIN monte_ore_slots s ON s."proposalId" = p.id WHERE p.id = 1`,
-		} {
-			rows, _ := poolNode.Query(context.Background(), q)
-			for rows.Next() {
-				var line string
-				_ = rows.Scan(&line)
-				t.Log(line)
-			}
-			rows.Close()
-		}
-	}
 	gov := newGoEnv(t, poolGo, instTZ).run(steps)
 	diffs = compare(t, what, steps, node, gov)
 	if os.Getenv("CADENZA_CONFRONTO_STATS") != "" { // esiti per operazione e codice d'errore

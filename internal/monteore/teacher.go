@@ -135,6 +135,11 @@ func (s *Service) Threshold(ctx context.Context, db tenantdb.DBTX, userID int64,
 // CurrentProposal è GET /me: la proposta del docente per l'anno, creata in
 // bozza se manca, con i pattern (aula e sede) e il workflow calcolato.
 func (s *Service) CurrentProposal(ctx context.Context, db DB, userID int64, year string) (*ProposalView, error) {
+	v, err := s.currentProposal(ctx, db, userID, year)
+	return v, mapDBError(err)
+}
+
+func (s *Service) currentProposal(ctx context.Context, db DB, userID int64, year string) (*ProposalView, error) {
 	q := tenantdb.New(db)
 	settings, err := s.settingsByYear(ctx, q, year)
 	if err != nil {
