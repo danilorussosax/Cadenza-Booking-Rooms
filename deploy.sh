@@ -674,7 +674,8 @@ rm -f "$DRY_OUTPUT" "$DRY_RAW"
 # ------------------------------------------------------------
 # 3. Verifica versioni moduli (lock-based, stretto): confronta le versioni
 #    risolte in package-lock.json di backend/ e frontend/ — incluse le sub-
-#    dipendenze annidate. Per ogni package name si confronta la versione MAX
+#    dipendenze annidate, escluse quelle solo di sviluppo (mai installate sul
+#    VPS, che usa --omit=dev). Per ogni package name si confronta la versione MAX
 #    risolta sul server con quella MAX risolta in locale; se anche una sola è
 #    più alta sul server → STOP, nessun file viene toccato sul VPS.
 # ------------------------------------------------------------
@@ -749,6 +750,11 @@ for sub in backend frontend; do
           // decide il pacchetto che le contiene, non npm. Non vanno confrontate come moduli
           // "risolti" (altrimenti un aggiornamento del pacchetto padre darebbe un falso allarme).
           if (info.inBundle) continue;
+          // Dipendenze solo di sviluppo (dev:true nel lockfile): sul VPS si installa con
+          // --omit=dev, quindi non arrivano mai in produzione e una loro versione "più
+          // vecchia" non è una regressione. Es. supports-color@7 sparito insieme a
+          // @vitest/coverage-v8 4, mentre resta la copia 5.x annidata sotto nodemon.
+          if (info.dev) continue;
           const idx = path.lastIndexOf("node_modules/");
           if (idx < 0) continue;
           const name = path.slice(idx + "node_modules/".length);
