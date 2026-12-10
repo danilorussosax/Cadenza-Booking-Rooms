@@ -210,6 +210,100 @@ type Querier interface {
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
+	// Anno attivato dall'admin per i docenti.
+	MoActiveSettings(ctx context.Context) (MonteOreSetting, error)
+	MoAmendmentByKey(ctx context.Context, idempotencykey *string) (MonteOreAmendment, error)
+	MoAmendmentForUpdate(ctx context.Context, arg MoAmendmentForUpdateParams) (MonteOreAmendment, error)
+	// MonteOreAmendment.findOne({ where: { id, proposalId } }) senza lock.
+	MoAmendmentOfProposal(ctx context.Context, arg MoAmendmentOfProposalParams) (MonteOreAmendment, error)
+	// GET /:id/amendments: più recenti prima.
+	MoAmendmentsOfProposal(ctx context.Context, proposalid int32) ([]MonteOreAmendment, error)
+	// Booking.findByPk del generatore.
+	MoBookingByID(ctx context.Context, id int32) (Booking, error)
+	// releasePlan: prenotazioni future, confermate e senza check-in.
+	MoBookingsToRelease(ctx context.Context, arg MoBookingsToReleaseParams) ([]int32, error)
+	MoBuildingsByIDs(ctx context.Context, ids []int32) ([]Building, error)
+	MoClearSlotBookings(ctx context.Context, arg MoClearSlotBookingsParams) error
+	MoConfirmedBookingIDs(ctx context.Context, ids []int32) ([]int32, error)
+	// ContractType.findOne({ where: { code } }): attivo o no, primo per
+	// posizione fisica.
+	MoContractTypeByCode(ctx context.Context, code string) (ContractType, error)
+	MoCountActiveSlotsOfSchedule(ctx context.Context, scheduleid *int32) (int64, error)
+	MoCountProposals(ctx context.Context, arg MoCountProposalsParams) (int64, error)
+	MoDeleteSchedule(ctx context.Context, id int32) error
+	MoDeleteSlots(ctx context.Context, ids []int32) error
+	// flagChangedPlans di teacherContractService.js.
+	MoFlagRevalidation(ctx context.Context, arg MoFlagRevalidationParams) error
+	// Budget annuale delle richieste del docente: incremento atomico solo sotto
+	// il massimo.
+	MoIncrementRequestCount(ctx context.Context, arg MoIncrementRequestCountParams) (int64, error)
+	MoInsertAmendment(ctx context.Context, arg MoInsertAmendmentParams) (MonteOreAmendment, error)
+	// findCreateFind di GET /me: la bozza dell'anno. Su conflitto (richiesta
+	// concorrente) nessuna riga: il chiamante rilegge.
+	MoInsertDraftProposal(ctx context.Context, arg MoInsertDraftProposalParams) (MonteOreProposal, error)
+	MoInsertSchedule(ctx context.Context, arg MoInsertScheduleParams) (MonteOreSchedule, error)
+	MoInsertSlot(ctx context.Context, arg MoInsertSlotParams) (MonteOreSlot, error)
+	// GET /api/admin/monte-ore: INNER JOIN con l'utente non cancellato, più
+	// recenti prima.
+	MoListProposals(ctx context.Context, arg MoListProposalsParams) ([]MonteOreProposal, error)
+	// serializeAmendments: stato della mail di decisione di ogni variazione.
+	MoMailStatusByKeys(ctx context.Context, keys []string) ([]MoMailStatusByKeysRow, error)
+	MoMarkOriginalActive(ctx context.Context, arg MoMarkOriginalActiveParams) error
+	MoPendingAmendments(ctx context.Context, proposalid int32) ([]MonteOreAmendment, error)
+	// Monte Ore: proposte, pattern settimanali, slot della griglia, variazioni,
+	// impostazioni dell'anno e sospensioni (internal/monteore, servizi
+	// monteOre*.js della 1.x). Tutte girano nella connessione o transazione del
+	// chiamante.
+	//
+	// Dove la 1.x fa findAll/findOne senza ORDER BY l'ordine delle righe decide
+	// quale errore o violazione esce per primo e l'ordine degli snapshot:
+	//   - slot e pattern di una proposta: la 1.x li legge con un indice
+	//     (("proposalId", date) e ("proposalId", "dayOfWeek")), il cui ordine a
+	//     parità di chiave segue gli aggiornamenti HOT e non coincide con ctid.
+	//     Qui la query è la stessa e senza ORDER BY, così PostgreSQL sceglie lo
+	//     stesso piano e restituisce lo stesso ordine;
+	//   - il resto (tabelle senza un indice utile alla 1.x): posizione fisica,
+	//     ctid, ordinata come punto (blocco, riga) perché sqlc non conosce le
+	//     colonne di sistema.
+	// Le tabelle monte_ore_* non sono paranoid; users, contract_types, rooms,
+	// buildings e bookings sì: le righe con "deletedAt" non esistono.
+	MoProposalByID(ctx context.Context, id int32) (MonteOreProposal, error)
+	MoProposalByIDForUpdate(ctx context.Context, id int32) (MonteOreProposal, error)
+	MoProposalByUserYear(ctx context.Context, arg MoProposalByUserYearParams) (MonteOreProposal, error)
+	MoProposalByUserYearForUpdate(ctx context.Context, arg MoProposalByUserYearForUpdateParams) (MonteOreProposal, error)
+	// Room.findAll di enqueueDecision: nomi delle aule nelle mail.
+	MoRoomNames(ctx context.Context) ([]MoRoomNamesRow, error)
+	MoRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
+	MoSaveAmendment(ctx context.Context, arg MoSaveAmendmentParams) (MonteOreAmendment, error)
+	// proposal.update(...): riscrive i campi modificabili.
+	MoSaveProposal(ctx context.Context, arg MoSaveProposalParams) (MonteOreProposal, error)
+	MoSaveSchedule(ctx context.Context, arg MoSaveScheduleParams) (MonteOreSchedule, error)
+	// MonteOreSlot.update(slot, { where: { id } }): tutti i campi dello slot.
+	MoSaveSlot(ctx context.Context, arg MoSaveSlotParams) error
+	MoScheduleOfProposal(ctx context.Context, arg MoScheduleOfProposalParams) (MonteOreSchedule, error)
+	// MonteOreSchedule.findAll({ where: { proposalId } }) e l'include
+	// "schedules" della rigenerazione.
+	MoSchedules(ctx context.Context, proposalid int32) ([]MonteOreSchedule, error)
+	// Include "schedules" della lista admin (una query per tutte le proposte):
+	// per giorno, ora d'inizio e posizione fisica.
+	MoSchedulesSorted(ctx context.Context, proposalIds []int32) ([]MonteOreSchedule, error)
+	// recomputeTotals.
+	MoSetProposalTotalPlanned(ctx context.Context, arg MoSetProposalTotalPlannedParams) error
+	// Assegnazione dell'aula in approvazione.
+	MoSetSlotRoom(ctx context.Context, arg MoSetSlotRoomParams) error
+	// MonteOreSettings.findOne({ where: { academicYear } }).
+	MoSettingsByYear(ctx context.Context, academicyear string) (MonteOreSetting, error)
+	MoSlotByID(ctx context.Context, id int32) (MonteOreSlot, error)
+	// MonteOreSlot.findAll({ where: { proposalId } }).
+	MoSlots(ctx context.Context, proposalid int32) ([]MonteOreSlot, error)
+	// GET /me/slots: per data e ora d'inizio.
+	MoSlotsSorted(ctx context.Context, proposalid int32) ([]MonteOreSlot, error)
+	MoSuspensionsByYear(ctx context.Context, academicyear string) ([]MonteOreSuspension, error)
+	MoSuspensionsByYearInstitute(ctx context.Context, arg MoSuspensionsByYearInstituteParams) ([]MonteOreSuspension, error)
+	// checkSlot: il docente ha già una lezione confermata in questa fascia?
+	MoTeacherOverlap(ctx context.Context, arg MoTeacherOverlapParams) (int32, error)
+	MoUserByID(ctx context.Context, id int32) (User, error)
+	MoUsersByIDs(ctx context.Context, ids []int32) ([]User, error)
 	// BookingRuleException attive del ruolo e di 'all', per tutte le aule: il
 	// filtro per aula è in Go, così la cache serve aule diverse.
 	ValActiveExceptions(ctx context.Context, role string) ([]BookingRuleException, error)
