@@ -68,7 +68,8 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] Tenant resolver: host canonico → tenant; host sconosciuti rifiutati, nessun fallback (`internal/tenancy`, adattatore `platform.TenancyRegistry`). Da fare: cache del registro e montaggio in `cmd/core`
 - [~] Contesto immutabile per richiesta: tenant e fuso orario sì; pool e identità ancora da collegare
 - [x] Pool aperti su richiesta, minimo zero, chiusura per inattività, tetto per processo e per tenant (`platform.PoolManager`)
-- [~] Migrazioni Goose `platform` fatte; `tenant` e sqlc da fare. Manca lo `StepRunner` concreto del provisioning (CREATE ROLE/DATABASE)
+- [x] Migrazioni Goose `platform` e `tenant`: la `tenant/00001` è lo schema della 1.x estratto da PostgreSQL (45 tabelle, 32 enum, vincolo EXCLUDE), verificato riga per riga con un giro completo; `platform.MigrateTenant` la applica
+- [ ] sqlc e `StepRunner` concreto del provisioning (CREATE ROLE/DATABASE)
 - [ ] Test di isolamento cross-tenant e di provisioning (Testcontainers)
 
 ### Fase 2 — Core amministrativo
@@ -130,6 +131,12 @@ Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della
 - **Conflitto di prenotazione**: `400 BOOKING_CONFLICT`, non `409`. Il frontend dipende dal `code`, quindi lo stato si può cambiare solo insieme al client.
 - **Esposizione dei campi utente**: `/api/auth/login` e `/api/auth/me` restituiscono il modello quasi intero (`icalTokenHash`, `failedLoginAttempts`, `lockedUntil`, `tokenVersion`, campi di sync esterni). I segreti veri sono già esclusi (`toSafeJSON`). In Go servono DTO espliciti.
 - **Integrità sotto concorrenza**: verificata. 12 richieste parallele sullo stesso slot danno una sola `201` e 11 `BOOKING_CONFLICT`.
+
+## Schema dei tenant
+
+`migrations/tenant/00001_schema_v1.sql` non si scrive a mano: lo genera `scripts/v2/schema-tenant-da-1x.sh` dallo schema che la 1.x crea davvero su PostgreSQL (cluster temporaneo, due avvii del backend Node, `pg_dump --schema-only`). Finché `main` evolve, si rigenera dopo ogni modifica ai modelli della 1.x. Le modifiche proprie della 2.0 vanno in migrazioni successive (`00002_…`).
+
+Al cutover il database 1.x esistente non riceve la `00001`: si verifica che il suo schema coincida (stesso `pg_dump`) e la si registra come già applicata in `goose_db_version`. Va confrontato anche con lo schema reale di produzione (voce della fase 0), che può avere colonne residue di vecchie versioni.
 
 ## Criteri di successo
 
