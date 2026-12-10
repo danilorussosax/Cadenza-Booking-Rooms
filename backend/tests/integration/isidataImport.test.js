@@ -525,4 +525,41 @@ describe('POST /api/admin/integrations/isidata-csv', () => {
     expect(created).toBeTruthy();
     expect(created.courseId).toBe(course.id);
   });
+
+  // Comportamento per riga (la variante PostgreSQL, dove il difetto annullava
+  // l'intero import, è in integrationsImportSavepoint.postgres.test.js).
+  it('apply: una riga in errore è scartata per intero e riportata fra gli errori per riga', async () => {
+    const { token: adminTok } = await createAdmin();
+    const ghost = await createUser({ email: 'ghost@x.test', role: 'studente' });
+    await ghost.destroy();
+
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Corso'],
+      ['R001', 'Bianchi', 'Anna', 'anna@x.test', 'studente', ''],
+      ['R002', 'Fantasma', 'Riga', 'ghost@x.test', 'studente', 'Corso Fantasma'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('partial');
+    expect(res.body.summary).toMatchObject({ created: 1, errors: 1 });
+    // Anche il corso creato al volo per la riga scartata è annullato.
+    expect(await Course.count({ where: { name: 'Corso Fantasma' } })).toBe(0);
+    expect(res.body.rowErrors).toEqual([
+      expect.objectContaining({ kind: 'create', matricola: 'R002', email: 'ghost@x.test' }),
+    ]);
+    const anna = await User.findOne({ where: { matricola: 'R001' } });
+    expect(res.body.createdUserIds).toEqual([anna.id]);
+
+    const { IntegrationSyncRun } = require('../../models');
+    const run = await IntegrationSyncRun.findByPk(res.body.runId);
+    expect(run.diffSnapshot.toCreate.map((e) => e.matricola)).toEqual(['R001']);
+  });
 });

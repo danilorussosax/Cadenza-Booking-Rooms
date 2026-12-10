@@ -32,6 +32,7 @@ const {
 const { computeDiff, computeSafetyChecks } = require('./diffEngine');
 const profiles = require('./profiles');
 const { domainError } = require('../../lib/domainError');
+const { isRetryableError } = require('../../lib/serializableTx');
 
 // Token formato: `${adminId}-${Date.now()}-${hex16}${ext}` con ext `.csv|.xlsx|...`.
 // Stringere la regex impedisce che varianti tipo `1-foo.csv` (senza Date e
@@ -403,8 +404,50 @@ async function assertCriticalWarningsConfirmed(externals, source, confirmCritica
   }
 }
 
-// Applica il diff ricomputato DENTRO la transazione. Errori per-record sono
-// raccolti in errorPayload; un errore fatale fa rollback dell'intero batch.
+// Esegue `work` in un SAVEPOINT (transazione annidata di Sequelize) dentro
+// `t`. Su PostgreSQL un errore SQL interrompe l'intera transazione: senza
+// savepoint il primo utente in errore faceva fallire tutti i successivi e il
+// COMMIT finale diventava un ROLLBACK silenzioso, mentre risposta e run
+// dichiaravano utenti creati che non esistevano. Con il savepoint l'errore
+// scarta solo quell'utente. I conflitti di serializzazione/deadlock restano
+// fatali: riguardano l'intera transazione, non la singola riga.
+async function inSavepoint(t, work) {
+  try {
+    return await sequelize.transaction({ transaction: t }, work);
+  } catch (err) {
+    if (isRetryableError(err)) err.fatal = true;
+    throw err;
+  }
+}
+
+function rowError(kind, user, err) {
+  if (err.fatal) throw err;
+  return {
+    kind,
+    ...(user.id ? { userId: user.id } : {}),
+    externalId: user.externalId ?? null,
+    matricola: user.matricola ?? null,
+    email: user.email ?? null,
+    msg: describeDbError(err),
+  };
+}
+
+// Messaggio leggibile per la riga: per il vincolo unico indica il campo.
+function describeDbError(err) {
+  if (err?.name === 'SequelizeUniqueConstraintError') {
+    const fields = (err.errors || []).map((e) => e.path).filter(Boolean);
+    return `Valore già usato da un altro utente (anche cancellato): ${fields.join(', ') || 'vincolo unico'}`;
+  }
+  if (err?.name === 'SequelizeValidationError') {
+    return (err.errors || []).map((e) => `${e.path}: ${e.message}`).join('; ') || err.message;
+  }
+  return err?.message || String(err);
+}
+
+// Applica il diff ricomputato DENTRO la transazione. Ogni utente è scritto
+// nel proprio SAVEPOINT: un errore scarta solo quell'utente e finisce in
+// errorPayload (errore per riga). Conteggi, createdUserIds e il diff
+// restituito (`applied`) riflettono solo ciò che è stato davvero salvato.
 async function applyDiffInTransaction(externals, source, t) {
   const localUsers = await loadMatchingLocalUsers(externals, source, { transaction: t });
 
@@ -415,93 +458,95 @@ async function applyDiffInTransaction(externals, source, t) {
     courseCodeToId: courseCodeToIdTx,
   });
 
-  let created = 0,
-    updated = 0,
-    orphaned = 0,
-    errors = 0;
   const errorPayload = [];
   const createdUserIds = [];
+  const applied = { toCreate: [], toUpdate: [], toOrphan: [], warnings: diff.warnings };
   const now = new Date();
 
   // CREATE
   for (const ext of diff.toCreate) {
     try {
-      // courseId pre-risolto dal diff engine; fallback `resolveCourse` per
-      // record con solo courseName o courseCode non in catalogo.
-      let courseId = ext.courseId ?? null;
-      if (!courseId && (ext.courseCode || ext.courseName)) {
-        const course = await resolveCourse({ code: ext.courseCode, name: ext.courseName }, t);
-        courseId = course?.id ?? null;
-      }
-      // Email null (studenti minorenni): placeholder unique-safe. L'externalId
-      // viene sanitizzato a `[a-z0-9._-]` perché User valida isEmail.
-      const safeLocalPart =
-        String(ext.externalId || crypto.randomBytes(4).toString('hex'))
-          .toLowerCase()
-          .replace(/[^a-z0-9._-]+/g, '-')
-          .replace(/^-+|-+$/g, '')
-          .slice(0, 60) || crypto.randomBytes(4).toString('hex');
-      const email = ext.email || `import-${safeLocalPart}@imported.local`;
-      const createData = {
-        email,
-        firstName: ext.firstName,
-        lastName: ext.lastName,
-        role: ext.role,
-        matricola: ext.matricola,
-        courseId,
-        status: 'pending', // l'admin li approva esplicitamente dopo l'import
-        isActive: ext.status === 'active',
-        externalSource: source,
-        externalId: ext.externalId ?? null,
-        lastExternalSyncAt: now,
-      };
-      // contractType: solo docenti con qualifica riconosciuta.
-      if (ext.contractType) createData.contractType = ext.contractType;
-      const createdUser = await User.create(createData, { transaction: t });
+      const createdUser = await inSavepoint(t, async (sp) => {
+        // courseId pre-risolto dal diff engine; fallback `resolveCourse` per
+        // record con solo courseName o courseCode non in catalogo.
+        let courseId = ext.courseId ?? null;
+        if (!courseId && (ext.courseCode || ext.courseName)) {
+          const course = await resolveCourse({ code: ext.courseCode, name: ext.courseName }, sp);
+          courseId = course?.id ?? null;
+        }
+        // Email null (studenti minorenni): placeholder unique-safe. L'externalId
+        // viene sanitizzato a `[a-z0-9._-]` perché User valida isEmail.
+        const safeLocalPart =
+          String(ext.externalId || crypto.randomBytes(4).toString('hex'))
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 60) || crypto.randomBytes(4).toString('hex');
+        const email = ext.email || `import-${safeLocalPart}@imported.local`;
+        const createData = {
+          email,
+          firstName: ext.firstName,
+          lastName: ext.lastName,
+          role: ext.role,
+          matricola: ext.matricola,
+          courseId,
+          status: 'pending', // l'admin li approva esplicitamente dopo l'import
+          isActive: ext.status === 'active',
+          externalSource: source,
+          externalId: ext.externalId ?? null,
+          lastExternalSyncAt: now,
+        };
+        // contractType: solo docenti con qualifica riconosciuta.
+        if (ext.contractType) createData.contractType = ext.contractType;
+        return User.create(createData, { transaction: sp });
+      });
       createdUserIds.push(createdUser.id);
-      created++;
+      applied.toCreate.push(ext);
     } catch (err) {
-      errors++;
-      errorPayload.push({ kind: 'create', externalId: ext.externalId, msg: err.message });
-      logger?.warn?.({ source, ext, err: err.message }, `[integrations.${source}] create failed`);
+      errorPayload.push(rowError('create', ext, err));
+      logger?.warn?.(
+        { source, externalId: ext.externalId, err: err.message },
+        `[integrations.${source}] create failed`,
+      );
     }
   }
 
   // UPDATE
   for (const item of diff.toUpdate) {
+    const u = item.local;
     try {
-      const u = item.local;
-      const ext = item.external;
-      const updates = {
-        externalSource: source,
-        externalId: ext.externalId ?? u.externalId,
-        lastExternalSyncAt: now,
-      };
-      // Solo i campi in `fieldsChanged`: non sovrascrive mod manuali dell'admin.
-      for (const f of item.fieldsChanged) {
-        if (f === 'isActive') {
-          updates.isActive = ext.status === 'active';
-        } else if (f === 'contractType') {
-          // opt-in: il diff l'ha già filtrato (ext.contractType != null).
-          updates.contractType = ext.contractType;
-        } else {
-          updates[f] = ext[f] ?? u[f];
+      await inSavepoint(t, async (sp) => {
+        const ext = item.external;
+        const updates = {
+          externalSource: source,
+          externalId: ext.externalId ?? u.externalId,
+          lastExternalSyncAt: now,
+        };
+        // Solo i campi in `fieldsChanged`: non sovrascrive mod manuali dell'admin.
+        for (const f of item.fieldsChanged) {
+          if (f === 'isActive') {
+            updates.isActive = ext.status === 'active';
+          } else if (f === 'contractType') {
+            // opt-in: il diff l'ha già filtrato (ext.contractType != null).
+            updates.contractType = ext.contractType;
+          } else {
+            updates[f] = ext[f] ?? u[f];
+          }
         }
-      }
-      // Corso cambiato: prima la map (O(1)), poi resolver che può creare il Course.
-      if (ext.courseId && ext.courseId !== u.courseId) {
-        updates.courseId = ext.courseId;
-      } else if (!ext.courseId && (ext.courseCode || ext.courseName)) {
-        const course = await resolveCourse({ code: ext.courseCode, name: ext.courseName }, t);
-        if (course && course.id !== u.courseId) updates.courseId = course.id;
-      }
-      await u.update(updates, { transaction: t });
-      updated++;
+        // Corso cambiato: prima la map (O(1)), poi resolver che può creare il Course.
+        if (ext.courseId && ext.courseId !== u.courseId) {
+          updates.courseId = ext.courseId;
+        } else if (!ext.courseId && (ext.courseCode || ext.courseName)) {
+          const course = await resolveCourse({ code: ext.courseCode, name: ext.courseName }, sp);
+          if (course && course.id !== u.courseId) updates.courseId = course.id;
+        }
+        await u.update(updates, { transaction: sp });
+      });
+      applied.toUpdate.push(item);
     } catch (err) {
-      errors++;
-      errorPayload.push({ kind: 'update', userId: item.local.id, msg: err.message });
+      errorPayload.push(rowError('update', u, err));
       logger?.warn?.(
-        { source, userId: item.local.id, err: err.message },
+        { source, userId: u.id, err: err.message },
         `[integrations.${source}] update failed`,
       );
     }
@@ -511,22 +556,31 @@ async function applyDiffInTransaction(externals, source, t) {
   const sourceLabel = profiles.getProfile(source)?.displayName || source;
   for (const u of diff.toOrphan) {
     try {
-      await u.update(
-        {
-          isActive: false,
-          externalStatusNote: `Non più presente nell'export ${sourceLabel} del ${now.toISOString().slice(0, 10)}`,
-          lastExternalSyncAt: now,
-        },
-        { transaction: t },
+      await inSavepoint(t, (sp) =>
+        u.update(
+          {
+            isActive: false,
+            externalStatusNote: `Non più presente nell'export ${sourceLabel} del ${now.toISOString().slice(0, 10)}`,
+            lastExternalSyncAt: now,
+          },
+          { transaction: sp },
+        ),
       );
-      orphaned++;
+      applied.toOrphan.push(u);
     } catch (err) {
-      errors++;
-      errorPayload.push({ kind: 'orphan', userId: u.id, msg: err.message });
+      errorPayload.push(rowError('orphan', u, err));
     }
   }
 
-  return { created, updated, orphaned, errors, errorPayload, diff, createdUserIds };
+  return {
+    created: applied.toCreate.length,
+    updated: applied.toUpdate.length,
+    orphaned: applied.toOrphan.length,
+    errors: errorPayload.length,
+    errorPayload,
+    diff: applied,
+    createdUserIds,
+  };
 }
 
 // =====================================================
@@ -594,7 +648,8 @@ async function apply(
       errors === 0 ? 'success' : created + updated + orphaned > 0 ? 'partial' : 'failed';
 
     // Snapshot "leggero" per audit (no `raw`). Include `matricola` per il
-    // confronto run-vs-run (compare-previous).
+    // confronto run-vs-run (compare-previous). `diff` contiene solo le
+    // operazioni davvero salvate: le righe scartate stanno in errorPayload.
     const diffSnapshot = {
       toCreate: diff.toCreate.map((e) => ({
         matricola: e.matricola ?? null,
@@ -662,7 +717,10 @@ async function apply(
       runId: run.id,
       status: finalStatus,
       summary: { fetched: externals.length, created, updated, orphaned, errors, warnings },
-      // Il frontend li passa a POST /api/users/send-setup-links-bulk.
+      // Errori per riga: utenti scartati (gli altri sono stati salvati).
+      rowErrors: errorPayload,
+      // Solo utenti davvero salvati: il frontend li passa a
+      // POST /api/users/send-setup-links-bulk.
       createdUserIds,
     };
   } catch (err) {
