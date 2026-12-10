@@ -194,7 +194,11 @@ func insertRow(t *testing.T, db *pgxpool.Pool, r riga) uuid.UUID {
 		r.Priority = 5
 	}
 	if r.NextAttempt.IsZero() {
-		r.NextAttempt = time.Now().Add(-time.Second)
+		// Già dovuta anche per l'orologio finto dei test, creato prima della
+		// preparazione del database: con un solo secondo di margine, sotto
+		// carico la riga risultava nel futuro e non veniva prelevata. Resta
+		// crescente con l'ordine di inserimento.
+		r.NextAttempt = time.Now().Add(-time.Hour)
 	}
 	if r.Subject == "" {
 		r.Subject = "Oggetto per " + r.To
