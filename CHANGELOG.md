@@ -12,7 +12,7 @@ Le versioni seguono [Semantic Versioning](https://semver.org/lang/it/):
 
 ## [1.23.1] — 10 dicembre 2026
 
-Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la nuova versione 2.0 in sviluppo. Tutte erano già in produzione quando questa versione è stata pubblicata.
+Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la nuova versione 2.0 in sviluppo. Le correzioni di sicurezza erano già in produzione prima di questa versione; le altre arrivano con il suo deploy.
 
 **Sicurezza**
 
@@ -39,7 +39,7 @@ Verifiche: 2.755 test backend superati sia in Europe/Rome sia in UTC; test front
 
 ### English
 
-Security and reliability fixes, found by comparing 1.x with the new 2.0 version under development. All of them were already in production when this version was published.
+Security and reliability fixes, found by comparing 1.x with the new 2.0 version under development. The security fixes were already in production before this version; the others ship with its deploy.
 
 **Security**
 
