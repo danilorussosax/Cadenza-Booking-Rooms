@@ -6,9 +6,46 @@ package tenantdb
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	// clearFailedAttempts: azzera contatore e blocco solo se c'è qualcosa da
+	// azzerare (come la 1.x, che altrimenti non scrive).
+	AuthClearFailedLogins(ctx context.Context, arg AuthClearFailedLoginsParams) error
+	// Course.findByPk (paranoid): il corso cancellato logicamente non esiste.
+	AuthCourseByID(ctx context.Context, id int32) (Course, error)
+	// enqueueMail della 1.x (services/emailService.js): una riga "pending" di
+	// mail_outbox che il worker invierà. Stessi default di MailOutbox.create.
+	AuthEnqueueMail(ctx context.Context, arg AuthEnqueueMailParams) (pgtype.UUID, error)
+	// POST /logout → mutateUser: incrementa tokenVersion (revoca tutti i JWT
+	// emessi) e scarta la sfida 2FA in corso. Nessuna riga = utente disattivato
+	// o sessione già revocata (TOKEN_REVOKED).
+	AuthLogout(ctx context.Context, arg AuthLogoutParams) (int32, error)
+	// PATCH /me: User.findOne({ where: { matricola } }).
+	AuthMatricolaTaken(ctx context.Context, matricola *string) (bool, error)
+	// recordFailedAttempt: incrementa il contatore SOLO se l'email appartiene a
+	// un utente con password locale (altrimenti chiunque potrebbe bloccare un
+	// account solo OAuth). Raggiunta la soglia imposta "lockedUntil", altrimenti
+	// lo lascia com'è. Un solo UPDATE atomico al posto di lettura + scrittura.
+	AuthRecordFailedLogin(ctx context.Context, arg AuthRecordFailedLoginParams) (AuthRecordFailedLoginRow, error)
+	// issueAndSend → mutateUser: salva la sfida 2FA solo se l'utente è ancora
+	// attivo e con la stessa tokenVersion (altrimenti nessuna riga).
+	AuthSetTwoFAChallenge(ctx context.Context, arg AuthSetTwoFAChallengeParams) (int32, error)
+	// startSession: aggiorna "lastLogin" (e "updatedAt", come save() di
+	// Sequelize) e restituisce la riga aggiornata da serializzare.
+	AuthStartSession(ctx context.Context, arg AuthStartSessionParams) (User, error)
+	// PATCH /me: scrive i campi modificabili dall'utente e lo stato calcolato.
+	AuthUpdateProfile(ctx context.Context, arg AuthUpdateProfileParams) (User, error)
+	// Autenticazione (login, profilo, logout): le query di internal/api/authapi.
+	// Replicano backend/services/authSession.js, authSecurity.js e
+	// backend/routes/auth.js della 1.x. Prefisso "Auth" per non collidere con le
+	// query delle altre aree. Gli utenti con "deletedAt" (paranoid nella 1.x)
+	// non esistono per l'applicazione.
+	// User.findOne({ where: { email } }): confronto esatto, case-sensitive come
+	// in Postgres; chi chiama normalizza l'email.
+	AuthUserByEmail(ctx context.Context, email string) (User, error)
 	GetBuilding(ctx context.Context, id int32) (Building, error)
 	GetCourse(ctx context.Context, id int32) (Course, error)
 	// GET /api/structure/institutes/public: anagrafica e dati legali del primo

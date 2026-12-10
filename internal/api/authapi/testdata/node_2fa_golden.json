@@ -1,0 +1,60 @@
+{
+  "emails": [
+    {
+      "issuer": "Cadenza",
+      "firstName": "Mario <&\"> Rossi",
+      "purpose": "login",
+      "code": "012345",
+      "expires": 10,
+      "subject": "Cadenza · Codice di accesso",
+      "html": "<!doctype html><html><body style=\"font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif;background:#f7f9fc;margin:0;padding:24px;\">\n    <div style=\"max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;\">\n      <h1 style=\"font-size:18px;color:#3762aa;margin:0 0 12px;\">Codice di verifica · Cadenza</h1>\n      <p style=\"color:#1a2234;font-size:14px;margin:0 0 16px;\">Ciao Mario &lt;&amp;&quot;&gt; Rossi,</p>\n      <p style=\"color:#1a2234;font-size:14px;margin:0 0 16px;\">Inserisci questo codice per completare l'accesso. Il codice scade tra <b>10 minuti</b> e può essere usato una sola volta.</p>\n      <div style=\"margin:20px 0;text-align:center;\">\n        <span style=\"display:inline-block;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:34px;letter-spacing:10px;font-weight:700;color:#1a2234;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:14px 22px;\">012345</span>\n      </div>\n      <p style=\"color:#6b7a90;font-size:12px;margin:0 0 8px;\">Se non hai richiesto tu questo codice, ignora questa email — qualcuno potrebbe aver provato ad accedere al tuo account. Considera anche di cambiare la password.</p>\n      <p style=\"color:#9aa5b4;font-size:11px;margin-top:24px;text-transform:uppercase;letter-spacing:0.06em;text-align:center;\">Cadenza · email automatica</p>\n    </div>\n  </body></html>"
+    },
+    {
+      "issuer": "Conservatorio",
+      "firstName": "",
+      "purpose": "enroll",
+      "code": "999999",
+      "expires": 15,
+      "subject": "Conservatorio · Codice di accesso",
+      "html": "<!doctype html><html><body style=\"font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif;background:#f7f9fc;margin:0;padding:24px;\">\n    <div style=\"max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;\">\n      <h1 style=\"font-size:18px;color:#3762aa;margin:0 0 12px;\">Codice di verifica · Conservatorio</h1>\n      <p style=\"color:#1a2234;font-size:14px;margin:0 0 16px;\">Ciao ,</p>\n      <p style=\"color:#1a2234;font-size:14px;margin:0 0 16px;\">Inserisci questo codice per attivare la verifica in due passaggi. Il codice scade tra <b>15 minuti</b> e può essere usato una sola volta.</p>\n      <div style=\"margin:20px 0;text-align:center;\">\n        <span style=\"display:inline-block;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:34px;letter-spacing:10px;font-weight:700;color:#1a2234;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:14px 22px;\">999999</span>\n      </div>\n      <p style=\"color:#6b7a90;font-size:12px;margin:0 0 8px;\">Se non hai richiesto tu questo codice, ignora questa email — qualcuno potrebbe aver provato ad accedere al tuo account. Considera anche di cambiare la password.</p>\n      <p style=\"color:#9aa5b4;font-size:11px;margin-top:24px;text-transform:uppercase;letter-spacing:0.06em;text-align:center;\">Conservatorio · email automatica</p>\n    </div>\n  </body></html>"
+    }
+  ],
+  "masks": [
+    {
+      "email": "mario.rossi@example.it",
+      "masked": "mar********@example.it"
+    },
+    {
+      "email": "ab@x.it",
+      "masked": "a*@x.it"
+    },
+    {
+      "email": "a@x.it",
+      "masked": "a*@x.it"
+    },
+    {
+      "email": "@x.it",
+      "masked": "*@x.it"
+    },
+    {
+      "email": "abcd@x.it",
+      "masked": "abc*@x.it"
+    },
+    {
+      "email": "a@b@c",
+      "masked": "a*@b"
+    },
+    {
+      "email": "nochiocciola",
+      "masked": ""
+    },
+    {
+      "email": "",
+      "masked": ""
+    },
+    {
+      "email": "ùnicode@x.it",
+      "masked": "ùni****@x.it"
+    }
+  ]
+}
