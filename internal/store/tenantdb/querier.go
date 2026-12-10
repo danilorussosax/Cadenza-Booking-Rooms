@@ -6,6 +6,7 @@ package tenantdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -276,6 +277,43 @@ type Querier interface {
 	// notifyAdminsOfPendingBooking di services/bookingPolicy.js: admin attivi.
 	// La 1.x non ordina; qui per id, l'ordine di inserimento.
 	MailActiveAdmins(ctx context.Context) ([]MailActiveAdminsRow, error)
+	// MailSettings.create({ id: 1 }) con i default del modello.
+	MailAdminCreateSettings(ctx context.Context, now time.Time) (MailSetting, error)
+	// Totale di MailAdminOutboxList, stessi filtri.
+	MailAdminOutboxCount(ctx context.Context, arg MailAdminOutboxCountParams) (int64, error)
+	// GET /counts e /health: righe per stato.
+	MailAdminOutboxCounts(ctx context.Context) (MailAdminOutboxCountsRow, error)
+	MailAdminOutboxDelete(ctx context.Context, id pgtype.UUID) (int64, error)
+	MailAdminOutboxForUpdate(ctx context.Context, id pgtype.UUID) (MailOutbox, error)
+	// Amministrazione della posta (internal/api/mailadminapi): outbox, modelli e
+	// impostazioni SMTP, cioè backend/routes/mailOutbox.js, mailTemplates.js e
+	// mailSettings.js della 1.x. Nessuna di queste tabelle è paranoid.
+	// ---------------------------------------------------------------------------
+	// Outbox
+	// ---------------------------------------------------------------------------
+	// GET /api/admin/mail-outbox: filtri facoltativi (NULL = nessun filtro;
+	// statuses è la lista di ?status, come Sequelize con un array), q cerca in
+	// "to" e subject con LIKE (come Op.like: % e _ restano jolly). Ordine per
+	// priorità e creazione decrescente, poi id (la 1.x non lo fissa).
+	MailAdminOutboxList(ctx context.Context, arg MailAdminOutboxListParams) ([]MailOutbox, error)
+	// POST /:id/retry: dead → pending, tentativi azzerati, subito in coda.
+	MailAdminOutboxRetry(ctx context.Context, arg MailAdminOutboxRetryParams) (MailOutbox, error)
+	MailAdminSaveSettings(ctx context.Context, arg MailAdminSaveSettingsParams) (MailSetting, error)
+	MailAdminSaveTemplate(ctx context.Context, arg MailAdminSaveTemplateParams) (MailTemplate, error)
+	// loadOrSeed della 1.x: crea il modello predefinito se manca. ON CONFLICT
+	// rende sicure due richieste concorrenti (nella 1.x la seconda fallisce
+	// con UNIQUE_VIOLATION).
+	MailAdminSeedTemplate(ctx context.Context, arg MailAdminSeedTemplateParams) error
+	// ---------------------------------------------------------------------------
+	// Impostazioni SMTP (riga singola id = 1)
+	// ---------------------------------------------------------------------------
+	MailAdminSettings(ctx context.Context) (MailSetting, error)
+	MailAdminSettingsForUpdate(ctx context.Context) (MailSetting, error)
+	// ---------------------------------------------------------------------------
+	// Modelli
+	// ---------------------------------------------------------------------------
+	MailAdminTemplateByKind(ctx context.Context, kind string) (MailTemplate, error)
+	MailAdminTemplateForUpdate(ctx context.Context, kind string) (MailTemplate, error)
 	// Notifiche email delle prenotazioni (internal/mail): letture del contesto dei
 	// modelli e scrittura in mail_outbox, come services/emailService.js della 1.x.
 	//
@@ -395,6 +433,19 @@ type Querier interface {
 	MoTeacherOverlap(ctx context.Context, arg MoTeacherOverlapParams) (int32, error)
 	MoUserByID(ctx context.Context, id int32) (User, error)
 	MoUsersByIDs(ctx context.Context, ids []int32) ([]User, error)
+	QuotasAdminForUpdate(ctx context.Context, id int32) (BookingQuota, error)
+	// destroy({ force: true }).
+	QuotasAdminHardDelete(ctx context.Context, id int32) error
+	QuotasAdminInsert(ctx context.Context, arg QuotasAdminInsertParams) (BookingQuota, error)
+	// Quote di prenotazione (internal/api/quotasapi): backend/routes/quotas.js
+	// della 1.x. booking_quotas è paranoid: le righe con "deletedAt" non
+	// esistono per l'applicazione (ma restano nel vincolo UNIQUE).
+	// GET /api/admin/quotas: filtri facoltativi (NULL = nessun filtro); ordine
+	// per ruolo e tipo d'ambito (ordine degli ENUM), valore, poi id.
+	QuotasAdminList(ctx context.Context, arg QuotasAdminListParams) ([]BookingQuota, error)
+	// destroy() di un'istanza paranoid: "deletedAt" e "updatedAt".
+	QuotasAdminSoftDelete(ctx context.Context, arg QuotasAdminSoftDeleteParams) error
+	QuotasAdminUpdate(ctx context.Context, arg QuotasAdminUpdateParams) (BookingQuota, error)
 	RateLimitDecrement(ctx context.Context, key string) error
 	// Contatori del rate limiting (rate_limit_buckets), come
 	// backend/lib/pgRateLimitStore.js della 1.x: finestra fissa, un UPSERT
@@ -402,6 +453,59 @@ type Querier interface {
 	// Conta un colpo; a finestra scaduta riparte da 1 con una finestra nuova.
 	RateLimitIncrement(ctx context.Context, arg RateLimitIncrementParams) (RateLimitIncrementRow, error)
 	RateLimitReset(ctx context.Context, key string) error
+	RulesAdminByRole(ctx context.Context, role string) (BookingRule, error)
+	// cancelOverlappingBookings: Booking.update in blocco (anche "updatedAt"),
+	// solo le prenotazioni ancora confermate e non cancellate.
+	RulesAdminCancelBookings(ctx context.Context, arg RulesAdminCancelBookingsParams) error
+	RulesAdminDeleteException(ctx context.Context, id int32) (int64, error)
+	RulesAdminExceptionByID(ctx context.Context, id int32) (BookingRuleException, error)
+	RulesAdminExceptionForUpdate(ctx context.Context, id int32) (BookingRuleException, error)
+	RulesAdminInsertException(ctx context.Context, arg RulesAdminInsertExceptionParams) (BookingRuleException, error)
+	// Regole di prenotazione ed eccezioni (internal/api/rulesapi):
+	// backend/routes/rules.js e backend/services/exceptionOverlapService.js
+	// della 1.x.
+	//
+	// booking_rules e booking_rule_exceptions non sono paranoid; rooms,
+	// buildings, users e bookings sì (le righe con "deletedAt" non esistono per
+	// l'applicazione). Gli istanti arrivano dal chiamante (orologio
+	// dell'applicazione, al millisecondo come Sequelize).
+	// ---------------------------------------------------------------------------
+	// Regole per ruolo
+	// ---------------------------------------------------------------------------
+	// GET /api/rules: ordine per ruolo (ordine dell'ENUM), come la 1.x.
+	RulesAdminList(ctx context.Context) ([]BookingRule, error)
+	// ---------------------------------------------------------------------------
+	// Eccezioni
+	// ---------------------------------------------------------------------------
+	// GET /api/rules/exceptions: ?role → il ruolo e 'all' (NULL = tutti),
+	// ?roomId → le eccezioni globali e quelle dell'aula (NULL = tutte). L'aula
+	// inclusa è solo quella non cancellata (include paranoid della 1.x). Ordine
+	// per ruolo (ordine dell'ENUM) e nome, poi id (la 1.x non lo fissa).
+	RulesAdminListExceptions(ctx context.Context, arg RulesAdminListExceptionsParams) ([]RulesAdminListExceptionsRow, error)
+	// Prenotazioni generate dal Monte Ore (uno slot le punta).
+	RulesAdminMonteOreBookingIDs(ctx context.Context, ids []int32) ([]int32, error)
+	// ---------------------------------------------------------------------------
+	// Prenotazioni che cadono in un blocco (exceptionOverlapService.js)
+	// ---------------------------------------------------------------------------
+	// findOverlappingBookings della 1.x, parte SQL: prenotazioni confermate e
+	// future (startTime > now) nell'intervallo di date dell'eccezione
+	// (from_time/to_time NULL = nessun limite), dell'aula (NULL = tutte), di
+	// utenti del ruolo (role 'all' = tutti tranne gli admin). Giorni della
+	// settimana e fascia oraria si filtrano in Go nel fuso dell'istituto.
+	// Ordine per inizio, poi id (la 1.x ordina solo per inizio).
+	RulesAdminOverlapCandidates(ctx context.Context, arg RulesAdminOverlapCandidatesParams) ([]RulesAdminOverlapCandidatesRow, error)
+	// Gli slot del Monte Ore che puntavano alle prenotazioni annullate:
+	// scollegati, disattivati e bloccati con la motivazione (slot.update per
+	// istanza nella 1.x; monte_ore_slots non è paranoid).
+	RulesAdminReleaseSlots(ctx context.Context, arg RulesAdminReleaseSlotsParams) (int64, error)
+	// assertRoomExists della 1.x: Room.findByPk (paranoid).
+	RulesAdminRoomExists(ctx context.Context, id int64) (bool, error)
+	RulesAdminUpdateException(ctx context.Context, arg RulesAdminUpdateExceptionParams) (BookingRuleException, error)
+	// PUT /api/rules/:role: BookingRule.upsert({ ...req.body, role }) della 1.x,
+	// cioè INSERT … ON CONFLICT ("role") DO UPDATE dei soli campi presenti nel
+	// corpo (set_* = true), più role e "updatedAt". I valori d'inserimento dei
+	// campi assenti sono i default del modello, calcolati dal chiamante.
+	RulesAdminUpsert(ctx context.Context, arg RulesAdminUpsertParams) (BookingRule, error)
 	SetRoomPhoto(ctx context.Context, arg SetRoomPhotoParams) (Room, error)
 	SetRoomQrToken(ctx context.Context, arg SetRoomQrTokenParams) (SetRoomQrTokenRow, error)
 	// Un token per aula: ids[i] riceve tokens[i].
@@ -415,6 +519,43 @@ type Querier interface {
 	SoftDeleteEquipment(ctx context.Context, arg SoftDeleteEquipmentParams) error
 	SoftDeleteInstitute(ctx context.Context, arg SoftDeleteInstituteParams) error
 	SoftDeleteRooms(ctx context.Context, arg SoftDeleteRoomsParams) (int64, error)
+	// Tipi di prenotazione e tipi di contratto (internal/api/typesapi):
+	// backend/routes/bookingTypes.js e backend/routes/contractTypes.js della
+	// 1.x. booking_type_catalog, contract_types, users e institutes sono
+	// paranoid; monte_ore_proposals no.
+	// ---------------------------------------------------------------------------
+	// Tipi di prenotazione
+	// ---------------------------------------------------------------------------
+	// GET /api/booking-types: tipi attivi per ordine e etichetta, poi id.
+	TypesAdminActiveBookingTypes(ctx context.Context) ([]BookingTypeCatalog, error)
+	TypesAdminBookingTypeForUpdate(ctx context.Context, code string) (BookingTypeCatalog, error)
+	// GET /api/admin/booking-types: tutti, per ordine e codice.
+	TypesAdminBookingTypes(ctx context.Context) ([]BookingTypeCatalog, error)
+	// Codice già usato nell'istituto (findOne paranoid della 1.x).
+	TypesAdminContractTypeByCode(ctx context.Context, arg TypesAdminContractTypeByCodeParams) (bool, error)
+	TypesAdminContractTypeByID(ctx context.Context, id int32) (ContractType, error)
+	TypesAdminContractTypeForUpdate(ctx context.Context, id int32) (ContractType, error)
+	// ---------------------------------------------------------------------------
+	// Tipi di contratto
+	// ---------------------------------------------------------------------------
+	// GET /api/contract-types: attivi (o tutti con all = true), per ordine e id.
+	TypesAdminContractTypes(ctx context.Context, all bool) ([]ContractType, error)
+	TypesAdminCountActiveBookingTypes(ctx context.Context) (int64, error)
+	TypesAdminCountDraftProposals(ctx context.Context, userIds []int32) (int64, error)
+	TypesAdminCountImpactUsers(ctx context.Context, code string) (int64, error)
+	TypesAdminCountOverrideUsers(ctx context.Context, code string) (int64, error)
+	// DELETE: utenti (di ogni ruolo, non cancellati) con il codice.
+	TypesAdminCountUsersWithContract(ctx context.Context, code string) (int64, error)
+	// getDefaultInstituteId della 1.x: il primo istituto non cancellato.
+	TypesAdminFirstInstitute(ctx context.Context) (int32, error)
+	// Docenti senza deroga individuale che usano il codice (per cognome e nome,
+	// poi id: la 1.x non fissa l'ordine a parità di nome).
+	TypesAdminImpactUsers(ctx context.Context, code string) ([]TypesAdminImpactUsersRow, error)
+	TypesAdminInsertContractType(ctx context.Context, arg TypesAdminInsertContractTypeParams) (ContractType, error)
+	TypesAdminSaveBookingType(ctx context.Context, arg TypesAdminSaveBookingTypeParams) (BookingTypeCatalog, error)
+	TypesAdminSaveContractType(ctx context.Context, arg TypesAdminSaveContractTypeParams) (ContractType, error)
+	// destroy() di un'istanza paranoid: "deletedAt" e "updatedAt".
+	TypesAdminSoftDeleteContractType(ctx context.Context, arg TypesAdminSoftDeleteContractTypeParams) error
 	UpdateBuilding(ctx context.Context, arg UpdateBuildingParams) (Building, error)
 	UpdateCourse(ctx context.Context, arg UpdateCourseParams) (Course, error)
 	UpdateCourseLevel(ctx context.Context, arg UpdateCourseLevelParams) (CourseLevel, error)
