@@ -14,7 +14,8 @@ const router = express.Router();
 const EQUIPMENT_ALLOWED = {
   roomId: { type: 'integer', min: 1, nullable: true },
   name: { type: 'string', maxLength: 100 },
-  type: { type: 'string', maxLength: 50, nullable: true },
+  // ENUM nel database: un valore fuori elenco è 400 INVALID_ENUM, non 500.
+  type: { type: 'enum', values: Equipment.getAttributes().type.values, nullable: true },
   brand: { type: 'string', maxLength: 100, nullable: true },
   model: { type: 'string', maxLength: 100, nullable: true },
   quantity: { type: 'integer', min: 0, max: 10000, nullable: true },

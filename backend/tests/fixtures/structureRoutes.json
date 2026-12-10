@@ -12,7 +12,7 @@
   "GET /module-settings mw=3",
   "PUT /module-settings mw=3",
   "DELETE /institutes/:id mw=3",
-  "POST /institutes/:id/logo mw=4",
+  "POST /institutes/:id/logo mw=5",
   "DELETE /institutes/:id/logo mw=3",
   "GET /buildings mw=2",
   "GET /buildings/checkin-defaults mw=3",

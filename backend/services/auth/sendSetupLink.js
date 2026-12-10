@@ -151,11 +151,18 @@ async function sendSetupLink({
     },
     { to: user.email, deliver: 'security' },
   );
+  // Mail non partita: il token appena creato non deve restare valido (nessuno
+  // ha ricevuto il link, e un nuovo invio ne emetterebbe comunque un altro).
+  const invalidate = () =>
+    PasswordResetToken.update({ usedAt: new Date() }, { where: { tokenHash, usedAt: null } });
+
   if (r.code === 'TEMPLATE_MISSING') {
+    await invalidate();
     return { ok: false, error: `template ${tplKind} mancante`, code: 'TEMPLATE_MISSING' };
   }
 
   if (!r?.ok) {
+    await invalidate();
     return { ok: false, error: r?.error || 'send failed', code: 'SEND_FAILED' };
   }
   return { ok: true, tokenPlain, expiresAt };

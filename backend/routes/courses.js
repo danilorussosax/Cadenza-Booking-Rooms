@@ -207,6 +207,12 @@ router.get('/:id', async (req, res) => {
   res.json({ course });
 });
 
+// Campi del corso modificabili via API: id, timestamp e deletedAt no (prima
+// l'intero corpo arrivava a Course.create/update: mass assignment).
+const COURSE_FIELDS = ['code', 'name', 'department', 'levels', 'description', 'isActive'];
+const pickCourseFields = (body) =>
+  Object.fromEntries(COURSE_FIELDS.filter((k) => body?.[k] !== undefined).map((k) => [k, body[k]]));
+
 // Creazione (solo admin)
 router.post(
   '/',
@@ -221,7 +227,7 @@ router.post(
     const errs = validationResult(req);
     if (!errs.isEmpty()) throw httpError(400, 'Validazione fallita', { details: errs.array() });
     try {
-      const course = await Course.create(req.body);
+      const course = await Course.create(pickCourseFields(req.body));
       res.status(201).json({ course });
     } catch (err) {
       if (err.name === 'SequelizeUniqueConstraintError') {
@@ -236,7 +242,7 @@ router.post(
 router.put('/:id', authenticate, requireRole('admin'), async (req, res) => {
   const course = await Course.findByPk(req.params.id);
   if (!course) throw httpError(404, 'Corso non trovato');
-  await course.update(req.body);
+  await course.update(pickCourseFields(req.body));
   res.json({ course });
 });
 
