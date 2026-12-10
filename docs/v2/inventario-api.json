@@ -1276,7 +1276,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/bookings/read.js",
-      "line": 99
+      "line": 100
     },
     {
       "method": "POST",
@@ -1303,7 +1303,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/bookings/read.js",
-      "line": 233
+      "line": 234
     },
     {
       "method": "PUT",
@@ -1411,7 +1411,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/bookings/read.js",
-      "line": 168
+      "line": 169
     },
     {
       "method": "GET",
@@ -1438,7 +1438,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/bookings/read.js",
-      "line": 214
+      "line": 215
     },
     {
       "method": "GET",

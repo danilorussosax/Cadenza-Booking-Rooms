@@ -22,7 +22,7 @@ var langs = []string{"it", "en", "es", "de", "fr"}
 // Cap delle allowlist: possono solo ridursi (come MAX_INTERNAL_ONLY nella 1.x).
 const (
 	maxInternalOnly = 20
-	maxBaseline     = 26
+	maxBaseline     = 1
 )
 
 // moduleRoot risale dalla cartella del test fino al go.mod.

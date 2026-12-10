@@ -46,36 +46,11 @@ var internalOnly = map[Code]string{
 
 // untranslatedBaseline sono i codici che arrivano al client ma non hanno
 // ancora errors.code.<CODE>: il frontend mostra il messaggio del server.
-// Sono emessi dalla 1.x con forme che lo scanner Node non riconosce, quindi
-// la baseline Node (vuota) non li elenca. Ratchet: quando un codice viene
-// tradotto va tolto da qui (il test lo impone) e la lista non può crescere.
+// Ratchet: quando un codice viene tradotto va tolto da qui (il test lo impone)
+// e la lista non può crescere. I 25 codici della 1.x che erano qui sono stati
+// tradotti su main il 2026-12-10 (afccb2b), insieme allo scanner Node esteso.
 var untranslatedBaseline = []Code{
-	CodeCalendarImpactConfirmation,    // services/monteOreCalendarUpdateService.js, 409
-	CodeInvalidEnum,                   // lib/sanitize.js (ValidationError)
-	CodeInvalidType,                   // lib/sanitize.js (ValidationError)
-	CodeLoanQuotaExceededFamily,       // services/loanQuotaValidator.js
-	CodeLoanQuotaExceededGlobal,       // services/loanQuotaValidator.js
-	CodeLoanQuotaExceededInstrument,   // services/loanQuotaValidator.js
-	CodeMethodNotAllowed,              // nuovo nella 2.0: traduzione proposta
-	CodeMinIntervalViolated,           // services/bookingValidator.js
-	CodeOutOfRange,                    // lib/sanitize.js (ValidationError)
-	CodeQuotaExceededBuilding,         // services/bookingValidator.js
-	CodeQuotaExceededRoom,             // services/bookingValidator.js
-	CodeRecurrenceDateInvalid,         // services/recurrenceExpander.js
-	CodeRecurrenceDateRangeInvalid,    // services/recurrenceExpander.js
-	CodeRecurrenceDateRangeTooLong,    // services/recurrenceExpander.js
-	CodeRecurrenceExcludeInvalid,      // services/recurrenceExpander.js
-	CodeRecurrenceFrequencyInvalid,    // services/recurrenceExpander.js
-	CodeRecurrenceIntervalInvalid,     // services/recurrenceExpander.js
-	CodeRecurrenceTemplateTimeInvalid, // services/recurrenceExpander.js
-	CodeRecurrenceWeekdayInvalid,      // services/recurrenceExpander.js
-	CodeResetTokenInvalid,             // services/authSecurity.js
-	CodeTwoFAExpired,                  // services/authSecurity.js
-	CodeTwoFAInvalidCode,              // services/authSecurity.js
-	CodeTwoFANotEnabled,               // services/authSecurity.js
-	CodeTwoFANotSetup,                 // services/authSecurity.js
-	CodeTwoFATooManyAttempts,          // services/authSecurity.js
-	CodeUserLogicalConflict,           // services/bookingValidator.js
+	CodeMethodNotAllowed, // nuovo nella 2.0: traduzione da aggiungere al frontend
 }
 
 var knownCodes = func() map[Code]struct{} {

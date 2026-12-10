@@ -277,10 +277,10 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 | Metodo | Percorso                                 | Accesso     | Middleware                                                                        | Sorgente                                |
 | ------ | ---------------------------------------- | ----------- | --------------------------------------------------------------------------------- | --------------------------------------- |
-| GET    | `/api/bookings`                          | autenticato |                                                                                   | `routes/bookings/read.js:99`            |
+| GET    | `/api/bookings`                          | autenticato |                                                                                   | `routes/bookings/read.js:100`           |
 | POST   | `/api/bookings`                          | autenticato | requireApproved, requireCompleteProfile, validator×6                              | `routes/bookings/create.js:72`          |
 | DELETE | `/api/bookings/:id`                      | autenticato |                                                                                   | `routes/bookings/updateAndCancel.js:41` |
-| GET    | `/api/bookings/:id`                      | autenticato |                                                                                   | `routes/bookings/read.js:233`           |
+| GET    | `/api/bookings/:id`                      | autenticato |                                                                                   | `routes/bookings/read.js:234`           |
 | PUT    | `/api/bookings/:id`                      | autenticato | requireApproved, requireCompleteProfile                                           | `routes/bookings/updateAndCancel.js:10` |
 | POST   | `/api/bookings/:id/approve`              | admin       |                                                                                   | `routes/bookings/approvals.js:37`       |
 | POST   | `/api/bookings/:id/checkin`              | autenticato |                                                                                   | `routes/bookings/checkIn.js:21`         |
@@ -292,10 +292,10 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | POST   | `/api/bookings/:id/reject`               | admin       |                                                                                   | `routes/bookings/approvals.js:49`       |
 | GET    | `/api/bookings/availability/:roomId`     | autenticato |                                                                                   | `routes/bookings/availability.js:216`   |
 | POST   | `/api/bookings/bulk-cancel`              | admin       |                                                                                   | `routes/bookings/adminActions.js:15`    |
-| GET    | `/api/bookings/checkin-candidates`       | autenticato |                                                                                   | `routes/bookings/read.js:168`           |
+| GET    | `/api/bookings/checkin-candidates`       | autenticato |                                                                                   | `routes/bookings/read.js:169`           |
 | GET    | `/api/bookings/ical`                     | pubblico    | icalLimiter                                                                       | `routes/bookings/read.js:33`            |
 | GET    | `/api/bookings/mine/pending`             | autenticato |                                                                                   | `routes/bookings/approvals.js:25`       |
-| GET    | `/api/bookings/pending`                  | admin       |                                                                                   | `routes/bookings/read.js:214`           |
+| GET    | `/api/bookings/pending`                  | admin       |                                                                                   | `routes/bookings/read.js:215`           |
 | GET    | `/api/bookings/pending/count`            | admin       |                                                                                   | `routes/bookings/approvals.js:19`       |
 | DELETE | `/api/bookings/recurrences/:id`          | autenticato |                                                                                   | `routes/bookings/recurring.js:224`      |
 | GET    | `/api/bookings/recurrences/:id`          | autenticato |                                                                                   | `routes/bookings/recurring.js:268`      |
