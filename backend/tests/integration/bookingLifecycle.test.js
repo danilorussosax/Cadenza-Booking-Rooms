@@ -276,6 +276,58 @@ describe('bookingLifecycle.cancel — promozione lista d’attesa esplicita', ()
     expect(await mailKinds()).toEqual([]);
   });
 
+  it('già annullata: cancelled:false, nessuna riscrittura e nessuna seconda mail', async () => {
+    const { student, room } = await setup();
+    const booking = await createBooking({ user: student, room, ...slot() });
+    const first = await lifecycle.cancel({
+      id: booking.id,
+      actor: student,
+      checkPermission: true,
+      reason: 'primo',
+      mail: 'cancellation',
+    });
+    expect(first.cancelled).toBe(true);
+    const before = await Booking.findByPk(booking.id);
+
+    const again = await lifecycle.cancel({
+      id: booking.id,
+      actor: student,
+      checkPermission: true,
+      reason: 'secondo',
+      mail: 'cancellation',
+    });
+    expect(again.cancelled).toBe(false);
+    expect(again.booking.status).toBe('cancelled');
+
+    const after = await Booking.findByPk(booking.id);
+    expect(after.cancelReason).toBe('primo');
+    expect(after.cancelledAt.getTime()).toBe(before.cancelledAt.getTime());
+    expect(await mailKinds()).toEqual(['cancellation']);
+  });
+
+  it('DELETE /api/bookings/:id ripetuta: 200 idempotente, una sola mail di annullo', async () => {
+    const course = await createCourse();
+    const { user: student, token } = await createAuthedUser({
+      role: 'studente',
+      courseId: course.id,
+      matricola: 'LC-DEL2',
+    });
+    const room = await createRoom();
+    const booking = await createBooking({ user: student, room, ...slot() });
+
+    const r1 = await request(app)
+      .delete(`/api/bookings/${booking.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(r1.status).toBe(200);
+    const r2 = await request(app)
+      .delete(`/api/bookings/${booking.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(r2.status).toBe(200);
+    expect(r2.body.booking.status).toBe('cancelled');
+    expect(r2.body.booking.cancelledAt).toBe(r1.body.booking.cancelledAt);
+    expect(await mailKinds()).toEqual(['cancellation']);
+  });
+
   it('checkPermission: utente non proprietario => 403', async () => {
     const { student, room } = await setup();
     const { user: other } = await createAuthedUser({ role: 'studente' });
