@@ -46,6 +46,31 @@ type Querier interface {
 	// User.findOne({ where: { email } }): confronto esatto, case-sensitive come
 	// in Postgres; chi chiama normalizza l'email.
 	AuthUserByEmail(ctx context.Context, email string) (User, error)
+	// Prenotazioni in sola lettura (internal/api/bookingsreadapi): lista con
+	// filtri e paginazione, dettaglio, disponibilità di un'aula in un giorno e
+	// consumo delle ore dell'utente (usage/me).
+	//
+	// Come in structure.sql, gli include di Sequelize (user, room → building →
+	// institute, equipment, concertInfo) si ricostruiscono in Go con una query
+	// per lotto ("= ANY($1)" sugli id della pagina): il numero di query non
+	// dipende dal numero di prenotazioni.
+	//
+	// bookings, users, rooms, buildings, equipment, concert_info e
+	// booking_quotas sono paranoid nella 1.x: le righe con "deletedAt"
+	// valorizzato non esistono, nemmeno dentro gli include (l'include diventa
+	// null). booking_rules non è paranoid.
+	//
+	// Le colonne di bookings sono elencate una per una: "checkInToken" è una
+	// colonna morta della 1.x (fuori dal modello) e non deve uscire.
+	// X-Total-Count di GET /api/bookings: stessi filtri di ListBookings. Ogni
+	// filtro NULL non si applica. status è confrontato come testo: un valore
+	// fuori dall'ENUM non trova nulla invece di far fallire la query.
+	CountBookings(ctx context.Context, arg CountBookingsParams) (int64, error)
+	// GET /api/bookings/{id}.
+	GetBooking(ctx context.Context, id int32) (GetBookingRow, error)
+	// usage/me: la regola del ruolo (BookingRule.findOne, senza ordine nella 1.x:
+	// qui la prima per id).
+	GetBookingRuleForRole(ctx context.Context, role string) (BookingRule, error)
 	GetBuilding(ctx context.Context, id int32) (Building, error)
 	GetCourse(ctx context.Context, id int32) (Course, error)
 	// GET /api/structure/institutes/public: anagrafica e dati legali del primo
@@ -59,8 +84,22 @@ type Querier interface {
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)
+	// usage/me: quote attive del ruolo (la 1.x non le ordina: qui per id).
+	ListActiveQuotasForRole(ctx context.Context, role string) ([]BookingQuota, error)
+	// GET /api/bookings: una pagina in ordine di inizio. La 1.x ordina solo per
+	// "startTime"; l'id come secondo criterio rende stabile la paginazione fra
+	// prenotazioni che iniziano insieme.
+	ListBookings(ctx context.Context, arg ListBookingsParams) ([]ListBookingsRow, error)
 	// GET /api/structure/buildings. institute_ids NULL = nessun filtro.
 	ListBuildings(ctx context.Context, instituteIds []int32) ([]Building, error)
+	// Include "building" delle aule.
+	ListBuildingsByIDs(ctx context.Context, ids []int32) ([]Building, error)
+	// Include "concertInfo" (solo il titolo) di GET /api/bookings. "bookingId" è
+	// UNIQUE: al più una riga per prenotazione.
+	ListConcertTitlesByBookingIDs(ctx context.Context, bookingIds []int32) ([]ListConcertTitlesByBookingIDsRow, error)
+	// GET /api/bookings/availability/{roomId}: le prenotazioni confermate
+	// dell'aula che iniziano nel giorno istituzionale [day_start, day_end].
+	ListConfirmedBookingsForRoomDay(ctx context.Context, arg ListConfirmedBookingsForRoomDayParams) ([]ListConfirmedBookingsForRoomDayRow, error)
 	// GET /api/course-levels. course_levels non è paranoid nella 1.x.
 	ListCourseLevels(ctx context.Context) ([]CourseLevel, error)
 	// GET /api/courses: solo i corsi attivi salvo only_active = false.
@@ -68,12 +107,22 @@ type Querier interface {
 	// Attrezzature (include "equipment") delle aule indicate, raggruppate per
 	// aula e ordinate per nome (vedi ListRoomsByBuildingIDs).
 	ListEquipmentByRoomIDs(ctx context.Context, roomIds []int32) ([]Equipment, error)
+	// usage/me: tipi di attrezzatura delle aule toccate dalle prenotazioni.
+	ListEquipmentTypesByRoomIDs(ctx context.Context, roomIds []int32) ([]ListEquipmentTypesByRoomIDsRow, error)
 	// Istituti (include "institute") degli edifici indicati.
 	ListInstitutesByIDs(ctx context.Context, ids []int32) ([]Institute, error)
+	// usage/me: prenotazioni confermate dell'utente che iniziano in
+	// [from, to] e contano per le quote (origin diverso da 'monte_ore', come
+	// COUNTS_TOWARD_QUOTAS della 1.x).
+	ListQuotaBookingsInRange(ctx context.Context, arg ListQuotaBookingsInRangeParams) ([]ListQuotaBookingsInRangeRow, error)
+	// usage/me: tipo delle aule toccate dalle prenotazioni.
+	ListRoomTypesByIDs(ctx context.Context, ids []int32) ([]ListRoomTypesByIDsRow, error)
 	// Aule (include "rooms") degli edifici indicati, raggruppate per edificio.
 	// La 1.x non ordina gli include (ordine del piano di esecuzione): qui per
 	// nome, come risponde il server E2E della 1.x.
 	ListRoomsByBuildingIDs(ctx context.Context, buildingIds []int32) ([]Room, error)
+	// Include "room" delle prenotazioni.
+	ListRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
 	// Struttura in sola lettura: istituti, edifici, aule, attrezzature, corsi e
 	// livelli (internal/api/structureapi).
 	//
@@ -93,6 +142,9 @@ type Querier interface {
 	// le aule rimaste orfane di un edificio soft-deleted (required: true nella
 	// 1.x). building_ids NULL = nessun filtro; un array vuoto non trova nulla.
 	ListRoomsWithBuilding(ctx context.Context, arg ListRoomsWithBuildingParams) ([]ListRoomsWithBuildingRow, error)
+	// Include "user" delle prenotazioni: solo le colonne che la 1.x espone
+	// (il chiamante sceglie quali serializzare).
+	ListUsersForBookings(ctx context.Context, ids []int32) ([]ListUsersForBookingsRow, error)
 	// notifyAdminsOfPendingBooking di services/bookingPolicy.js: admin attivi.
 	// La 1.x non ordina; qui per id, l'ordine di inserimento.
 	MailActiveAdmins(ctx context.Context) ([]MailActiveAdminsRow, error)
