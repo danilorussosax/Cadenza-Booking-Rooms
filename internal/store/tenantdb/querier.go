@@ -295,6 +295,124 @@ type Querier interface {
 	UpdateInstitute(ctx context.Context, arg UpdateInstituteParams) (Institute, error)
 	// photoUrl e qrToken hanno rotte dedicate e qui non cambiano.
 	UpdateRoom(ctx context.Context, arg UpdateRoomParams) (Room, error)
+	// Codici dei tipi attivi per il messaggio d'errore dell'override. Come la
+	// 1.x non ordina: l'ordine è quello fisico delle righe (scansione).
+	UsersAdminActiveContractCodes(ctx context.Context) ([]string, error)
+	// POST /api/users/bulk-approve: User.update({ status }, { where: { id, status:
+	// 'pending' } }). Gli utenti cancellati non contano.
+	UsersAdminBulkSetStatus(ctx context.Context, arg UsersAdminBulkSetStatusParams) (int64, error)
+	// User.findOne({ where: { email }, paranoid: false }).
+	UsersAdminByEmailAnyState(ctx context.Context, email string) (User, error)
+	// User.findByPk dentro una transazione di modifica: la riga resta bloccata
+	// fino al commit, così due modifiche concorrenti non si sovrascrivono.
+	UsersAdminByIDForUpdate(ctx context.Context, id int32) (User, error)
+	// User.findAll({ where: { id: ids } }) dell'invio dei link in blocco.
+	UsersAdminByIDs(ctx context.Context, ids []int32) ([]User, error)
+	// ---------------------------------------------------------------------------
+	// Contratto del docente (services/teacherContractService.js)
+	// ---------------------------------------------------------------------------
+	// ContractType.findOne({ where: { code } }) (paranoid).
+	UsersAdminContractType(ctx context.Context, code string) (UsersAdminContractTypeRow, error)
+	// ContractType.findOne({ where: { code }, paranoid: false }) dell'override
+	// Monte Ore: valgono anche i tipi cancellati o disattivati.
+	UsersAdminContractTypeExists(ctx context.Context, code string) (bool, error)
+	// X-Total-Count di GET /api/users: stessi filtri di UsersAdminList.
+	UsersAdminCount(ctx context.Context, arg UsersAdminCountParams) (int32, error)
+	// POST /api/users/bulk-delete: admin attivi e approvati, fra gli id
+	// indicati (ids non NULL) o in tutto (ids NULL).
+	UsersAdminCountActiveAdmins(ctx context.Context, ids []int32) (int32, error)
+	// checkAdminLockout: admin attivi e approvati diversi dall'utente indicato.
+	UsersAdminCountOtherActiveAdmins(ctx context.Context, id int32) (int32, error)
+	// ---------------------------------------------------------------------------
+	// Import CSV/XLSX (services/users/csvImport.js)
+	// ---------------------------------------------------------------------------
+	// Course.findAll({ attributes: ['id', 'code'] }) per la ricerca per codice.
+	UsersAdminCourseCodes(ctx context.Context) ([]UsersAdminCourseCodesRow, error)
+	// Include "course" degli utenti: corsi non cancellati fra quelli indicati.
+	UsersAdminCoursesByIDs(ctx context.Context, ids []int32) ([]Course, error)
+	// MonteOreProposal.destroy (non paranoid): schedules, slot e variazioni
+	// seguono con ON DELETE CASCADE.
+	UsersAdminDeleteProposals(ctx context.Context, ids []int32) (int64, error)
+	// GET /api/users/export.csv: utenti con il codice del corso (corso
+	// cancellato → nessun codice), per cognome e nome.
+	UsersAdminExport(ctx context.Context) ([]UsersAdminExportRow, error)
+	// flagChangedPlans: le proposte inviate, approvate o generate del docente
+	// vanno rivalidate.
+	UsersAdminFlagProposals(ctx context.Context, arg UsersAdminFlagProposalsParams) error
+	// GroupRoleMap.findAll({ order: [['priority', 'ASC']] }).
+	UsersAdminGroupRoleMaps(ctx context.Context) ([]UsersAdminGroupRoleMapsRow, error)
+	// existing.restore() + existing.update(...) dell'import: un utente
+	// cancellato torna attivo con i dati del file. updatedAt cambia solo se
+	// qualcosa cambia (changed = false → nessuna scrittura, come Sequelize).
+	UsersAdminImportUpdate(ctx context.Context, arg UsersAdminImportUpdateParams) error
+	// ---------------------------------------------------------------------------
+	// Scritture sull'utente
+	// ---------------------------------------------------------------------------
+	// POST /api/users: User.create con i default del modello per i campi non
+	// indicati. createdAt e updatedAt coincidono, come in Sequelize.
+	UsersAdminInsert(ctx context.Context, arg UsersAdminInsertParams) (User, error)
+	UsersAdminInsertResetToken(ctx context.Context, arg UsersAdminInsertResetTokenParams) error
+	// Un solo link valido alla volta: i token ancora attivi dello stesso scopo
+	// diventano usati.
+	UsersAdminInvalidateResetTokens(ctx context.Context, arg UsersAdminInvalidateResetTokensParams) error
+	// Gestione degli utenti da parte dell'admin (internal/api/usersapi):
+	// backend/routes/users.js e backend/routes/usersOverview.js della 1.x.
+	//
+	// users, courses, contract_types e bookings sono paranoid nella 1.x: le
+	// righe con "deletedAt" non esistono per l'applicazione, salvo dove la 1.x
+	// chiede paranoid: false (import CSV, tipi di contratto dell'override).
+	// monte_ore_proposals e password_reset_tokens non sono paranoid.
+	// ---------------------------------------------------------------------------
+	// Letture
+	// ---------------------------------------------------------------------------
+	// GET /api/users: filtri ?role, ?active, ?status (NULL = nessun filtro; più
+	// valori dello stesso parametro valgono come IN, come Sequelize con un
+	// array). Ordine per cognome, poi id: la 1.x ordina solo per cognome e a
+	// parità l'ordine dipende dal piano di esecuzione.
+	UsersAdminList(ctx context.Context, arg UsersAdminListParams) ([]User, error)
+	// Mette in fila, fino al commit, le operazioni che possono togliere un admin
+	// (lock advisory di transazione, per database). Due richieste che tolgono
+	// ciascuna un admin diverso non possono più passare entrambe lasciando
+	// l'istituto senza admin, come può succedere nella 1.x: la seconda conta
+	// gli admin dopo il commit della prima. Chi lo prende ha già bloccato le
+	// righe degli utenti che modifica, quindi l'ordine dei lock è sempre
+	// righe → advisory e non ci sono stalli.
+	UsersAdminLockAdminChanges(ctx context.Context) error
+	// POST /api/users/bulk-delete: blocca, in ordine di id, gli utenti da
+	// cancellare prima del lock advisory (vedi UsersAdminLockAdminChanges).
+	UsersAdminLockUsers(ctx context.Context, ids []int32) error
+	// POST /api/users: User.findOne({ where: { matricola } }).
+	UsersAdminMatricolaTaken(ctx context.Context, matricola *string) (bool, error)
+	// ---------------------------------------------------------------------------
+	// Panoramica gruppi M365 (routes/usersOverview.js)
+	// ---------------------------------------------------------------------------
+	// OAuthSettings.findOne({ where: { id: 1 } }): i nomi dei gruppi.
+	UsersAdminOAuthGroups(ctx context.Context) (UsersAdminOAuthGroupsRow, error)
+	// GET /api/admin/users-overview: per cognome e nome.
+	UsersAdminOverview(ctx context.Context) ([]UsersAdminOverviewRow, error)
+	// GET /api/users/pending/count: docenti in attesa di approvazione.
+	UsersAdminPendingCount(ctx context.Context) (int32, error)
+	// ---------------------------------------------------------------------------
+	// Cancellazione (services/removal.js, politica 'purge')
+	// ---------------------------------------------------------------------------
+	// Foto profilo degli utenti da cancellare, raccolte nella transazione.
+	UsersAdminProfilePhotos(ctx context.Context, ids []int32) ([]*string, error)
+	// Booking.destroy paranoid: solo deletedAt, updatedAt resta com'è.
+	UsersAdminPurgeBookings(ctx context.Context, arg UsersAdminPurgeBookingsParams) (int64, error)
+	// user.save()/user.update() della 1.x: scrive tutti i campi modificabili
+	// dalle rotte admin con i valori già calcolati. Chi chiama la usa solo se
+	// almeno un campo cambia (Sequelize non scrive nulla, nemmeno updatedAt,
+	// quando nessun valore cambia).
+	UsersAdminSave(ctx context.Context, arg UsersAdminSaveParams) (User, error)
+	// POST /api/admin/users-overview/realign: target.save() con ruolo e stato.
+	UsersAdminSetRoleStatus(ctx context.Context, arg UsersAdminSetRoleStatusParams) (User, error)
+	// ---------------------------------------------------------------------------
+	// Link di primo accesso (services/auth/sendSetupLink.js)
+	// ---------------------------------------------------------------------------
+	// Institute.findOne({ order: [['id', 'ASC']] }).initialSetupLinkTtlDays.
+	UsersAdminSetupLinkTTLDays(ctx context.Context) (int32, error)
+	// User.destroy paranoid: solo deletedAt.
+	UsersAdminSoftDelete(ctx context.Context, arg UsersAdminSoftDeleteParams) (int64, error)
 	// BookingRuleException attive del ruolo e di 'all', per tutte le aule: il
 	// filtro per aula è in Go, così la cache serve aule diverse.
 	ValActiveExceptions(ctx context.Context, role string) ([]BookingRuleException, error)
