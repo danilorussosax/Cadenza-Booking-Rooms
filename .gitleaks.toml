@@ -22,6 +22,9 @@ paths = [
   '''frontend/tests/''',
   '''e2e/tests/''',
   '''e2e/fixtures/''',
+  # Fixture Go della 2.0: JWT e hash bcrypt generati con un segreto di test
+  # fisso ('cadenza-fixture-secret') per provare la compatibilità con la 1.x.
+  '''internal/auth/testdata/''',
   # Documentazione: contiene example token con prefisso "your-",
   # placeholder come "<SECRET>" o token finti tipo "tok_dummy".
   '''docs/''',
