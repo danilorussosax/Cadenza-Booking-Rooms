@@ -237,7 +237,9 @@ jobs:
         run: |
           go test -race -count=1 -v -run 'TestIntegrazione' ./internal/... | tee "$RUNNER_TEMP/it.log"
           grep -q -- '--- PASS: TestIntegrazione' "$RUNNER_TEMP/it.log"
-          ! grep -q -- '--- SKIP' "$RUNNER_TEMP/it.log"
+          # Fallisce solo se manca il database; i confronti con la 1.x (opt-in)
+          # girano nel passo dedicato più sotto.
+          ! grep -q 'test PostgreSQL saltato' "$RUNNER_TEMP/it.log"
 
       - name: Codice sqlc allineato alle query
         run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
@@ -275,6 +277,17 @@ jobs:
           CORE_ADDR=:3100 "$RUNNER_TEMP/core" > "$RUNNER_TEMP/core.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://e2e.localhost:3100/api/health >/dev/null && break; sleep 1; done
           CONTRACT_BASE_URL=http://e2e.localhost:3100 CI=true npm --prefix e2e run test:contract:go || { cat "$RUNNER_TEMP/core.log"; exit 1; }
+
+      - name: Confronto con la 1.x (codice Node sullo stesso schema Postgres)
+        # Test TestIntegrazioneConfronto1x*: avviano il backend Node (o ne
+        # chiamano i servizi) e confrontano le risposte con quelle del Go.
+        shell: bash
+        env:
+          CADENZA_CONFRONTO_1X: "1"
+        run: |
+          go test -count=1 -v -run 'Confronto1x' ./internal/... | tee "$RUNNER_TEMP/cf.log"
+          grep -q -- '--- PASS: TestIntegrazioneConfronto1x' "$RUNNER_TEMP/cf.log"
+          ! grep -q -- '--- SKIP' "$RUNNER_TEMP/cf.log"
 
       - name: Inventario API aggiornato
         # Fallisce se una rotta della 1.x cambia senza rigenerare l'inventario:
