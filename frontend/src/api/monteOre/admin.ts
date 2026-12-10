@@ -1,4 +1,5 @@
 import { api, apiBlob, HttpError, tokenStore } from '@/lib/api';
+import type { ApiError } from '@/types';
 import { saveBlob } from '@/lib/download';
 
 import type {
@@ -294,7 +295,8 @@ export const monteOreAdminApi = {
    *   - `overwrite=false` impedisce di toccare una proposta esistente in
    *     draft/submitted/rejected (default true);
    *   - `force=true` (querystring) permette di sovrascrivere anche proposte
-   *     in stati "protetti" (approved/generated) — usare con cautela.
+   *     approvate; un piano con prenotazioni generate non si sovrascrive mai
+   *     (prima «Annulla generazione»).
    *
    * NB: bypassa l'helper `api()` perché serve `multipart/form-data` con
    * boundary auto-generato dal browser (impossibile via `Content-Type` manuale)
@@ -318,11 +320,13 @@ export const monteOreAdminApi = {
     const text = await res.text();
     const data: unknown = text ? safeJsonParse(text) : null;
     if (!res.ok) {
-      const payload =
-        data && typeof data === 'object' ? (data as { error?: string; code?: string }) : {};
+      // Come request() in lib/api: si conserva l'intero payload (code, params,
+      // details…) così httpErrorMessage può tradurre errors.code.<CODE> con i
+      // suoi parametri.
+      const payload = data && typeof data === 'object' ? (data as Partial<ApiError>) : {};
       throw new HttpError(res.status, {
+        ...payload,
         error: payload.error ?? `Errore HTTP ${res.status}`,
-        code: payload.code,
       });
     }
     return data as ImportExcelResponse;
