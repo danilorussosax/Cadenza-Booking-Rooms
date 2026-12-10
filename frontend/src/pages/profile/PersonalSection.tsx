@@ -101,7 +101,7 @@ export function PersonalSection({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-xl">
           <UserRound className="h-5 w-5 text-muted-foreground" />
-          Informazioni personali
+          {t('profile.personal.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 sm:pt-0">
@@ -121,7 +121,7 @@ export function PersonalSection({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="p-firstName">Nome</Label>
+              <Label htmlFor="p-firstName">{t('profile.personal.first_name')}</Label>
               <Input
                 id="p-firstName"
                 autoComplete="given-name"
@@ -134,7 +134,7 @@ export function PersonalSection({
               </FieldError>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="p-lastName">Cognome</Label>
+              <Label htmlFor="p-lastName">{t('profile.personal.last_name')}</Label>
               <Input
                 id="p-lastName"
                 autoComplete="family-name"
@@ -149,16 +149,16 @@ export function PersonalSection({
           </div>
 
           <div className="space-y-2">
-            <Label>Email</Label>
+            <Label>{t('profile.personal.email')}</Label>
             <Input value={user.email} disabled readOnly />
             <p className="text-[11px] text-muted-foreground">
-              L’email non è modificabile. Contatta un amministratore per cambiarla.
+              {t('profile.personal.email_readonly')}
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="p-matricola">Matricola</Label>
+              <Label htmlFor="p-matricola">{t('profile.personal.matricola')}</Label>
               <Input
                 id="p-matricola"
                 inputMode="numeric"
@@ -167,7 +167,7 @@ export function PersonalSection({
               />
             </div>
             <div className="space-y-2">
-              <Label>Corso di studio</Label>
+              <Label>{t('profile.personal.course')}</Label>
               <Select
                 value={courseId ?? '__none__'}
                 onValueChange={(v) => {
@@ -176,10 +176,10 @@ export function PersonalSection({
                 disabled={coursesQuery.isLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Nessun corso" />
+                  <SelectValue placeholder={t('profile.personal.no_course')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Nessun corso</SelectItem>
+                  <SelectItem value="__none__">{t('profile.personal.no_course')}</SelectItem>
                   {coursesQuery.data?.courses.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
                       {c.code} — {c.name}
@@ -199,10 +199,14 @@ export function PersonalSection({
               }}
               disabled={!isDirty || isSubmitting}
             >
-              Reimposta
+              {t('common.reset')}
             </Button>
             <Button type="submit" disabled={!isDirty || isSubmitting}>
-              {isSubmitting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : 'Salva modifiche'}
+              {isSubmitting ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                t('profile.personal.save')
+              )}
             </Button>
           </div>
         </form>

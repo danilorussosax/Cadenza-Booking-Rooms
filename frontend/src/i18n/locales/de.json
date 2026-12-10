@@ -564,6 +564,20 @@
       "keep": "Behalten",
       "confirm": "Buchung stornieren",
       "confirm_pending": "Anfrage zurückziehen"
+    },
+    "rule_hint": {
+      "title": "Grenzen Ihrer Rolle ({{role}})",
+      "minutes": "{{count}} Min.",
+      "hours": "{{count}} Std.",
+      "advance_hours": "{{count}} Std.",
+      "advance_days": "{{count}} T.",
+      "duration": "Dauer: {{min}} – {{max}}",
+      "advance": "Vorlauf: zwischen {{min}} und {{days}} Tagen vor Beginn",
+      "window": "Zeitfenster: {{start}} – {{end}}",
+      "maximums": "Höchstwerte: {{active}} aktive Buchungen · {{week}} Std./Woche · {{day}} Std./Tag",
+      "cancellation": "Stornierung: mindestens {{hours}} Std. vor Beginn",
+      "interval": "Mindestabstand zwischen Buchungen: {{duration}}",
+      "recurring": "Wöchentliche Wiederholungen erlaubt"
     }
   },
   "rooms": {
@@ -630,7 +644,10 @@
       "matricola": "Matrikelnummer",
       "course": "Studiengang",
       "save": "Änderungen speichern",
-      "saved": "Profil aktualisiert"
+      "saved": "Profil aktualisiert",
+      "email": "E-Mail",
+      "email_readonly": "Die E-Mail-Adresse kann nicht geändert werden. Wenden Sie sich an einen Administrator.",
+      "no_course": "Kein Studiengang"
     },
     "notifications": {
       "title": "E-Mail-Benachrichtigungen",
@@ -655,7 +672,9 @@
       "matricola": "Matrikelnummer",
       "last_login": "Letzte Anmeldung",
       "registered": "Registriert",
-      "providers": "Verbundene Anbieter"
+      "providers": "Verbundene Anbieter",
+      "id": "ID",
+      "refresh": "Daten neu laden"
     },
     "bot_bindings": {
       "title": "Messaging-Bot",
@@ -726,6 +745,40 @@
       "confirm": "Neues Passwort bestätigen",
       "confirm_placeholder": "Neues Passwort wiederholen",
       "submit": "Passwort aktualisieren"
+    },
+    "photo": {
+      "change": "Ändern",
+      "upload": "Foto hochladen",
+      "remove": "Foto entfernen",
+      "alt": "Profilfoto",
+      "formats": "PNG · JPG · WEBP · max. 2 MB"
+    },
+    "privacy": {
+      "title": "Datenschutz und persönliche Daten",
+      "documents": "Dokumente",
+      "privacy_policy": "Datenschutzerklärung (v. {{version}})",
+      "terms": "Nutzungsbedingungen (v. {{version}})",
+      "consents_title": "Ihre Einwilligungen",
+      "consent_privacy": "Datenschutzhinweis",
+      "consent_terms": "Nutzungsbedingungen",
+      "consent_marketing": "Werbemitteilungen (Marketing)",
+      "consent_none": "— keine Auswahl erfasst",
+      "consent_granted": "akzeptiert",
+      "consent_refused": "abgelehnt",
+      "marketing_title": "Werbemitteilungen",
+      "marketing_help": "Newsletter zu Initiativen der Einrichtung. Jederzeit widerrufbar.",
+      "marketing_aria": "Marketing-Einwilligung",
+      "gdpr_title": "DSGVO-Rechte",
+      "gdpr_help": "Sie können jederzeit eine Kopie Ihrer Daten herunterladen oder die Löschung Ihres Kontos beantragen.",
+      "export": "Meine Daten herunterladen (JSON)",
+      "delete": "Mein Konto löschen",
+      "admin_cannot_delete": "Administratorkonten können sich nicht selbst löschen: Wenden Sie sich für die Löschung an einen anderen Administrator."
+    },
+    "delete_dialog": {
+      "title": "Konto endgültig löschen?",
+      "description": "Dieser Vorgang ist unumkehrbar. Ihre persönlichen Daten werden anonymisiert, künftige Buchungen storniert und die aktuelle Sitzung beendet. Vergangene Buchungen und Audit-Logs werden für die gesetzlich vorgesehenen Fristen ohne Bezug zu Ihrer Person aufbewahrt.",
+      "confirm_label": "Geben Sie zur Bestätigung Ihre E-Mail-Adresse ein:",
+      "confirm": "Endgültig löschen"
     }
   },
   "admin": {

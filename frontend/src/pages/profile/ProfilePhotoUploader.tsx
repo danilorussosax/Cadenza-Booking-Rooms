@@ -47,7 +47,7 @@ export function ProfilePhotoUploader({
   return (
     <div className="flex flex-col items-center gap-2">
       <Avatar className="h-16 w-16 ring-1 ring-border sm:h-20 sm:w-20">
-        {hasPhoto && <AvatarImage src={user.profilePhotoUrl ?? ''} alt="Foto profilo" />}
+        {hasPhoto && <AvatarImage src={user.profilePhotoUrl ?? ''} alt={t('profile.photo.alt')} />}
         <AvatarFallback className="bg-primary/10 text-lg text-primary">{initials}</AvatarFallback>
       </Avatar>
       <div className="flex items-center gap-1">
@@ -63,14 +63,15 @@ export function ProfilePhotoUploader({
           ) : (
             <ImageUp className="h-3.5 w-3.5" />
           )}
-          {hasPhoto ? 'Cambia' : 'Carica foto'}
+          {hasPhoto ? t('profile.photo.change') : t('profile.photo.upload')}
         </Button>
         {hasPhoto && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            title="Rimuovi foto"
+            title={t('profile.photo.remove')}
+            aria-label={t('profile.photo.remove')}
             onClick={() => {
               deleteMutation.mutate();
             }}
@@ -86,7 +87,7 @@ export function ProfilePhotoUploader({
         )}
       </div>
       <p className="hidden text-[11px] text-muted-foreground sm:block">
-        PNG · JPG · WEBP · max 2 MB
+        {t('profile.photo.formats')}
       </p>
       <input
         ref={fileRef}

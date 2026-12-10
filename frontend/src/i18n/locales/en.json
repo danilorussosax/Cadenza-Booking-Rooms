@@ -564,6 +564,20 @@
       "keep": "Keep",
       "confirm": "Cancel booking",
       "confirm_pending": "Withdraw request"
+    },
+    "rule_hint": {
+      "title": "Limits for your role ({{role}})",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} hours",
+      "advance_hours": "{{count}}h",
+      "advance_days": "{{count}}d",
+      "duration": "Duration: {{min}} – {{max}}",
+      "advance": "Advance notice: between {{min}} and {{days}} days before the start",
+      "window": "Time window: {{start}} – {{end}}",
+      "maximums": "Maximum: {{active}} active bookings · {{week}}h/week · {{day}}h/day",
+      "cancellation": "Cancellation: at least {{hours}}h before the start",
+      "interval": "Minimum gap between bookings: {{duration}}",
+      "recurring": "Weekly recurrences allowed"
     }
   },
   "rooms": {
@@ -630,7 +644,10 @@
       "matricola": "Student ID",
       "course": "Course of study",
       "save": "Save changes",
-      "saved": "Profile updated"
+      "saved": "Profile updated",
+      "email": "Email",
+      "email_readonly": "The email cannot be changed here. Contact an administrator to change it.",
+      "no_course": "No course"
     },
     "notifications": {
       "title": "Email notifications",
@@ -655,7 +672,9 @@
       "matricola": "Student ID",
       "last_login": "Last login",
       "registered": "Registered",
-      "providers": "Linked providers"
+      "providers": "Linked providers",
+      "id": "ID",
+      "refresh": "Reload data"
     },
     "bot_bindings": {
       "title": "Bot messaging",
@@ -726,6 +745,40 @@
       "confirm": "Confirm new password",
       "confirm_placeholder": "Repeat the new password",
       "submit": "Update password"
+    },
+    "photo": {
+      "change": "Change",
+      "upload": "Upload photo",
+      "remove": "Remove photo",
+      "alt": "Profile photo",
+      "formats": "PNG · JPG · WEBP · max 2 MB"
+    },
+    "privacy": {
+      "title": "Privacy and personal data",
+      "documents": "Documents",
+      "privacy_policy": "Privacy Policy (v. {{version}})",
+      "terms": "Terms of service (v. {{version}})",
+      "consents_title": "Your consents",
+      "consent_privacy": "Privacy notice",
+      "consent_terms": "Terms of service",
+      "consent_marketing": "Promotional communications (marketing)",
+      "consent_none": "— no choice recorded",
+      "consent_granted": "accepted",
+      "consent_refused": "declined",
+      "marketing_title": "Promotional communications",
+      "marketing_help": "Newsletter about the Institute's initiatives. You can withdraw at any time.",
+      "marketing_aria": "Marketing consent",
+      "gdpr_title": "GDPR rights",
+      "gdpr_help": "You can download a copy of your data or request the deletion of your account at any time.",
+      "export": "Download my data (JSON)",
+      "delete": "Delete my account",
+      "admin_cannot_delete": "Administrator accounts cannot delete themselves: ask another administrator to delete the account."
+    },
+    "delete_dialog": {
+      "title": "Permanently delete the account?",
+      "description": "This cannot be undone. Your personal details will be anonymised, future bookings cancelled and the current session closed. Past bookings and audit logs are kept, no longer linked to you, for the periods required by law.",
+      "confirm_label": "To confirm, type your email:",
+      "confirm": "Delete permanently"
     }
   },
   "admin": {

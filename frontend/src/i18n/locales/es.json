@@ -564,6 +564,20 @@
       "keep": "Mantener",
       "confirm": "Cancelar reserva",
       "confirm_pending": "Retirar solicitud"
+    },
+    "rule_hint": {
+      "title": "Límites de tu rol ({{role}})",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} horas",
+      "advance_hours": "{{count}} h",
+      "advance_days": "{{count}} d",
+      "duration": "Duración: {{min}} – {{max}}",
+      "advance": "Antelación: entre {{min}} y {{days}} días antes del inicio",
+      "window": "Franja horaria: {{start}} – {{end}}",
+      "maximums": "Máximos: {{active}} reservas activas · {{week}} h/semana · {{day}} h/día",
+      "cancellation": "Cancelación: al menos {{hours}} h antes del inicio",
+      "interval": "Pausa mínima entre reservas: {{duration}}",
+      "recurring": "Recurrencias semanales permitidas"
     }
   },
   "rooms": {
@@ -630,7 +644,10 @@
       "matricola": "Matrícula",
       "course": "Curso",
       "save": "Guardar cambios",
-      "saved": "Perfil actualizado"
+      "saved": "Perfil actualizado",
+      "email": "Email",
+      "email_readonly": "El email no se puede modificar. Contacta con un administrador para cambiarlo.",
+      "no_course": "Ningún curso"
     },
     "notifications": {
       "title": "Notificaciones por email",
@@ -655,7 +672,9 @@
       "matricola": "Matrícula",
       "last_login": "Último acceso",
       "registered": "Registrado",
-      "providers": "Proveedores vinculados"
+      "providers": "Proveedores vinculados",
+      "id": "ID",
+      "refresh": "Recargar datos"
     },
     "bot_bindings": {
       "title": "Bot messaging",
@@ -726,6 +745,40 @@
       "confirm": "Confirma la nueva contraseña",
       "confirm_placeholder": "Repite la nueva contraseña",
       "submit": "Actualizar contraseña"
+    },
+    "photo": {
+      "change": "Cambiar",
+      "upload": "Subir foto",
+      "remove": "Quitar foto",
+      "alt": "Foto de perfil",
+      "formats": "PNG · JPG · WEBP · máx. 2 MB"
+    },
+    "privacy": {
+      "title": "Privacidad y datos personales",
+      "documents": "Documentos",
+      "privacy_policy": "Política de privacidad (v. {{version}})",
+      "terms": "Términos del servicio (v. {{version}})",
+      "consents_title": "Tus consentimientos",
+      "consent_privacy": "Aviso de privacidad",
+      "consent_terms": "Términos del servicio",
+      "consent_marketing": "Comunicaciones promocionales (marketing)",
+      "consent_none": "— ninguna elección registrada",
+      "consent_granted": "aceptado",
+      "consent_refused": "rechazado",
+      "marketing_title": "Comunicaciones promocionales",
+      "marketing_help": "Boletín sobre las iniciativas del Instituto. Revocable en cualquier momento.",
+      "marketing_aria": "Consentimiento de marketing",
+      "gdpr_title": "Derechos RGPD",
+      "gdpr_help": "Puedes descargar una copia de tus datos o solicitar la eliminación de tu cuenta en cualquier momento.",
+      "export": "Descargar mis datos (JSON)",
+      "delete": "Eliminar mi cuenta",
+      "admin_cannot_delete": "Las cuentas de administrador no pueden eliminarse a sí mismas: contacta con otro administrador para la eliminación."
+    },
+    "delete_dialog": {
+      "title": "¿Eliminar definitivamente la cuenta?",
+      "description": "La operación es irreversible. Tus datos personales se anonimizarán, las reservas futuras se cancelarán y la sesión actual se cerrará. Las reservas históricas y los registros de auditoría se conservarán sin vincularse a ti durante los plazos previstos por la ley.",
+      "confirm_label": "Para confirmar, escribe tu email:",
+      "confirm": "Eliminar definitivamente"
     }
   },
   "admin": {

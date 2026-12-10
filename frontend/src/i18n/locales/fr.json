@@ -564,6 +564,20 @@
       "keep": "Conserver",
       "confirm": "Annuler la réservation",
       "confirm_pending": "Retirer la demande"
+    },
+    "rule_hint": {
+      "title": "Limites de votre rôle ({{role}})",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} heures",
+      "advance_hours": "{{count}} h",
+      "advance_days": "{{count}} j",
+      "duration": "Durée : {{min}} – {{max}}",
+      "advance": "Délai : entre {{min}} et {{days}} jours avant le début",
+      "window": "Plage horaire : {{start}} – {{end}}",
+      "maximums": "Maximums : {{active}} réservations actives · {{week}} h/semaine · {{day}} h/jour",
+      "cancellation": "Annulation : au moins {{hours}} h avant le début",
+      "interval": "Pause minimale entre réservations : {{duration}}",
+      "recurring": "Récurrences hebdomadaires autorisées"
     }
   },
   "rooms": {
@@ -630,7 +644,10 @@
       "matricola": "Numéro d'étudiant",
       "course": "Cursus",
       "save": "Enregistrer les modifications",
-      "saved": "Profil mis à jour"
+      "saved": "Profil mis à jour",
+      "email": "E-mail",
+      "email_readonly": "L’e-mail n’est pas modifiable. Contactez un administrateur pour le changer.",
+      "no_course": "Aucun cursus"
     },
     "notifications": {
       "title": "Notifications par e-mail",
@@ -655,7 +672,9 @@
       "matricola": "Numéro d'étudiant",
       "last_login": "Dernière connexion",
       "registered": "Inscrit le",
-      "providers": "Fournisseurs liés"
+      "providers": "Fournisseurs liés",
+      "id": "ID",
+      "refresh": "Recharger les données"
     },
     "bot_bindings": {
       "title": "Bot messagerie",
@@ -726,6 +745,40 @@
       "confirm": "Confirmez le nouveau mot de passe",
       "confirm_placeholder": "Répétez le nouveau mot de passe",
       "submit": "Mettre à jour le mot de passe"
+    },
+    "photo": {
+      "change": "Changer",
+      "upload": "Ajouter une photo",
+      "remove": "Supprimer la photo",
+      "alt": "Photo de profil",
+      "formats": "PNG · JPG · WEBP · 2 Mo max."
+    },
+    "privacy": {
+      "title": "Confidentialité et données personnelles",
+      "documents": "Documents",
+      "privacy_policy": "Politique de confidentialité (v. {{version}})",
+      "terms": "Conditions d’utilisation (v. {{version}})",
+      "consents_title": "Vos consentements",
+      "consent_privacy": "Information sur la confidentialité",
+      "consent_terms": "Conditions d’utilisation",
+      "consent_marketing": "Communications promotionnelles (marketing)",
+      "consent_none": "— aucun choix enregistré",
+      "consent_granted": "accepté",
+      "consent_refused": "refusé",
+      "marketing_title": "Communications promotionnelles",
+      "marketing_help": "Newsletter sur les initiatives de l'établissement. Révocable à tout moment.",
+      "marketing_aria": "Consentement marketing",
+      "gdpr_title": "Droits RGPD",
+      "gdpr_help": "Vous pouvez télécharger une copie de vos données ou demander la suppression de votre compte à tout moment.",
+      "export": "Télécharger mes données (JSON)",
+      "delete": "Supprimer mon compte",
+      "admin_cannot_delete": "Les comptes administrateur ne peuvent pas se supprimer eux-mêmes : contactez un autre administrateur pour la suppression."
+    },
+    "delete_dialog": {
+      "title": "Supprimer définitivement le compte ?",
+      "description": "L'opération est irréversible. Vos données personnelles seront anonymisées, les réservations futures annulées et la session en cours fermée. Les réservations passées et les journaux d'audit seront conservés sans lien avec vous pendant les durées prévues par la loi.",
+      "confirm_label": "Pour confirmer, saisissez votre e-mail :",
+      "confirm": "Supprimer définitivement"
     }
   },
   "admin": {

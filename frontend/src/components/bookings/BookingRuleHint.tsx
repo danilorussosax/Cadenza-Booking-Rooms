@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { Role } from '@/types';
 import { isAdminRole } from '@/lib/roles';
@@ -15,6 +16,7 @@ import { useRoleRule } from './useRoleRule';
  *   l'hint è ausiliario, non blocca il flow.
  */
 export function BookingRuleHint({ role }: { role: Role }) {
+  const { t } = useTranslation();
   const query = useRoleRule(role, !isAdminRole(role));
 
   if (isAdminRole(role)) return null;
@@ -22,35 +24,47 @@ export function BookingRuleHint({ role }: { role: Role }) {
   const r = query.data.rule;
 
   const formatDuration = (mins: number) => {
-    if (mins < 60) return `${mins} min`;
+    if (mins < 60) return t('booking.rule_hint.minutes', { count: mins });
     const h = mins / 60;
-    return Number.isInteger(h) ? `${h} ore` : `${h.toFixed(1)} ore`;
+    return t('booking.rule_hint.hours', { count: Number.isInteger(h) ? h : h.toFixed(1) });
   };
   const formatAdvance = (hours: number) => {
-    if (hours < 24) return `${hours}h`;
+    if (hours < 24) return t('booking.rule_hint.advance_hours', { count: hours });
     const d = hours / 24;
-    return Number.isInteger(d) ? `${d}g` : `${d.toFixed(1)}g`;
+    return t('booking.rule_hint.advance_days', { count: Number.isInteger(d) ? d : d.toFixed(1) });
   };
 
   const items: string[] = [];
   items.push(
-    `Durata: ${formatDuration(r.minBookingDurationMinutes)} – ${formatDuration(r.maxBookingDurationMinutes)}`,
+    t('booking.rule_hint.duration', {
+      min: formatDuration(r.minBookingDurationMinutes),
+      max: formatDuration(r.maxBookingDurationMinutes),
+    }),
   );
   items.push(
-    `Anticipo: tra ${formatAdvance(r.minAdvanceHours)} e ${r.maxAdvanceDays} giorni dall'inizio`,
+    t('booking.rule_hint.advance', {
+      min: formatAdvance(r.minAdvanceHours),
+      days: r.maxAdvanceDays,
+    }),
   );
   if (r.allowedStartTime && r.allowedEndTime) {
-    items.push(`Fascia oraria: ${r.allowedStartTime} – ${r.allowedEndTime}`);
+    items.push(t('booking.rule_hint.window', { start: r.allowedStartTime, end: r.allowedEndTime }));
   }
   items.push(
-    `Massimi: ${r.maxActiveBookings} prenotazioni attive · ${r.maxHoursPerWeek}h/settimana · ${r.maxHoursPerDay}h/giorno`,
+    t('booking.rule_hint.maximums', {
+      active: r.maxActiveBookings,
+      week: r.maxHoursPerWeek,
+      day: r.maxHoursPerDay,
+    }),
   );
   if (r.cancellationDeadlineHours > 0) {
-    items.push(`Cancellazione: almeno ${r.cancellationDeadlineHours}h prima dell'inizio`);
+    items.push(t('booking.rule_hint.cancellation', { hours: r.cancellationDeadlineHours }));
   }
   if (r.minIntervalBetweenBookingsMinutes > 0) {
     items.push(
-      `Pausa minima tra prenotazioni: ${formatDuration(r.minIntervalBetweenBookingsMinutes)}`,
+      t('booking.rule_hint.interval', {
+        duration: formatDuration(r.minIntervalBetweenBookingsMinutes),
+      }),
     );
   }
   // Le ricorrenze settimanali sono permesse di default solo a docente/admin
@@ -58,7 +72,7 @@ export function BookingRuleHint({ role }: { role: Role }) {
   // esplicitamente per chi le ha così l'utente sa di poter usare il toggle
   // "Ripeti settimanalmente" del form.
   if (r.allowRecurring) {
-    items.push('Ricorrenze settimanali ammesse');
+    items.push(t('booking.rule_hint.recurring'));
   }
 
   return (
@@ -66,7 +80,7 @@ export function BookingRuleHint({ role }: { role: Role }) {
       <Info className="h-4 w-4" />
       <AlertDescription>
         <p className="mb-1 text-xs font-medium uppercase tracking-wide opacity-70">
-          Limiti del tuo ruolo ({role})
+          {t('booking.rule_hint.title', { role: t(`roles.${role}`) })}
         </p>
         <ul className="space-y-0.5 text-xs leading-snug">
           {items.map((it) => (
