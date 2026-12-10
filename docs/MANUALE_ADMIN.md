@@ -1939,15 +1939,17 @@ Prima di permetterti di premere _Applica import_, Cadenza calcola il **rapporto 
 
 Il campo Isidata "Qualifica" / "Ruolo" / "Tipo Contratto" viene mappato automaticamente sul campo Cadenza `User.contractType`, con i seguenti valori:
 
-| Valore Isidata (case-insensitive)                       | `User.contractType` Cadenza | Soglia Monte Ore default |
-| ------------------------------------------------------- | --------------------------- | ------------------------ |
-| `titolare`, `ruolo`, `ordinario`                        | `titolare`                  | **324 h** (CCNL)         |
-| `contratto orario`, `co.co.co.`, `precario`, `incarico` | `contratto_orario`          | `null` (da impostare)    |
-| `supplente`, `supplenza`, `sostituto`, `temporaneo`     | `supplente`                 | `null` (da impostare)    |
+| Testo nel file (maiuscole indifferenti)                       | Tipologia in Cadenza | Ore Monte Ore               |
+| ------------------------------------------------------------- | -------------------- | --------------------------- |
+| contiene `tempo definito` (anche «titolare a tempo definito») | Tempo definito       | fino a **162 h**            |
+| contiene `collabora`, `co.co.co.` o `cococo`                  | Collaborazione       | da inserire nel form utente |
+| contiene `titolare`, `ordinario` o `cattedra`                 | Titolare             | **324 h**                   |
+| contiene `orario` o `a contratto`                             | Contratto orario     | da inserire nel form utente |
+| comincia con `supp` o contiene `supplen`                      | Supplente            | da inserire nel form utente |
 
-Per `contratto_orario` e `supplente` inserisci poi le ore individuali dal form utente (sezione «Monte Ore — Tipo contratto e override individuale», vedi §3.5 e §8.3). Il valore `null` significa "soglia da concordare", non "soglia zero".
+Le regole si applicano in quest'ordine: «titolare a tempo definito» diventa quindi Tempo definito. Un testo che non corrisponde a nessuna riga lascia il contratto invariato. Per Collaborazione, Contratto orario e Supplente inserisci poi le ore individuali dal form utente (sezione «Monte Ore — Tipo contratto e override individuale», vedi §3.5 e §8.3): finché mancano, il Monte Ore del docente lo segnala.
 
-> L'import non assegna le tipologie **Tempo definito** e **Collaborazione** introdotte con il Monte Ore obbligatorio (§8.3): un docente indicato come «collaborazione» nel file diventa `contratto_orario`. Controlla e correggi il contratto dal form utente.
+> Gli **amministratori** non vengono mai modificati dall'import, nemmeno se email o matricola corrispondono a una riga del file: la riga compare fra gli avvisi. Se alcune righe non si possono salvare (per esempio l'email di un utente cancellato), l'import salva tutte le altre e ti mostra quali righe ha scartato e perché.
 
 #### 13.5.2 Lookup `courseCode` → `Course`
 

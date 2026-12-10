@@ -315,7 +315,7 @@ In ogni aula con check-in c'è un **cartello** vicino alla porta. Riporta il nom
 
 > Devi essere **loggato** in Cadenza sul telefono. Se non lo sei, Cadenza ti chiede di accedere e poi ti riporta alla pagina del check-in.
 
-Quando una tua prenotazione aspetta il check-in, in Dashboard compare anche la card **Check-in richiesto** con il nome dell'aula.
+Quando una tua prenotazione aspetta il check-in, in Dashboard compare anche la card **Check-in richiesto** con il nome dell'aula. La card è solo un promemoria: la presenza si conferma **solo inquadrando il QR** fuori dall'aula, quindi non si può fare il check-in da casa.
 
 ### 6.2 Finestra di check-in e annullamento automatico
 

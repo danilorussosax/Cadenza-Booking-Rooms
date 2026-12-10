@@ -347,7 +347,7 @@ Per evitare che un'aula resti "prenotata ma vuota", il Conservatorio può chiede
 2. Si apre la pagina **«Check-in presenza»**, con l'aula e le tue prenotazioni lì nelle prossime ore.
 3. Quando il check-in è aperto, premi **«Conferma presenza»**. Compare «Check-in registrato».
 
-Puoi arrivare alla stessa pagina anche dalla Dashboard: il riquadro **«Check-in richiesto»** ha un pulsante con il nome dell'aula.
+La presenza si conferma **solo inquadrando il QR** fuori dall'aula: il riquadro **«Check-in richiesto»** della Dashboard ti ricorda quali prenotazioni aspettano il check-in e in quali aule, ma non permette di confermare. Se apri la pagina di check-in senza passare dal QR, leggi che devi inquadrare il QR code affisso fuori dall'aula.
 
 ![Pagina «Check-in presenza» sul telefono](screenshots/checkin-page.png)
 
