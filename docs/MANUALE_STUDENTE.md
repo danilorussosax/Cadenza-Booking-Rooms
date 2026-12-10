@@ -4,31 +4,6 @@ subtitle: 'Guida pratica per studenti del Conservatorio'
 author: 'Danilo Russo, docente del Conservatorio'
 date: '14 maggio 2026'
 lang: it
-papersize: a4
-documentclass: article
-geometry:
-  - top=22mm
-  - bottom=22mm
-  - left=18mm
-  - right=18mm
-fontsize: 10pt
-linestretch: 1.45
-mainfont: 'Helvetica Neue'
-monofont: 'Menlo'
-toc: true
-toc-depth: 3
-numbersections: false
-colorlinks: true
-linkcolor: '[HTML]{2C5D8A}'
-header-includes:
-  - \usepackage{lastpage}
-  - \usepackage{fancyhdr}
-  - \pagestyle{fancy}
-  - \fancyhf{}
-  - \fancyhead[L]{\small Cadenza · Manuale Studente v1.6.0}
-  - \fancyhead[R]{\small 14 maggio 2026}
-  - \fancyfoot[C]{\small\thepage\ / \pageref*{LastPage}}
-  - \renewcommand{\headrulewidth}{0.4pt}
 ---
 
 # Cadenza · Manuale Studente
@@ -54,7 +29,7 @@ header-includes:
 - [§11. App sul telefono (PWA)](#11-app-sul-telefono-pwa)
 - [§12. Bot Telegram (opzionale)](#12-bot-telegram-opzionale)
 - [§13. Lingue dell'interfaccia](#13-lingue-dellinterfaccia)
-- [§14. Cose che NON puoi fare (e perché)](#14-cose-che-non-puoi-fare-e-perche)
+- [§14. Cose che NON puoi fare (e perché)](#14-cose-che-non-puoi-fare-e-perché)
 - [§15. Domande ricorrenti](#15-domande-ricorrenti)
 
 ---
@@ -178,7 +153,7 @@ Puoi prenotare in tre modi:
 2. **Menu laterale → "Prenota"**: parti dal form completo.
 3. **Bottom-nav del telefono → icona "+"** se sei da PWA.
 
-![Form prenotazione](screenshots/booking-form.png)
+![Form prenotazione](screenshots/booking-page.png)
 
 ### 4.2 Cosa compilare
 
@@ -314,7 +289,7 @@ Non tutte le aule lo richiedono. Le aule didattiche con lezione del docente, per
 
 La voce di menu **"Aule"** ti permette di esplorare il catalogo completo degli spazi del Conservatorio.
 
-![Pagina catalogo aule](screenshots/rooms-catalog.png)
+![Pagina catalogo aule](screenshots/rooms-grouped.png)
 
 Per ogni aula puoi vedere:
 
@@ -388,7 +363,7 @@ Click su un avviso per leggere il testo completo.
 
 Dal menu in alto a destra (avatar con le tue iniziali) → **"Profilo"**.
 
-![Pagina profilo](screenshots/profile.png)
+![Pagina profilo](screenshots/profile-page.png)
 
 ### 10.1 Dati personali
 

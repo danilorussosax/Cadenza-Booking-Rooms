@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/auth';
 import type { Role } from '@/types';
 import { qk } from '@/lib/queryKeys';
 import { isAdminUser } from '@/lib/roles';
+import { prepareManual } from '@/lib/manualMarkdown';
 
 const SLUG_LABELS: Record<ManualSlug, { title: string; subtitle: string; icon: typeof BookOpen }> =
   {
@@ -66,8 +67,9 @@ function canSee(slug: ManualSlug, role: Role | undefined): boolean {
  *  - Gli screenshot referenziati come `screenshots/X.png` vengono riscritti
  *    a `/api/docs/screenshots/X.png` (rotta pubblica, perché <img src> non
  *    può passare l'header Authorization).
- *  - Il front-matter YAML del file viene rimosso prima del render perché è
- *    metadata destinato al converter LaTeX, non leggibile in UI.
+ *  - Il front-matter YAML del file viene rimosso prima del render: titolo e
+ *    sottotitolo servono alla copertina del PDF (scripts/build-manuali.mjs,
+ *    che prepara il Markdown con le stesse regole di questa pagina).
  */
 function isValidSlug(s: string | undefined): s is ManualSlug {
   return s === 'admin' || s === 'docente' || s === 'studente';
@@ -94,48 +96,12 @@ export default function HelpPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Preprocess del markdown:
-  //  - rimuovi front-matter YAML (--- … ---) e il blocco <style>…</style>
-  //    destinato al pandoc HTML/LaTeX
-  //  - riscrivi i path immagini "screenshots/X.png" → "/api/docs/screenshots/X.png"
-  const processed = useMemo(() => {
-    if (!query.data) return '';
-    let md = query.data;
-    // YAML frontmatter
-    if (md.startsWith('---')) {
-      const end = md.indexOf('\n---', 3);
-      if (end > 0) md = md.slice(end + 4).replace(/^\s*\n/, '');
-    }
-    // <style>…</style>
-    md = md.replace(/<style>[\s\S]*?<\/style>/g, '');
-    // Heading: rimuove emoji/simboli decorativi (⭐, 🎵, 🤖, ecc.) prima che
-    // rehype-slug calcoli l'id. Nel TOC del manuale i link sono scritti
-    // ignorando gli emoji (es. `[§6. Regole]( #6-regole-prenotazione)` per
-    // `## 6. ⭐ Regole prenotazione`): senza questo strip i due slug
-    // divergono e i link dell'indice non agganciano la sezione.
-    md = md.replace(/^(#{1,6}\s+)(.*)$/gm, (_m, hashes: string, rest: string) => {
-      const cleaned = rest
-        // Range Unicode dei simboli e degli emoji più usati: Misc Symbols,
-        // Dingbats, Misc Symbols+Pictographs, Emoticons, Transport+Map,
-        // Supplemental Symbols, Symbols & Pictographs Extended-A.
-        .replace(
-          /[☀-➿⬀-⯿\u{1F300}-\u{1F5FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA70}-\u{1FAFF}]/gu,
-          '',
-        )
-        // Doppi spazi residui dopo lo strip
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-      return `${hashes}${cleaned}`;
-    });
-    // immagini: ![alt](screenshots/file.png) → ![alt](/api/docs/screenshots/file.png)
-    md = md.replace(
-      /!\[([^\]]*)\]\(screenshots\/([^)]+)\)/g,
-      (_m: string, alt: string, file: string) => {
-        return `![${alt}](${screenshotUrl(file)})`;
-      },
-    );
-    return md;
-  }, [query.data]);
+  // Preparazione del markdown (intestazione YAML, emoji nei titoli, percorsi
+  // degli screenshot): vedi lib/manualMarkdown, condivisa con il PDF.
+  const processed = useMemo(
+    () => (query.data ? prepareManual(query.data, screenshotUrl) : ''),
+    [query.data],
+  );
 
   // Tutti i hook sono stati chiamati: ora possiamo gestire il redirect senza
   // violare le rules-of-hooks.

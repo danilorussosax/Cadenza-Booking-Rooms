@@ -2,33 +2,8 @@
 title: 'Cadenza · Manuale Docente'
 subtitle: 'Guida pratica per docenti, collaboratori e contrattisti del Conservatorio'
 author: 'Danilo Russo, docente del Conservatorio'
-date: '13 maggio 2026'
+date: '21 maggio 2026'
 lang: it
-papersize: a4
-documentclass: article
-geometry:
-  - top=22mm
-  - bottom=22mm
-  - left=18mm
-  - right=18mm
-fontsize: 10pt
-linestretch: 1.45
-mainfont: 'Helvetica Neue'
-monofont: 'Menlo'
-toc: true
-toc-depth: 3
-numbersections: false
-colorlinks: true
-linkcolor: '[HTML]{2C5D8A}'
-header-includes:
-  - \usepackage{lastpage}
-  - \usepackage{fancyhdr}
-  - \pagestyle{fancy}
-  - \fancyhf{}
-  - \fancyhead[L]{\small Cadenza · Manuale Docente v1.6.0}
-  - \fancyhead[R]{\small 14 maggio 2026}
-  - \fancyfoot[C]{\small\thepage\ / \pageref*{LastPage}}
-  - \renewcommand{\headrulewidth}{0.4pt}
 ---
 
 # Cadenza · Manuale Docente

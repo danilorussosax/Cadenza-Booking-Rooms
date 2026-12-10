@@ -1,3 +1,11 @@
+---
+title: 'Cadenza · Manuale Amministratore'
+subtitle: 'Guida per Direzione, DSGA e coordinatori didattici del Conservatorio'
+author: 'Danilo Russo, docente del Conservatorio'
+date: '21 maggio 2026'
+lang: it
+---
+
 # Cadenza · Manuale Amministratore
 
 > **Versione**: 1.15 · **Data**: 21 maggio 2026 · **Lingua**: italiano · **Formato stampa**: A4
@@ -71,8 +79,8 @@ Per le note tecniche di rilascio (changelog di versione 2.x della piattaforma) v
 - [§5. Struttura: Istituti, Edifici, Aule, Dotazioni](#5-struttura-istituti-edifici-aule-dotazioni)
 - [§6. Regole prenotazione](#6-regole-prenotazione)
 - [§6bis. ⭐ Gestione prenotazioni (macro pagina)](#6bis-gestione-prenotazioni-macro-pagina)
-- [§7. Approvazioni · Registro attività · Bookings](#7-approvazioni--registro-attivit-bookings)
-- [§8. Gestione Monte Ore](#8-gestione-monte-ore)
+- [§7. Approvazioni · Registro attività · Bookings](#7-approvazioni--registro-attività--bookings)
+- [§8. Monte Ore — workflow](#8-monte-ore--workflow-dalla-versione-117)
 - [§9. Inventario strumenti](#9-inventario-strumenti)
 - [§10. Statistiche / Analytics](#10-statistiche--analytics)
 - [§11. Annunci](#11-annunci)
