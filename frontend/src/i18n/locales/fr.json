@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "En attente d'approbation",
-      "subtitle": "Votre compte enseignant a été enregistré avec succès. Un administrateur va le vérifier sous peu : vous obtiendrez un accès complet dès qu'il sera approuvé.",
+      "subtitle": "Votre compte a été enregistré avec succès. Un administrateur va le vérifier sous peu : vous obtiendrez un accès complet dès qu'il sera approuvé.",
       "rejected_title": "Compte refusé",
       "rejected_subtitle": "L'administrateur a refusé votre demande d'inscription. Pour plus d'informations, contactez le secrétariat.",
       "verify_status": "Vérifier le statut",
@@ -229,20 +229,19 @@
       "email_institutional": "E-mail institutionnel",
       "email_placeholder": "prenom.nom@conservatoire.fr",
       "password": "Mot de passe",
-      "password_placeholder_min": "Au moins 8 caractères",
       "role": "Rôle",
       "matricola": "Numéro d'étudiant",
       "matricola_placeholder": "ex. 12345",
       "course": "Cursus",
       "course_placeholder": "Sélectionnez un cursus",
       "course_placeholder_optional": "Sélectionner (facultatif)",
-      "course_loading": "Chargement des cursus…"
+      "course_loading": "Chargement des cursus…",
+      "password_hint": "Au moins 10 caractères, avec une majuscule et un chiffre"
     },
     "validation": {
       "email_invalid": "E-mail invalide",
       "email_required": "Saisissez une adresse e-mail valide",
       "password_required": "Le mot de passe est obligatoire",
-      "password_min": "Le mot de passe doit comporter au moins 8 caractères",
       "password_min_length": "Le mot de passe doit comporter au moins 10 caractères",
       "password_complexity": "Le mot de passe doit contenir au moins une majuscule et un chiffre",
       "password_mismatch": "Les mots de passe ne correspondent pas",
@@ -251,7 +250,8 @@
       "matricola_required_student": "Le numéro d'étudiant est obligatoire pour les étudiants",
       "course_required": "Sélectionnez votre cursus",
       "passwords_mismatch": "Les mots de passe ne correspondent pas",
-      "confirm_password_required": "Confirmez le nouveau mot de passe"
+      "confirm_password_required": "Confirmez le nouveau mot de passe",
+      "password_policy": "Le mot de passe doit comporter au moins 10 caractères, dont au moins une majuscule et un chiffre"
     },
     "auth_layout": {
       "tagline": "Étudie, répète, exécute.",
@@ -550,6 +550,34 @@
       "cancelled": "Annulée",
       "completed": "Terminée",
       "no_show": "Absent"
+    },
+    "untitled": "Réservation",
+    "action_cancel": "Annuler",
+    "action_withdraw": "Retirer",
+    "cancel_dialog": {
+      "title": "Annuler la réservation ?",
+      "title_pending": "Retirer la demande ?",
+      "description": "La salle redeviendra disponible pour les autres utilisateurs. L’opération est irréversible.",
+      "description_pending": "La demande n’a pas encore été approuvée : une fois retirée, l’administration n’aura plus à l’examiner. L’opération est irréversible.",
+      "reason_label": "Motif (facultatif)",
+      "reason_placeholder": "Ex. : empêchement",
+      "keep": "Conserver",
+      "confirm": "Annuler la réservation",
+      "confirm_pending": "Retirer la demande"
+    },
+    "rule_hint": {
+      "title": "Limites de votre rôle ({{role}})",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} heures",
+      "advance_hours": "{{count}} h",
+      "advance_days": "{{count}} j",
+      "duration": "Durée : {{min}} – {{max}}",
+      "advance": "Délai : entre {{min}} et {{days}} jours avant le début",
+      "window": "Plage horaire : {{start}} – {{end}}",
+      "maximums": "Maximums : {{active}} réservations actives · {{week}} h/semaine · {{day}} h/jour",
+      "cancellation": "Annulation : au moins {{hours}} h avant le début",
+      "interval": "Pause minimale entre réservations : {{duration}}",
+      "recurring": "Récurrences hebdomadaires autorisées"
     }
   },
   "rooms": {
@@ -616,7 +644,10 @@
       "matricola": "Numéro d'étudiant",
       "course": "Cursus",
       "save": "Enregistrer les modifications",
-      "saved": "Profil mis à jour"
+      "saved": "Profil mis à jour",
+      "email": "E-mail",
+      "email_readonly": "L’e-mail n’est pas modifiable. Contactez un administrateur pour le changer.",
+      "no_course": "Aucun cursus"
     },
     "notifications": {
       "title": "Notifications par e-mail",
@@ -641,7 +672,9 @@
       "matricola": "Numéro d'étudiant",
       "last_login": "Dernière connexion",
       "registered": "Inscrit le",
-      "providers": "Fournisseurs liés"
+      "providers": "Fournisseurs liés",
+      "id": "ID",
+      "refresh": "Recharger les données"
     },
     "bot_bindings": {
       "title": "Bot messagerie",
@@ -702,6 +735,50 @@
         "disabled": "2FA désactivée",
         "recovery_regenerated": "Nouveaux codes de récupération générés"
       }
+    },
+    "password": {
+      "title": "Sécurité · Changement de mot de passe",
+      "oauth_notice": "Vous vous êtes connecté via un fournisseur externe (Google/Microsoft). Définissez un mot de passe si vous souhaitez aussi vous connecter avec e-mail et mot de passe — laissez le mot de passe actuel vide si vous n’en avez jamais défini.",
+      "current": "Mot de passe actuel",
+      "current_placeholder_oauth": "Laissez vide si vous n’en avez jamais défini",
+      "new": "Nouveau mot de passe",
+      "confirm": "Confirmez le nouveau mot de passe",
+      "confirm_placeholder": "Répétez le nouveau mot de passe",
+      "submit": "Mettre à jour le mot de passe"
+    },
+    "photo": {
+      "change": "Changer",
+      "upload": "Ajouter une photo",
+      "remove": "Supprimer la photo",
+      "alt": "Photo de profil",
+      "formats": "PNG · JPG · WEBP · 2 Mo max."
+    },
+    "privacy": {
+      "title": "Confidentialité et données personnelles",
+      "documents": "Documents",
+      "privacy_policy": "Politique de confidentialité (v. {{version}})",
+      "terms": "Conditions d’utilisation (v. {{version}})",
+      "consents_title": "Vos consentements",
+      "consent_privacy": "Information sur la confidentialité",
+      "consent_terms": "Conditions d’utilisation",
+      "consent_marketing": "Communications promotionnelles (marketing)",
+      "consent_none": "— aucun choix enregistré",
+      "consent_granted": "accepté",
+      "consent_refused": "refusé",
+      "marketing_title": "Communications promotionnelles",
+      "marketing_help": "Newsletter sur les initiatives de l'établissement. Révocable à tout moment.",
+      "marketing_aria": "Consentement marketing",
+      "gdpr_title": "Droits RGPD",
+      "gdpr_help": "Vous pouvez télécharger une copie de vos données ou demander la suppression de votre compte à tout moment.",
+      "export": "Télécharger mes données (JSON)",
+      "delete": "Supprimer mon compte",
+      "admin_cannot_delete": "Les comptes administrateur ne peuvent pas se supprimer eux-mêmes : contactez un autre administrateur pour la suppression."
+    },
+    "delete_dialog": {
+      "title": "Supprimer définitivement le compte ?",
+      "description": "L'opération est irréversible. Vos données personnelles seront anonymisées, les réservations futures annulées et la session en cours fermée. Les réservations passées et les journaux d'audit seront conservés sans lien avec vous pendant les durées prévues par la loi.",
+      "confirm_label": "Pour confirmer, saisissez votre e-mail :",
+      "confirm": "Supprimer définitivement"
     }
   },
   "admin": {
@@ -810,12 +887,14 @@
         "new_password": "Nouveau mot de passe",
         "active": "Compte actif",
         "submit_create": "Créer l'utilisateur",
-        "submit_update": "Enregistrer les modifications"
+        "submit_update": "Enregistrer les modifications",
+        "password_initial": "Mot de passe initial",
+        "password_new": "Nouveau mot de passe (laissez vide pour ne pas le changer)"
       }
     },
     "backups": {
       "title": "Sauvegardes et restauration",
-      "subtitle": "Snapshots automatiques quotidiens de la base de données et des photos. Restauration avec confirmation explicite et snapshot de sécurité pré-restauration.",
+      "subtitle": "Instantanés quotidiens automatiques de la base de données et des photos. La restauration s'exécute service arrêté, depuis la ligne de commande du serveur.",
       "create_now": "Sauvegarder maintenant",
       "upload": "Téléverser une sauvegarde externe",
       "scheduler": {
@@ -844,7 +923,7 @@
         "f_keep_weekly": "Sauvegardes hebdomadaires",
         "f_keep_monthly": "Sauvegardes mensuelles",
         "f_auto_restart": "Redémarrage backend activé",
-        "f_auto_restart_help": "Active le bouton « Redémarrer » dans la carte post-restauration (nécessite un process manager).",
+        "f_auto_restart_help": "Permet de redémarrer le backend via l'API (POST /api/admin/backups/restart) ; nécessite un gestionnaire de processus.",
         "f_dir": "Dossier de sauvegarde"
       },
       "list": {
@@ -855,34 +934,26 @@
         "col_size": "Taille",
         "col_actions": "Actions",
         "download": "Télécharger",
-        "restore": "Restaurer"
-      },
-      "restore_dialog": {
-        "title": "Restaurer {{file}} ?",
-        "description": "Un snapshot pré-restauration de sécurité sera créé, puis la BD et les photos seront remplacées par le contenu de la sauvegarde. L'opération est irréversible sauf à réutiliser le snapshot pré-restauration.",
-        "confirm": "Oui, restaurer maintenant"
+        "restore": "Comment restaurer"
       },
       "delete_dialog": {
         "title": "Supprimer la sauvegarde {{file}} ?",
         "description": "Le fichier sera supprimé définitivement du disque."
       },
-      "restore_success": {
-        "title": "Restauration terminée : {{file}}",
-        "pre_snapshot": "Snapshot pré-restauration créé : {{file}}. Utilisez-le pour faire un rollback si nécessaire.",
-        "help": "Pour appliquer le schéma actuel et recharger le pool BD, redémarrez le backend."
-      },
-      "restart": {
-        "button": "Redémarrer le backend",
-        "confirm_title": "Redémarrer le backend ?",
-        "confirm_description": "Le processus sera arrêté ; le process manager (systemd / pm2) le redémarrera automatiquement.",
-        "warning": "Si vous n'avez pas de process manager configuré, le serveur restera arrêté. À n'utiliser que si vous savez ce que vous faites.",
-        "reload_hint": "La page se rechargera automatiquement dans quelques secondes."
-      },
       "toast": {
         "created": "Sauvegarde créée : {{file}}",
         "deleted": "Sauvegarde supprimée",
-        "uploaded": "Sauvegarde téléversée : {{file}}",
-        "restored": "Restauration terminée"
+        "uploaded": "Sauvegarde téléversée : {{file}}"
+      },
+      "restore_help": {
+        "title": "Comment restaurer {{file}}",
+        "intro": "Une restauration remplace la base de données et les photos : elle ne se lance donc pas d'ici, mais doit être exécutée, service arrêté, par la personne qui gère le serveur du backend.",
+        "step_stop": "Arrêtez toutes les instances du backend et tout autre processus qui écrit dans la même base (bots, planificateur). Avec PM2 : pm2 stop cadenza-backend.",
+        "step_run": "Depuis le dossier de l'application, exécutez :",
+        "step_snapshot": "Le script vérifie l'archive, enregistre un instantané préalable dans backend/data/snapshots/ puis restaure la base de données et les photos.",
+        "step_restart": "S'il se termine sans erreur, redémarrez les instances et vérifiez /api/ready. En cas d'erreur, laissez le service arrêté : le fichier backend/data/restore-maintenance.lock empêche tout nouveau démarrage tant que vous n'avez pas vérifié les données.",
+        "copy": "Copier la commande",
+        "copied": "Commande copiée"
       }
     },
     "messaging": {
@@ -1494,7 +1565,7 @@
         "audience": "Public",
         "audience_target": "Destinataire",
         "body": "Corps",
-        "body_help": "Texte libre. Les sauts de ligne sont conservés.",
+        "body_help": "Prend en charge le Markdown : **gras**, *italique*, listes à puces et liens. Les sauts de ligne sont conservés ; le HTML n'est pas autorisé.",
         "expires_at": "Expire le",
         "expires_at_help": "Laissez vide pour ne jamais faire expirer",
         "pinned": "En évidence",
@@ -1634,6 +1705,21 @@
           "excelExport": "Export Excel périodique"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Limites journalières (facultatives)",
+        "description": "Limites sur une seule journée de cours. Exemple : le Règlement Tchaikovsky 2019 prévoit 9 h/jour au maximum et une pause de 30 min après 7 h consécutives. Adaptez les valeurs au règlement de votre établissement. Laissez les champs vides pour n'appliquer aucune limite.",
+        "max_hours_per_day": "Heures totales max. par jour",
+        "max_hours_per_day_help": "Somme des créneaux d'une même journée, consécutifs ou non. Vide = aucune limite",
+        "break_after_hours": "Pause obligatoire après (heures consécutives)",
+        "break_minutes": "Durée de la pause (minutes)",
+        "break_incoherent": "Remplissez les deux champs de la pause (heures + minutes), ou laissez-les tous deux vides.",
+        "placeholder_example": "ex. {{value}}"
+      }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Forcer l'écrasement même des propositions déjà approuvées. Un plan avec des réservations générées n'est jamais écrasé : il faut d'abord « Annuler la génération »."
     }
   },
   "waitlist": {
@@ -2306,7 +2392,16 @@
       "move_to": "Déplacer le cours",
       "add_new_day": "Nouvelle date"
     },
-    "projectedHours": "Heures annuelles résultantes (aperçu) : {{hours}} h"
+    "projectedHours": "Heures annuelles résultantes (aperçu) : {{hours}} h",
+    "rejectAmendment": {
+      "title": "Refuser la demande de modification",
+      "description": "Indiquez le motif du refus : il est obligatoire et sera affiché à l’enseignant.",
+      "label": "Motif du refus",
+      "placeholder": "Ex. : salle indisponible pour travaux",
+      "required": "Saisissez le motif du refus",
+      "cancel": "Annuler",
+      "confirm": "Refuser"
+    }
   },
   "announcements": {
     "page_title": "Annonces",

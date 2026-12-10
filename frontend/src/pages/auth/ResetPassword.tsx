@@ -17,15 +17,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { passwordResetApi } from '@/api/passwordReset';
 import { httpErrorMessage } from '@/lib/api';
 import { qk } from '@/lib/queryKeys';
-
-const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d).{10,}$/;
+import { newPasswordField } from '@/lib/passwordPolicy';
 
 const schema = z
   .object({
-    newPassword: z
-      .string()
-      .min(10, 'password_min_length')
-      .regex(PASSWORD_REGEX, 'password_complexity'),
+    newPassword: newPasswordField(),
     confirmPassword: z.string(),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -134,6 +130,7 @@ export default function ResetPassword() {
               id="newPassword"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
+              placeholder={t('auth.fields.password_hint')}
               aria-invalid={!!errors.newPassword}
               aria-describedby={errors.newPassword ? 'newPassword-error' : undefined}
               {...register('newPassword')}

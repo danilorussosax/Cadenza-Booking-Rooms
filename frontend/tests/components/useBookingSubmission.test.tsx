@@ -8,7 +8,7 @@ import { useBookingSubmission } from '@/components/bookings/useBookingSubmission
 import type { Booking } from '@/types';
 
 const mocks = vi.hoisted(() => ({
-  user: { id: 1, role: 'docente' },
+  user: { id: 1, role: 'docente', status: 'approved' },
   create: vi.fn(),
   update: vi.fn(),
   createRecurring: vi.fn(),

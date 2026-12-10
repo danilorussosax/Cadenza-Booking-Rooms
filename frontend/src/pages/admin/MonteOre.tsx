@@ -9,7 +9,7 @@ import {
   Briefcase,
   type LucideIcon,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { monteOreAdminApi, type MonteOreProposal } from '@/api/monteOre';
 import { ContractTypesPanel } from '@/components/admin/ContractTypesPanel';
 import { AdminAcademicYearSelector } from '@/components/monteOre/AcademicYearSelector';
@@ -63,7 +63,17 @@ const MACRO_TABS: MacroTabDef[] = [
 ];
 
 export default function AdminMonteOre() {
-  const [macroTab, setMacroTab] = useState<MacroTab>('proposals');
+  // Scheda nel query param `?tab=` (deep link, es. dalla card «Variazioni
+  // Monte Ore» di Approvazioni → ?tab=amendments). Valore assente o ignoto →
+  // Proposte.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const macroTab: MacroTab = MACRO_TABS.find((d) => d.value === requestedTab)?.value ?? 'proposals';
+  const setMacroTab = (value: MacroTab) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', value);
+    setSearchParams(next, { replace: true });
+  };
   const [statusFilter, setStatusFilter] = useState<MonteOreProposal['status'] | 'all'>('submitted');
   // AA selezionato globalmente per la pagina admin (proposals, amendments,
   // ecc.). Risolto al primo render dal componente AdminAcademicYearSelector

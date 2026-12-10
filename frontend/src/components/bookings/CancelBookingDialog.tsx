@@ -30,6 +30,8 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Una richiesta ancora in attesa di approvazione si «ritira»: stessa API.
+  const pending = booking?.status === 'pending_approval';
 
   const cancelMutation = useMutation({
     mutationFn: () => {
@@ -56,9 +58,15 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
     <Dialog open={!!booking} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Annullare la prenotazione?</DialogTitle>
+          <DialogTitle>
+            {t(pending ? 'booking.cancel_dialog.title_pending' : 'booking.cancel_dialog.title')}
+          </DialogTitle>
           <DialogDescription>
-            L’aula tornerà disponibile per gli altri utenti. L’operazione è irreversibile.
+            {t(
+              pending
+                ? 'booking.cancel_dialog.description_pending'
+                : 'booking.cancel_dialog.description',
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -69,7 +77,7 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="reason">Motivazione (opzionale)</Label>
+          <Label htmlFor="reason">{t('booking.cancel_dialog.reason_label')}</Label>
           <Textarea
             id="reason"
             rows={3}
@@ -77,13 +85,13 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            placeholder="Es. impegno sopraggiunto"
+            placeholder={t('booking.cancel_dialog.reason_placeholder')}
           />
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={cancelMutation.isPending}>
-            Mantieni
+            {t('booking.cancel_dialog.keep')}
           </Button>
           <Button
             variant="destructive"
@@ -95,7 +103,7 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
             {cancelMutation.isPending ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
-              'Annulla prenotazione'
+              t(pending ? 'booking.cancel_dialog.confirm_pending' : 'booking.cancel_dialog.confirm')
             )}
           </Button>
         </DialogFooter>

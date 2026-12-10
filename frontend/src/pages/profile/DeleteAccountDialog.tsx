@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { gdprApi } from '@/api/gdpr';
 import { httpErrorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ export function DeleteAccountDialog({
   userEmail: string;
   onDeleted: () => void;
 }) {
+  const { t } = useTranslation();
   const [confirmText, setConfirmText] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -53,13 +55,8 @@ export function DeleteAccountDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Eliminare definitivamente l'account?</DialogTitle>
-          <DialogDescription>
-            L'operazione è irreversibile. I tuoi dati anagrafici saranno anonimizzati, le
-            prenotazioni future cancellate, e la sessione corrente verrà chiusa. Le prenotazioni
-            storiche e gli audit log saranno conservati in forma non riconducibile a te per i
-            periodi previsti dalla legge.
-          </DialogDescription>
+          <DialogTitle>{t('profile.delete_dialog.title')}</DialogTitle>
+          <DialogDescription>{t('profile.delete_dialog.description')}</DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -70,7 +67,7 @@ export function DeleteAccountDialog({
 
         <div className="space-y-2">
           <Label htmlFor="confirm-email">
-            Per confermare, digita la tua email: <strong>{userEmail}</strong>
+            {t('profile.delete_dialog.confirm_label')} <strong>{userEmail}</strong>
           </Label>
           <Input
             id="confirm-email"
@@ -91,7 +88,7 @@ export function DeleteAccountDialog({
             }}
             disabled={mutation.isPending}
           >
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             variant="destructive"
@@ -103,7 +100,7 @@ export function DeleteAccountDialog({
             {mutation.isPending ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
-              'Elimina definitivamente'
+              t('profile.delete_dialog.confirm')
             )}
           </Button>
         </DialogFooter>

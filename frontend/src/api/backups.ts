@@ -60,26 +60,6 @@ export interface BackupCreatedResponse {
   deleted: string[];
 }
 
-export interface RestoreResponse {
-  ok: true;
-  restoredFile: string;
-  preRestoreSnapshot: string;
-  manifest: {
-    version: number;
-    createdAt: string;
-    dialect: string;
-    appVersion?: string;
-  };
-  restored: {
-    db: boolean;
-    uploads: boolean;
-    savedDbBackup: string | null;
-    savedUploadsBackup: string | null;
-  };
-  durationMs: number;
-  message: string;
-}
-
 export const backupsApi = {
   list: () => api<BackupsListResponse>('/api/admin/backups'),
 
@@ -95,11 +75,8 @@ export const backupsApi = {
 
   remove: (file: string) => api<{ ok: true }>(`/api/admin/backups/${file}`, { method: 'DELETE' }),
 
-  restore: (file: string) =>
-    api<RestoreResponse>(`/api/admin/backups/${file}/restore`, {
-      method: 'POST',
-      body: { confirm: 'RESTORE' },
-    }),
+  // Nessun client per POST /:file/restore: il server risponde sempre 409
+  // RESTORE_OFFLINE_REQUIRED (ripristino solo offline, backend/scripts/restore.js).
 
   restart: () => api<{ message: string }>('/api/admin/backups/restart', { method: 'POST' }),
 

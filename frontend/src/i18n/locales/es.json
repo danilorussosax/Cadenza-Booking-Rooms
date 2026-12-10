@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "Pendiente de aprobación",
-      "subtitle": "Tu cuenta de docente ha sido registrada correctamente. Un administrador la revisará en breve: tendrás acceso completo en cuanto sea aprobada.",
+      "subtitle": "Tu cuenta ha sido registrada correctamente. Un administrador la revisará en breve: tendrás acceso completo en cuanto sea aprobada.",
       "rejected_title": "Cuenta rechazada",
       "rejected_subtitle": "El administrador ha rechazado tu solicitud de registro. Para más información contacta con la secretaría.",
       "verify_status": "Comprobar estado",
@@ -229,20 +229,19 @@
       "email_institutional": "Email institucional",
       "email_placeholder": "nombre.apellido@conservatorio.es",
       "password": "Contraseña",
-      "password_placeholder_min": "Al menos 8 caracteres",
       "role": "Rol",
       "matricola": "Matrícula",
       "matricola_placeholder": "ej. 12345",
       "course": "Curso",
       "course_placeholder": "Selecciona un curso",
       "course_placeholder_optional": "Selecciona (opcional)",
-      "course_loading": "Cargando cursos…"
+      "course_loading": "Cargando cursos…",
+      "password_hint": "Al menos 10 caracteres, con una mayúscula y un número"
     },
     "validation": {
       "email_invalid": "Email no válido",
       "email_required": "Introduce un email válido",
       "password_required": "La contraseña es obligatoria",
-      "password_min": "La contraseña debe tener al menos 8 caracteres",
       "password_min_length": "La contraseña debe tener al menos 10 caracteres",
       "password_complexity": "La contraseña debe contener al menos una mayúscula y un número",
       "password_mismatch": "Las contraseñas no coinciden",
@@ -251,7 +250,8 @@
       "matricola_required_student": "La matrícula es obligatoria para los estudiantes",
       "course_required": "Selecciona tu curso",
       "passwords_mismatch": "Las contraseñas no coinciden",
-      "confirm_password_required": "Confirma la nueva contraseña"
+      "confirm_password_required": "Confirma la nueva contraseña",
+      "password_policy": "La contraseña debe tener al menos 10 caracteres, con al menos una mayúscula y un número"
     },
     "auth_layout": {
       "tagline": "Estudia, ensaya, actúa.",
@@ -550,6 +550,34 @@
       "cancelled": "Cancelada",
       "completed": "Completada",
       "no_show": "No asistió"
+    },
+    "untitled": "Reserva",
+    "action_cancel": "Cancelar",
+    "action_withdraw": "Retirar",
+    "cancel_dialog": {
+      "title": "¿Cancelar la reserva?",
+      "title_pending": "¿Retirar la solicitud?",
+      "description": "El aula volverá a estar disponible para los demás usuarios. La operación es irreversible.",
+      "description_pending": "La solicitud aún no ha sido aprobada: al retirarla, la administración ya no tendrá que evaluarla. La operación es irreversible.",
+      "reason_label": "Motivo (opcional)",
+      "reason_placeholder": "Ej. imprevisto",
+      "keep": "Mantener",
+      "confirm": "Cancelar reserva",
+      "confirm_pending": "Retirar solicitud"
+    },
+    "rule_hint": {
+      "title": "Límites de tu rol ({{role}})",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} horas",
+      "advance_hours": "{{count}} h",
+      "advance_days": "{{count}} d",
+      "duration": "Duración: {{min}} – {{max}}",
+      "advance": "Antelación: entre {{min}} y {{days}} días antes del inicio",
+      "window": "Franja horaria: {{start}} – {{end}}",
+      "maximums": "Máximos: {{active}} reservas activas · {{week}} h/semana · {{day}} h/día",
+      "cancellation": "Cancelación: al menos {{hours}} h antes del inicio",
+      "interval": "Pausa mínima entre reservas: {{duration}}",
+      "recurring": "Recurrencias semanales permitidas"
     }
   },
   "rooms": {
@@ -616,7 +644,10 @@
       "matricola": "Matrícula",
       "course": "Curso",
       "save": "Guardar cambios",
-      "saved": "Perfil actualizado"
+      "saved": "Perfil actualizado",
+      "email": "Email",
+      "email_readonly": "El email no se puede modificar. Contacta con un administrador para cambiarlo.",
+      "no_course": "Ningún curso"
     },
     "notifications": {
       "title": "Notificaciones por email",
@@ -641,7 +672,9 @@
       "matricola": "Matrícula",
       "last_login": "Último acceso",
       "registered": "Registrado",
-      "providers": "Proveedores vinculados"
+      "providers": "Proveedores vinculados",
+      "id": "ID",
+      "refresh": "Recargar datos"
     },
     "bot_bindings": {
       "title": "Bot messaging",
@@ -702,6 +735,50 @@
         "disabled": "2FA desactivado",
         "recovery_regenerated": "Nuevos códigos de recuperación generados"
       }
+    },
+    "password": {
+      "title": "Seguridad · Cambio de contraseña",
+      "oauth_notice": "Has iniciado sesión con un proveedor externo (Google/Microsoft). Establece una contraseña si quieres acceder también con email y contraseña: deja vacía la contraseña actual si nunca has establecido una.",
+      "current": "Contraseña actual",
+      "current_placeholder_oauth": "Déjalo vacío si nunca has establecido una",
+      "new": "Nueva contraseña",
+      "confirm": "Confirma la nueva contraseña",
+      "confirm_placeholder": "Repite la nueva contraseña",
+      "submit": "Actualizar contraseña"
+    },
+    "photo": {
+      "change": "Cambiar",
+      "upload": "Subir foto",
+      "remove": "Quitar foto",
+      "alt": "Foto de perfil",
+      "formats": "PNG · JPG · WEBP · máx. 2 MB"
+    },
+    "privacy": {
+      "title": "Privacidad y datos personales",
+      "documents": "Documentos",
+      "privacy_policy": "Política de privacidad (v. {{version}})",
+      "terms": "Términos del servicio (v. {{version}})",
+      "consents_title": "Tus consentimientos",
+      "consent_privacy": "Aviso de privacidad",
+      "consent_terms": "Términos del servicio",
+      "consent_marketing": "Comunicaciones promocionales (marketing)",
+      "consent_none": "— ninguna elección registrada",
+      "consent_granted": "aceptado",
+      "consent_refused": "rechazado",
+      "marketing_title": "Comunicaciones promocionales",
+      "marketing_help": "Boletín sobre las iniciativas del Instituto. Revocable en cualquier momento.",
+      "marketing_aria": "Consentimiento de marketing",
+      "gdpr_title": "Derechos RGPD",
+      "gdpr_help": "Puedes descargar una copia de tus datos o solicitar la eliminación de tu cuenta en cualquier momento.",
+      "export": "Descargar mis datos (JSON)",
+      "delete": "Eliminar mi cuenta",
+      "admin_cannot_delete": "Las cuentas de administrador no pueden eliminarse a sí mismas: contacta con otro administrador para la eliminación."
+    },
+    "delete_dialog": {
+      "title": "¿Eliminar definitivamente la cuenta?",
+      "description": "La operación es irreversible. Tus datos personales se anonimizarán, las reservas futuras se cancelarán y la sesión actual se cerrará. Las reservas históricas y los registros de auditoría se conservarán sin vincularse a ti durante los plazos previstos por la ley.",
+      "confirm_label": "Para confirmar, escribe tu email:",
+      "confirm": "Eliminar definitivamente"
     }
   },
   "admin": {
@@ -810,7 +887,9 @@
         "new_password": "Nueva contraseña",
         "active": "Cuenta activa",
         "submit_create": "Crear usuario",
-        "submit_update": "Guardar cambios"
+        "submit_update": "Guardar cambios",
+        "password_initial": "Contraseña inicial",
+        "password_new": "Nueva contraseña (déjala vacía para no cambiarla)"
       }
     },
     "messaging": {
@@ -901,7 +980,7 @@
     },
     "backups": {
       "title": "Copias de seguridad y restauración",
-      "subtitle": "Snapshots automáticos diarios de la base de datos y de las fotos. La restauración requiere confirmación explícita y crea un snapshot de seguridad pre-restauración.",
+      "subtitle": "Instantáneas diarias automáticas de la base de datos y las fotos. La restauración se ejecuta con el servicio detenido, desde la línea de comandos del servidor.",
       "create_now": "Crear copia ahora",
       "upload": "Subir copia externa",
       "scheduler": {
@@ -930,7 +1009,7 @@
         "f_keep_weekly": "Copias semanales",
         "f_keep_monthly": "Copias mensuales",
         "f_auto_restart": "Reinicio del backend habilitado",
-        "f_auto_restart_help": "Habilita el botón \"Reiniciar\" en la tarjeta post-restauración (requiere process manager).",
+        "f_auto_restart_help": "Permite reiniciar el backend mediante la API (POST /api/admin/backups/restart); requiere un gestor de procesos.",
         "f_dir": "Carpeta de copias"
       },
       "list": {
@@ -941,34 +1020,26 @@
         "col_size": "Tamaño",
         "col_actions": "Acciones",
         "download": "Descargar",
-        "restore": "Restaurar"
-      },
-      "restore_dialog": {
-        "title": "¿Restaurar {{file}}?",
-        "description": "Se creará un snapshot de seguridad pre-restauración y, a continuación, la base de datos y las fotos serán reemplazadas por el contenido de la copia. La operación es irreversible salvo que se reutilice el snapshot pre-restauración.",
-        "confirm": "Sí, restaurar ahora"
+        "restore": "Cómo restaurar"
       },
       "delete_dialog": {
         "title": "¿Eliminar la copia {{file}}?",
         "description": "El archivo se eliminará definitivamente del disco."
       },
-      "restore_success": {
-        "title": "Restauración completada: {{file}}",
-        "pre_snapshot": "Snapshot pre-restauración creado: {{file}}. Úsalo para hacer rollback si es necesario.",
-        "help": "Para aplicar el esquema actual y recargar el pool de la base de datos, reinicia el backend."
-      },
-      "restart": {
-        "button": "Reiniciar el backend",
-        "confirm_title": "¿Reiniciar el backend?",
-        "confirm_description": "El proceso será terminado; el process manager (systemd / pm2) lo reiniciará automáticamente.",
-        "warning": "Si no tienes un process manager configurado, el servidor permanecerá apagado. Úsalo solo si sabes lo que haces.",
-        "reload_hint": "La página se recargará automáticamente en unos segundos."
-      },
       "toast": {
         "created": "Copia creada: {{file}}",
         "deleted": "Copia eliminada",
-        "uploaded": "Copia subida: {{file}}",
-        "restored": "Restauración completada"
+        "uploaded": "Copia subida: {{file}}"
+      },
+      "restore_help": {
+        "title": "Cómo restaurar {{file}}",
+        "intro": "La restauración sustituye la base de datos y las fotos, por lo que no se inicia desde aquí: debe ejecutarla, con el servicio detenido, quien gestiona el servidor del backend.",
+        "step_stop": "Detén todas las instancias del backend y cualquier otro proceso que escriba en la misma base de datos (bots, programador). Con PM2: pm2 stop cadenza-backend.",
+        "step_run": "Desde la carpeta de la aplicación ejecuta:",
+        "step_snapshot": "El script verifica el archivo, guarda una instantánea previa en backend/data/snapshots/ y luego restaura la base de datos y las fotos.",
+        "step_restart": "Si termina sin errores, reinicia las instancias y comprueba /api/ready. En caso de error deja el servicio detenido: el archivo backend/data/restore-maintenance.lock impide nuevos arranques hasta que hayas verificado los datos.",
+        "copy": "Copiar comando",
+        "copied": "Comando copiado"
       }
     },
     "structure": {
@@ -1494,7 +1565,7 @@
         "audience": "Público",
         "audience_target": "Destinatario",
         "body": "Cuerpo",
-        "body_help": "Texto libre. Los saltos de línea se conservan.",
+        "body_help": "Admite Markdown: **negrita**, *cursiva*, listas con viñetas y enlaces. Los saltos de línea se conservan; no se admite HTML.",
         "expires_at": "Caduca el",
         "expires_at_help": "Deja vacío para no caducar nunca",
         "pinned": "Destacado",
@@ -1634,6 +1705,21 @@
           "excelExport": "Exportación periódica de Excel"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Límites diarios (opcionales)",
+        "description": "Límites para un solo día de clase. Ejemplo: el Reglamento Tchaikovsky 2019 prevé un máximo de 9 h/día y una pausa de 30 min tras 7 h consecutivas. Adapta los valores al reglamento de tu institución. Deja los campos vacíos para no aplicar el límite.",
+        "max_hours_per_day": "Máx. horas totales en un día",
+        "max_hours_per_day_help": "Suma de las franjas del mismo día, aunque no sean consecutivas. Vacío = sin límite",
+        "break_after_hours": "Pausa obligatoria tras (horas consecutivas)",
+        "break_minutes": "Duración de la pausa (minutos)",
+        "break_incoherent": "Rellena ambos campos de la pausa (horas + minutos) o déjalos ambos vacíos.",
+        "placeholder_example": "ej. {{value}}"
+      }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Forzar la sobrescritura incluso de las propuestas ya aprobadas. Un plan con reservas generadas nunca se sobrescribe: antes hay que usar «Anular generación»."
     }
   },
   "waitlist": {
@@ -2306,7 +2392,16 @@
       "move_to": "Mover clase",
       "add_new_day": "Nueva fecha"
     },
-    "projectedHours": "Horas anuales resultantes (vista previa): {{hours}} h"
+    "projectedHours": "Horas anuales resultantes (vista previa): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Rechazar variación",
+      "description": "Indica el motivo del rechazo: es obligatorio y se mostrará al docente.",
+      "label": "Motivo del rechazo",
+      "placeholder": "Ej. aula no disponible por obras",
+      "required": "Introduce el motivo del rechazo",
+      "cancel": "Cancelar",
+      "confirm": "Rechazar"
+    }
   },
   "announcements": {
     "page_title": "Tablón de anuncios",

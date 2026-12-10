@@ -39,6 +39,7 @@ import { BookingRuleHint } from './BookingRuleHint';
 import { BookingSuggestionsPanel } from './BookingSuggestionsPanel';
 import type { Booking, BookingSuggestion, BookingType } from '@/types';
 import { isAdminUser } from '@/lib/roles';
+import { recurringAllowed, useRoleRule } from './useRoleRule';
 
 interface Props {
   open: boolean;
@@ -95,6 +96,8 @@ export function BookingFormDialog({
     onSubmit,
   } = useBookingSubmission({ open, booking, onOpenChange, onCreated });
   const isAdmin = isAdminUser(currentUser);
+  // «Ripeti» solo se la regola del ruolo lo consente (altrimenti il server risponde 403).
+  const canRecur = recurringAllowed(useRoleRule(currentUser?.role));
   const tBookingError = (key?: string) => (key ? t(`booking.form_validation.${key}`) : undefined);
 
   const initialValues = useMemo<FormValues>(() => {
@@ -408,7 +411,7 @@ export function BookingFormDialog({
               ha senso "rendere ricorrente" un singolo record (sarebbe una
               nuova creazione). Form completo con frequency, byWeekday,
               endDate, excludeDates, skipConflicts e preview live. */}
-            {!isEdit && (
+            {!isEdit && canRecur && (
               <RecurrenceForm
                 value={recurrence}
                 onChange={setRecurrence}

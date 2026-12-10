@@ -67,24 +67,24 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-xl">
           <Lock className="h-5 w-5 text-muted-foreground" />
-          Privacy e dati personali
+          {t('profile.privacy.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-5 pt-0 sm:pt-0">
         {/* Documenti legali */}
         <div className="space-y-2">
-          <p className="text-sm font-medium">Documenti</p>
+          <p className="text-sm font-medium">{t('profile.privacy.documents')}</p>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" size="sm">
               <Link to="/privacy-policy">
                 <FileText className="h-3.5 w-3.5" />
-                Privacy Policy (v. {PRIVACY_POLICY_VERSION})
+                {t('profile.privacy.privacy_policy', { version: PRIVACY_POLICY_VERSION })}
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm">
               <Link to="/terms">
                 <FileText className="h-3.5 w-3.5" />
-                Termini di servizio (v. {TERMS_VERSION})
+                {t('profile.privacy.terms', { version: TERMS_VERSION })}
               </Link>
             </Button>
           </div>
@@ -94,17 +94,20 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
 
         {/* Stato consensi */}
         <div className="space-y-2">
-          <p className="text-sm font-medium">I tuoi consensi</p>
+          <p className="text-sm font-medium">{t('profile.privacy.consents_title')}</p>
           {consentsQuery.isLoading ? (
             <p className="text-xs text-muted-foreground">
-              <LoaderCircle className="inline h-3 w-3 animate-spin" /> Caricamento…
+              <LoaderCircle className="inline h-3 w-3 animate-spin" /> {t('common.loading')}
             </p>
           ) : (
             <ul className="space-y-1 text-xs text-muted-foreground">
-              <ConsentRow label="Informativa privacy" record={consents.privacy_policy} />
-              <ConsentRow label="Termini di servizio" record={consents.terms} />
               <ConsentRow
-                label="Comunicazioni promozionali (marketing)"
+                label={t('profile.privacy.consent_privacy')}
+                record={consents.privacy_policy}
+              />
+              <ConsentRow label={t('profile.privacy.consent_terms')} record={consents.terms} />
+              <ConsentRow
+                label={t('profile.privacy.consent_marketing')}
                 record={consents.marketing}
               />
             </ul>
@@ -112,10 +115,8 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
 
           <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
             <div className="pr-3">
-              <p className="text-sm font-medium">Comunicazioni promozionali</p>
-              <p className="text-xs text-muted-foreground">
-                Newsletter su iniziative dell'Istituto. Revocabile in qualsiasi momento.
-              </p>
+              <p className="text-sm font-medium">{t('profile.privacy.marketing_title')}</p>
+              <p className="text-xs text-muted-foreground">{t('profile.privacy.marketing_help')}</p>
             </div>
             <Switch
               checked={marketingGranted}
@@ -123,7 +124,7 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
               onCheckedChange={(v) => {
                 marketingMutation.mutate(v);
               }}
-              aria-label="Consenso marketing"
+              aria-label={t('profile.privacy.marketing_aria')}
             />
           </div>
         </div>
@@ -132,11 +133,8 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
 
         {/* Diritti GDPR */}
         <div className="space-y-2">
-          <p className="text-sm font-medium">Diritti GDPR</p>
-          <p className="text-xs text-muted-foreground">
-            Puoi scaricare una copia dei tuoi dati o richiedere la cancellazione del tuo account in
-            qualsiasi momento.
-          </p>
+          <p className="text-sm font-medium">{t('profile.privacy.gdpr_title')}</p>
+          <p className="text-xs text-muted-foreground">{t('profile.privacy.gdpr_help')}</p>
 
           <div className="flex flex-wrap gap-2">
             <Button
@@ -153,7 +151,7 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
               ) : (
                 <Download className="h-3.5 w-3.5" />
               )}
-              Scarica i miei dati (JSON)
+              {t('profile.privacy.export')}
             </Button>
 
             {!isAdminUser(user) && (
@@ -167,14 +165,13 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
                 }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Elimina il mio account
+                {t('profile.privacy.delete')}
               </Button>
             )}
           </div>
           {isAdminUser(user) && (
             <p className="text-[11px] text-muted-foreground">
-              Gli account amministratore non possono auto-eliminarsi: contatta un altro
-              amministratore per la cancellazione.
+              {t('profile.privacy.admin_cannot_delete')}
             </p>
           )}
         </div>
@@ -201,11 +198,12 @@ function ConsentRow({
   label: string;
   record: { granted: boolean; policyVersion: string; decidedAt: string } | undefined;
 }) {
+  const { t } = useTranslation();
   if (!record) {
     return (
       <li className="flex items-center justify-between gap-3">
         <span>{label}</span>
-        <span className="text-muted-foreground">— nessuna scelta registrata</span>
+        <span className="text-muted-foreground">{t('profile.privacy.consent_none')}</span>
       </li>
     );
   }
@@ -213,8 +211,10 @@ function ConsentRow({
     <li className="flex items-center justify-between gap-3">
       <span>{label}</span>
       <span className={cn(record.granted ? 'text-emerald-600' : 'text-muted-foreground')}>
-        {record.granted ? 'accettato' : 'rifiutato'} · v. {record.policyVersion} ·{' '}
-        {dayjs(record.decidedAt).format('DD MMM YYYY')}
+        {record.granted
+          ? t('profile.privacy.consent_granted')
+          : t('profile.privacy.consent_refused')}{' '}
+        · v. {record.policyVersion} · {dayjs(record.decidedAt).format('DD MMM YYYY')}
       </span>
     </li>
   );

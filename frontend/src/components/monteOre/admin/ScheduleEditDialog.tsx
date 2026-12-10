@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SCHEDULE_DAYS } from '@/lib/monteOreSchedule';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ShieldAlert } from 'lucide-react';
@@ -122,7 +123,7 @@ export function ScheduleEditDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                {SCHEDULE_DAYS.map((d) => (
                   <SelectItem key={d} value={String(d)}>
                     {DAYS_IT[d]}
                   </SelectItem>

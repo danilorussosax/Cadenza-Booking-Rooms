@@ -39,10 +39,33 @@ vi.mock('@/api/users', () => ({
   },
 }));
 
+vi.mock('@/api/rules', () => ({
+  rulesApi: { get: vi.fn() },
+}));
+
 import { bookingsApi } from '@/api/bookings';
+import { rulesApi } from '@/api/rules';
 import { roomsApi } from '@/api/rooms';
 import { waitlistApi } from '@/api/waitlist';
 import { BookingFormDialog } from '@/components/bookings/BookingFormDialog';
+
+const rule = (allowRecurring: boolean) => ({
+  rule: {
+    role: 'docente',
+    minBookingDurationMinutes: 30,
+    maxBookingDurationMinutes: 240,
+    minAdvanceHours: 1,
+    maxAdvanceDays: 14,
+    maxActiveBookings: 10,
+    maxHoursPerWeek: 20,
+    maxHoursPerDay: 6,
+    cancellationDeadlineHours: 2,
+    minIntervalBetweenBookingsMinutes: 0,
+    allowedStartTime: null,
+    allowedEndTime: null,
+    allowRecurring,
+  },
+});
 
 const mockedBookings = bookingsApi as unknown as { create: ReturnType<typeof vi.fn> };
 const mockedRooms = roomsApi as unknown as { list: ReturnType<typeof vi.fn> };
@@ -64,6 +87,23 @@ describe('<BookingFormDialog />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockedRooms.list.mockResolvedValue({ rooms: sampleRooms });
+    vi.mocked(rulesApi.get).mockResolvedValue(rule(true) as never);
+  });
+
+  it('offre «Ripeti» se la regola del ruolo ammette le ricorrenze', async () => {
+    renderWithProviders(<BookingFormDialog open={true} onOpenChange={() => {}} />);
+    expect(await screen.findByText('booking.form.recurring')).toBeInTheDocument();
+  });
+
+  it('nasconde «Ripeti» se la regola del ruolo lo vieta (allowRecurring=false)', async () => {
+    vi.mocked(rulesApi.get).mockResolvedValue(rule(false) as never);
+    renderWithProviders(<BookingFormDialog open={true} onOpenChange={() => {}} />);
+    expect(rulesApi.get).toHaveBeenCalledWith('docente');
+    // Il riquadro dei limiti compare quando la regola è arrivata.
+    expect(
+      await screen.findByText(/booking\.rule_hint\.title|Limiti del tuo ruolo/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('booking.form.recurring')).not.toBeInTheDocument();
   });
 
   it('renderizza il dialog quando open=true', async () => {

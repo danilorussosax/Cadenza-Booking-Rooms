@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { qk } from '@/lib/queryKeys';
+import { MarkdownText } from '@/components/MarkdownText';
 
 /**
  * Pagina "Bacheca avvisi" — elenco completo per l'utente loggato.
@@ -67,7 +68,7 @@ export default function AnnouncementsPage() {
                   )}
                 </div>
                 <h2 className="font-display text-xl font-medium leading-tight">{a.title}</h2>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{a.body}</p>
+                <MarkdownText className="text-sm leading-relaxed">{a.body}</MarkdownText>
                 <p className="text-[11px] text-muted-foreground">
                   {dayjs(a.publishedAt).format('dddd D MMMM YYYY · HH:mm')}
                   {a.expiresAt && (
