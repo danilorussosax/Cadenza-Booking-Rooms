@@ -9,9 +9,50 @@ import (
 )
 
 type Querier interface {
+	GetBuilding(ctx context.Context, id int32) (Building, error)
+	GetCourse(ctx context.Context, id int32) (Course, error)
+	// GET /api/structure/institutes/public: anagrafica e dati legali del primo
+	// istituto, per login, privacy policy e termini. Solo le colonne esposte.
+	GetPublicInstituteInfo(ctx context.Context) (GetPublicInstituteInfoRow, error)
+	// GET /api/public/institute: i soli dati minimi del primo istituto.
+	GetPublicInstituteSummary(ctx context.Context) (GetPublicInstituteSummaryRow, error)
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)
+	// GET /api/structure/buildings. institute_ids NULL = nessun filtro.
+	ListBuildings(ctx context.Context, instituteIds []int32) ([]Building, error)
+	// GET /api/course-levels. course_levels non è paranoid nella 1.x.
+	ListCourseLevels(ctx context.Context) ([]CourseLevel, error)
+	// GET /api/courses: solo i corsi attivi salvo only_active = false.
+	ListCourses(ctx context.Context, onlyActive bool) ([]Course, error)
+	// Attrezzature (include "equipment") delle aule indicate, raggruppate per
+	// aula e ordinate per nome (vedi ListRoomsByBuildingIDs).
+	ListEquipmentByRoomIDs(ctx context.Context, roomIds []int32) ([]Equipment, error)
+	// Istituti (include "institute") degli edifici indicati.
+	ListInstitutesByIDs(ctx context.Context, ids []int32) ([]Institute, error)
+	// Aule (include "rooms") degli edifici indicati, raggruppate per edificio.
+	// La 1.x non ordina gli include (ordine del piano di esecuzione): qui per
+	// nome, come risponde il server E2E della 1.x.
+	ListRoomsByBuildingIDs(ctx context.Context, buildingIds []int32) ([]Room, error)
+	// Struttura in sola lettura: istituti, edifici, aule, attrezzature, corsi e
+	// livelli (internal/api/structureapi).
+	//
+	// Gli include annidati di Sequelize si ricostruiscono in Go a partire da
+	// query separate, sempre in numero costante (niente N+1):
+	//   - le relazioni 1:1 obbligatorie (aula → edificio) sono una JOIN con
+	//     sqlc.embed;
+	//   - le collezioni (edificio → aule, aula → attrezzature) e le relazioni
+	//     facoltative (edificio → istituto) sono una seconda query per lotto,
+	//     "= ANY($1)" sugli id della prima: una JOIN moltiplicherebbe le righe
+	//     del padre per ogni figlio.
+	//
+	// Tutte le tabelle tranne course_levels sono paranoid nella 1.x: le righe con
+	// "deletedAt" valorizzato non esistono per l'applicazione, nemmeno dentro gli
+	// include (Sequelize aggiunge il filtro anche nella clausola ON).
+	// GET /api/structure/rooms. L'INNER JOIN sull'edificio non cancellato esclude
+	// le aule rimaste orfane di un edificio soft-deleted (required: true nella
+	// 1.x). building_ids NULL = nessun filtro; un array vuoto non trova nulla.
+	ListRoomsWithBuilding(ctx context.Context, arg ListRoomsWithBuildingParams) ([]ListRoomsWithBuildingRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
