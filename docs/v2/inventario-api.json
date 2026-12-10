@@ -566,28 +566,16 @@
       "path": "/api/admin/monte-ore/:id",
       "access": "admin",
       "module": "monteOre",
-      "middleware": [
-        "requireModuleEnabled(monteOre)",
-        "authenticate",
-        "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
-      ],
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 147
+      "line": 127
     },
     {
       "method": "GET",
       "path": "/api/admin/monte-ore/:id/amendments",
       "access": "admin",
       "module": "monteOre",
-      "middleware": [
-        "requireModuleEnabled(monteOre)",
-        "authenticate",
-        "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
-      ],
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
       "file": "backend/routes/monteOre/amendmentDecisions.js",
       "line": 13
     },
@@ -600,11 +588,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/amendmentDecisions.js",
-      "line": 47
+      "line": 48
     },
     {
       "method": "POST",
@@ -615,11 +602,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/amendmentDecisions.js",
-      "line": 81
+      "line": 83
     },
     {
       "method": "POST",
@@ -630,11 +616,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 248
+      "line": 242
     },
     {
       "method": "POST",
@@ -645,26 +630,19 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 270
+      "line": 280
     },
     {
       "method": "GET",
       "path": "/api/admin/monte-ore/:id/preview",
       "access": "admin",
       "module": "monteOre",
-      "middleware": [
-        "requireModuleEnabled(monteOre)",
-        "authenticate",
-        "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
-      ],
+      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireRole(admin)"],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 232
+      "line": 220
     },
     {
       "method": "POST",
@@ -675,11 +653,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 240
+      "line": 228
     },
     {
       "method": "POST",
@@ -690,8 +667,7 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
       "line": 261
@@ -705,8 +681,7 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/amendmentDecisions.js",
       "line": 29
@@ -720,11 +695,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 317
+      "line": 339
     },
     {
       "method": "POST",
@@ -735,11 +709,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 209
+      "line": 190
     },
     {
       "method": "DELETE",
@@ -750,11 +723,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 218
+      "line": 205
     },
     {
       "method": "PATCH",
@@ -765,11 +737,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 195
+      "line": 175
     },
     {
       "method": "POST",
@@ -780,11 +751,10 @@
         "requireModuleEnabled(monteOre)",
         "authenticate",
         "requireRole(admin)",
-        "authenticate",
-        "requireRole(admin)"
+        "rejectArchivedYear"
       ],
       "file": "backend/routes/monteOre/adminProposals.js",
-      "line": 297
+      "line": 313
     },
     {
       "method": "POST",
@@ -2080,164 +2050,254 @@
     {
       "method": "GET",
       "path": "/api/monte-ore/me",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 63
+      "line": 70
     },
     {
       "method": "PUT",
       "path": "/api/monte-ore/me",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 130
+      "line": 137
     },
     {
       "method": "GET",
       "path": "/api/monte-ore/me/amendments",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 323
+      "line": 344
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/amendments",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 275
+      "line": 284
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/amendments/add-new-day",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
       "line": 81
     },
     {
       "method": "GET",
       "path": "/api/monte-ore/me/calendar",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherCalendar.js",
       "line": 28
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/regenerate-slots",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherCalendar.js",
-      "line": 56
+      "line": 62
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/schedules",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 156
+      "line": 163
     },
     {
       "method": "DELETE",
       "path": "/api/monte-ore/me/schedules/:id",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 203
+      "line": 222
     },
     {
       "method": "PATCH",
       "path": "/api/monte-ore/me/schedules/:id",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 181
+      "line": 194
     },
     {
       "method": "GET",
       "path": "/api/monte-ore/me/slots",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherCalendar.js",
-      "line": 78
+      "line": 90
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/slots/:id/change-room",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 190
+      "line": 192
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/slots/:id/change-time",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 149
+      "line": 150
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/slots/:id/move-to",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 229
+      "line": 232
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/slots/:id/toggle",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherCalendar.js",
-      "line": 103
+      "line": 115
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/slots/select",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherAmendments.js",
-      "line": 291
+      "line": 306
     },
     {
       "method": "POST",
       "path": "/api/monte-ore/me/submit",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 234
+      "line": 259
     },
     {
       "method": "GET",
       "path": "/api/monte-ore/me/threshold",
-      "access": "autenticato",
+      "access": "docente,admin",
       "module": "monteOre",
-      "middleware": ["requireModuleEnabled(monteOre)", "authenticate", "requireApproved"],
+      "middleware": [
+        "requireModuleEnabled(monteOre)",
+        "authenticate",
+        "requireApproved",
+        "requireRole(docente,admin)"
+      ],
       "file": "backend/routes/monteOre/teacherProposals.js",
-      "line": 38
+      "line": 39
     },
     {
       "method": "GET",

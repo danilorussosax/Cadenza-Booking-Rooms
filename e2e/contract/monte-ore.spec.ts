@@ -88,10 +88,9 @@ test.describe('GET /api/monte-ore/me', () => {
     await expectError(submit, 400, 'EMPTY_PATTERN');
   });
 
-  // Difetto 1.x (2026-12-10): la rotta non controlla il ruolo e la GET crea una
-  // MonteOreProposal anche per studenti e admin. La 2.0 deve rifiutare senza
-  // scrivere nulla. Da attivare quando il backend Go (o un fix su main) lo fa.
-  test.fixme('studente → 403 e nessuna proposta creata', async ({ request }) => {
+  // Corretto su main il 2026-12-10 (0bb4d52): le rotte /me* sono per docenti e
+  // admin; prima la GET creava una proposta anche per gli studenti.
+  test('studente → 403', async ({ request }) => {
     const res = await request.get('/api/monte-ore/me', {
       headers: bearer(await login(request, 'studente')),
     });

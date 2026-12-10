@@ -8,7 +8,7 @@ Serve alla fase 0 del [piano 2.0](PIANO_V2.md): ogni riga è un contratto che il
 
 - Endpoint sotto `/api`: **323**
 - Per metodo: DELETE 33, GET 129, PATCH 6, POST 124, PUT 31
-- Per accesso: admin 201, autenticato 90, pubblico 32
+- Per accesso: admin 201, autenticato 72, pubblico 32, docente,admin 18
 - File di route: 70
 
 La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può comunque verificare token o firme dentro l'handler (webhook, kiosk, iCal). I middleware globali su `/api` (rate limit, origin guard, contesto richiesta, audit) non sono ripetuti.
@@ -152,43 +152,43 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 ### `/api/admin/monte-ore` (35)
 
-| Metodo | Percorso                                                                  | Accesso                 | Middleware                        | Sorgente                                    |
-| ------ | ------------------------------------------------------------------------- | ----------------------- | --------------------------------- | ------------------------------------------- |
-| GET    | `/api/admin/monte-ore`                                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:73`      |
-| GET    | `/api/admin/monte-ore/:id`                                                | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:147`     |
-| GET    | `/api/admin/monte-ore/:id/amendments`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentDecisions.js:13`  |
-| POST   | `/api/admin/monte-ore/:id/amendments/:aid/approve`                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentDecisions.js:47`  |
-| POST   | `/api/admin/monte-ore/:id/amendments/:aid/reject`                         | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentDecisions.js:81`  |
-| POST   | `/api/admin/monte-ore/:id/approve`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:248`     |
-| POST   | `/api/admin/monte-ore/:id/generate`                                       | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:270`     |
-| GET    | `/api/admin/monte-ore/:id/preview`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:232`     |
-| POST   | `/api/admin/monte-ore/:id/preview`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:240`     |
-| POST   | `/api/admin/monte-ore/:id/reject`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:261`     |
-| POST   | `/api/admin/monte-ore/:id/revalidate`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentDecisions.js:29`  |
-| POST   | `/api/admin/monte-ore/:id/revert-to-draft`                                | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:317`     |
-| POST   | `/api/admin/monte-ore/:id/schedules`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:209`     |
-| DELETE | `/api/admin/monte-ore/:id/schedules/:sid`                                 | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:218`     |
-| PATCH  | `/api/admin/monte-ore/:id/schedules/:sid`                                 | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:195`     |
-| POST   | `/api/admin/monte-ore/:id/unlock`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminProposals.js:297`     |
-| POST   | `/api/admin/monte-ore/academic-years`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminAcademicYears.js:68`  |
-| POST   | `/api/admin/monte-ore/academic-years/:academicYear/activate-for-teachers` | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminAcademicYears.js:149` |
-| POST   | `/api/admin/monte-ore/academic-years/:academicYear/status`                | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminAcademicYears.js:93`  |
-| POST   | `/api/admin/monte-ore/academic-years/preview`                             | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/adminAcademicYears.js:55`  |
-| GET    | `/api/admin/monte-ore/amendments`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentInbox.js:9`       |
-| GET    | `/api/admin/monte-ore/amendments/pending/count`                           | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/amendmentInbox.js:35`      |
-| GET    | `/api/admin/monte-ore/exam-sessions`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/examSessions.js:16`        |
-| POST   | `/api/admin/monte-ore/exam-sessions`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/examSessions.js:32`        |
-| DELETE | `/api/admin/monte-ore/exam-sessions/:id`                                  | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/examSessions.js:116`       |
-| PATCH  | `/api/admin/monte-ore/exam-sessions/:id`                                  | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/examSessions.js:87`        |
-| POST   | `/api/admin/monte-ore/import`                                             | admin · modulo monteOre | requireModuleEnabled(monteOre), λ | `routes/monteOre/imports.js:72`             |
-| GET    | `/api/admin/monte-ore/import-template.xlsx`                               | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/imports.js:48`             |
-| GET    | `/api/admin/monte-ore/settings`                                           | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/settings.js:60`            |
-| PUT    | `/api/admin/monte-ore/settings`                                           | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/settings.js:75`            |
-| GET    | `/api/admin/monte-ore/settings/list`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/settings.js:49`            |
-| GET    | `/api/admin/monte-ore/suspensions`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/suspensions.js:16`         |
-| POST   | `/api/admin/monte-ore/suspensions`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/suspensions.js:29`         |
-| DELETE | `/api/admin/monte-ore/suspensions/:id`                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/suspensions.js:127`        |
-| PATCH  | `/api/admin/monte-ore/suspensions/:id`                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)    | `routes/monteOre/suspensions.js:94`         |
+| Metodo | Percorso                                                                  | Accesso                 | Middleware                                         | Sorgente                                    |
+| ------ | ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------- | ------------------------------------------- |
+| GET    | `/api/admin/monte-ore`                                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminProposals.js:73`      |
+| GET    | `/api/admin/monte-ore/:id`                                                | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminProposals.js:127`     |
+| GET    | `/api/admin/monte-ore/:id/amendments`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/amendmentDecisions.js:13`  |
+| POST   | `/api/admin/monte-ore/:id/amendments/:aid/approve`                        | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/amendmentDecisions.js:48`  |
+| POST   | `/api/admin/monte-ore/:id/amendments/:aid/reject`                         | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/amendmentDecisions.js:83`  |
+| POST   | `/api/admin/monte-ore/:id/approve`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:242`     |
+| POST   | `/api/admin/monte-ore/:id/generate`                                       | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:280`     |
+| GET    | `/api/admin/monte-ore/:id/preview`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminProposals.js:220`     |
+| POST   | `/api/admin/monte-ore/:id/preview`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:228`     |
+| POST   | `/api/admin/monte-ore/:id/reject`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:261`     |
+| POST   | `/api/admin/monte-ore/:id/revalidate`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/amendmentDecisions.js:29`  |
+| POST   | `/api/admin/monte-ore/:id/revert-to-draft`                                | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:339`     |
+| POST   | `/api/admin/monte-ore/:id/schedules`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:190`     |
+| DELETE | `/api/admin/monte-ore/:id/schedules/:sid`                                 | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:205`     |
+| PATCH  | `/api/admin/monte-ore/:id/schedules/:sid`                                 | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:175`     |
+| POST   | `/api/admin/monte-ore/:id/unlock`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre), rejectArchivedYear | `routes/monteOre/adminProposals.js:313`     |
+| POST   | `/api/admin/monte-ore/academic-years`                                     | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminAcademicYears.js:68`  |
+| POST   | `/api/admin/monte-ore/academic-years/:academicYear/activate-for-teachers` | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminAcademicYears.js:149` |
+| POST   | `/api/admin/monte-ore/academic-years/:academicYear/status`                | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminAcademicYears.js:93`  |
+| POST   | `/api/admin/monte-ore/academic-years/preview`                             | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/adminAcademicYears.js:55`  |
+| GET    | `/api/admin/monte-ore/amendments`                                         | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/amendmentInbox.js:9`       |
+| GET    | `/api/admin/monte-ore/amendments/pending/count`                           | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/amendmentInbox.js:35`      |
+| GET    | `/api/admin/monte-ore/exam-sessions`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/examSessions.js:16`        |
+| POST   | `/api/admin/monte-ore/exam-sessions`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/examSessions.js:32`        |
+| DELETE | `/api/admin/monte-ore/exam-sessions/:id`                                  | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/examSessions.js:116`       |
+| PATCH  | `/api/admin/monte-ore/exam-sessions/:id`                                  | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/examSessions.js:87`        |
+| POST   | `/api/admin/monte-ore/import`                                             | admin · modulo monteOre | requireModuleEnabled(monteOre), λ                  | `routes/monteOre/imports.js:72`             |
+| GET    | `/api/admin/monte-ore/import-template.xlsx`                               | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/imports.js:48`             |
+| GET    | `/api/admin/monte-ore/settings`                                           | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/settings.js:60`            |
+| PUT    | `/api/admin/monte-ore/settings`                                           | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/settings.js:75`            |
+| GET    | `/api/admin/monte-ore/settings/list`                                      | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/settings.js:49`            |
+| GET    | `/api/admin/monte-ore/suspensions`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/suspensions.js:16`         |
+| POST   | `/api/admin/monte-ore/suspensions`                                        | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/suspensions.js:29`         |
+| DELETE | `/api/admin/monte-ore/suspensions/:id`                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/suspensions.js:127`        |
+| PATCH  | `/api/admin/monte-ore/suspensions/:id`                                    | admin · modulo monteOre | requireModuleEnabled(monteOre)                     | `routes/monteOre/suspensions.js:94`         |
 
 ### `/api/admin/oauth-settings` (2)
 
@@ -408,27 +408,27 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 ### `/api/monte-ore` (19)
 
-| Metodo | Percorso                                   | Accesso                       | Middleware                                      | Sorgente                                   |
-| ------ | ------------------------------------------ | ----------------------------- | ----------------------------------------------- | ------------------------------------------ |
-| GET    | `/api/monte-ore/academic-years`            | autenticato · modulo monteOre | requireModuleEnabled(monteOre)                  | `routes/monteOre/academicYears.js:27`      |
-| GET    | `/api/monte-ore/me`                        | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:63`   |
-| PUT    | `/api/monte-ore/me`                        | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:130`  |
-| GET    | `/api/monte-ore/me/amendments`             | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:323` |
-| POST   | `/api/monte-ore/me/amendments`             | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:275` |
-| POST   | `/api/monte-ore/me/amendments/add-new-day` | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:81`  |
-| GET    | `/api/monte-ore/me/calendar`               | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:28`    |
-| POST   | `/api/monte-ore/me/regenerate-slots`       | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:56`    |
-| POST   | `/api/monte-ore/me/schedules`              | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:156`  |
-| DELETE | `/api/monte-ore/me/schedules/:id`          | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:203`  |
-| PATCH  | `/api/monte-ore/me/schedules/:id`          | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:181`  |
-| GET    | `/api/monte-ore/me/slots`                  | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:78`    |
-| POST   | `/api/monte-ore/me/slots/:id/change-room`  | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:190` |
-| POST   | `/api/monte-ore/me/slots/:id/change-time`  | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:149` |
-| POST   | `/api/monte-ore/me/slots/:id/move-to`      | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:229` |
-| POST   | `/api/monte-ore/me/slots/:id/toggle`       | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:103`   |
-| POST   | `/api/monte-ore/me/slots/select`           | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:291` |
-| POST   | `/api/monte-ore/me/submit`                 | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:234`  |
-| GET    | `/api/monte-ore/me/threshold`              | autenticato · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:38`   |
+| Metodo | Percorso                                   | Accesso                         | Middleware                                      | Sorgente                                   |
+| ------ | ------------------------------------------ | ------------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| GET    | `/api/monte-ore/academic-years`            | autenticato · modulo monteOre   | requireModuleEnabled(monteOre)                  | `routes/monteOre/academicYears.js:27`      |
+| GET    | `/api/monte-ore/me`                        | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:70`   |
+| PUT    | `/api/monte-ore/me`                        | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:137`  |
+| GET    | `/api/monte-ore/me/amendments`             | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:344` |
+| POST   | `/api/monte-ore/me/amendments`             | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:284` |
+| POST   | `/api/monte-ore/me/amendments/add-new-day` | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:81`  |
+| GET    | `/api/monte-ore/me/calendar`               | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:28`    |
+| POST   | `/api/monte-ore/me/regenerate-slots`       | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:62`    |
+| POST   | `/api/monte-ore/me/schedules`              | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:163`  |
+| DELETE | `/api/monte-ore/me/schedules/:id`          | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:222`  |
+| PATCH  | `/api/monte-ore/me/schedules/:id`          | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:194`  |
+| GET    | `/api/monte-ore/me/slots`                  | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:90`    |
+| POST   | `/api/monte-ore/me/slots/:id/change-room`  | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:192` |
+| POST   | `/api/monte-ore/me/slots/:id/change-time`  | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:150` |
+| POST   | `/api/monte-ore/me/slots/:id/move-to`      | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:232` |
+| POST   | `/api/monte-ore/me/slots/:id/toggle`       | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherCalendar.js:115`   |
+| POST   | `/api/monte-ore/me/slots/select`           | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:306` |
+| POST   | `/api/monte-ore/me/submit`                 | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:259`  |
+| GET    | `/api/monte-ore/me/threshold`              | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:39`   |
 
 ### `/api/public` (6)
 
