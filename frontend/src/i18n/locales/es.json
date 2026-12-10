@@ -1680,9 +1680,10 @@
     "dashboard_card_title": "Check-in requerido",
     "dashboard_card_help_one": "Tienes una reserva próxima pendiente de check-in.",
     "dashboard_card_help_other": "Tienes {{count}} reservas próximas pendientes de check-in.",
-    "dashboard_card_action": "Confirmar ahora",
+    "dashboard_card_scan_hint": "Para confirmar tu presencia, escanea con el móvil el código QR colocado fuera del aula.",
     "missed_checkin_badge": "Sin check-in",
     "missed_checkin_help": "No se ha registrado el check-in para esta reserva.",
+    "scan_qr_required": "Esta página se abrió sin el código QR del aula: para confirmar tu presencia, escanea con el móvil el código QR colocado fuera del aula.",
     "room_check_in_disabled": "El check-in no es necesario para esta aula: tu reserva sigue siendo válida sin escanear el QR."
   },
   "admin_structure_qr": {
@@ -1964,6 +1965,7 @@
       "CHECKED_IN": "No puedes intercambiar reservas con check-in ya realizado.",
       "CHECKIN_NOT_REQUIRED": "El check-in no es necesario para esta aula.",
       "CHECKIN_INVALID_QR_TOKEN": "Código QR no válido o caducado: pide a la administración el actualizado.",
+      "CHECKIN_QR_REQUIRED": "Para confirmar tu presencia, escanea el código QR colocado fuera del aula.",
       "CHECKIN_NETWORK_RESTRICTED": "El check-in solo está permitido desde la red del instituto.",
       "USER_NOT_AVAILABLE": "Usuario no aprobado o no activo.",
       "RECURRENCE_EMPTY": "La regla de repetición no genera ninguna ocurrencia.",

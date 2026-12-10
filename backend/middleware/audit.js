@@ -19,8 +19,9 @@
  */
 
 const logger = require('../lib/logger');
+const { HTTP_AUDIT_ACTIONS } = require('../lib/auditActions');
 
-const AUDITED_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const AUDITED_METHODS = new Set(HTTP_AUDIT_ACTIONS);
 
 // L'ordine conta: i pattern più specifici davanti.
 // Ogni voce: { regex, targetType, skipBody?: bool }
