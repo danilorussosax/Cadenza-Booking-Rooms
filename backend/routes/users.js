@@ -10,6 +10,7 @@ const { authenticate, requireRole } = require('../middleware/auth');
 const { pickAllowed } = require('../lib/sanitize');
 const { parsePagination, setPaginationHeaders } = require('../lib/pagination');
 const removal = require('../services/removal');
+const adminLockout = require('../services/adminLockout');
 const csvImporter = require('../services/integrations/isidata/csvImporter');
 const { importUsersFromFile } = require('../services/users/csvImport');
 const {
@@ -37,35 +38,6 @@ const PASSWORD_POLICY_MSG = `La password deve avere almeno ${PASSWORD_MIN_LEN} c
  * Restituisce { ok: true } se l'operazione è sicura, oppure
  * { ok: false, error, code } se va bloccata.
  */
-async function checkAdminLockout(target, updates) {
-  const wouldStripAdmin =
-    target.role === 'admin' &&
-    ((updates.role !== undefined && updates.role !== 'admin') ||
-      updates.isActive === false ||
-      updates.status === 'rejected');
-  if (!wouldStripAdmin) return { ok: true };
-
-  // Conta gli admin ATTIVI e APPROVATI residui (escluso il target).
-  const otherActiveAdmins = await User.count({
-    where: {
-      role: 'admin',
-      isActive: true,
-      status: 'approved',
-      id: { [Op.ne]: target.id },
-    },
-  });
-  if (otherActiveAdmins === 0) {
-    return {
-      ok: false,
-      error:
-        "Operazione bloccata: questo è l'ultimo amministratore attivo. " +
-        'Promuovi prima un altro utente ad admin.',
-      code: 'LAST_ADMIN_LOCKOUT',
-    };
-  }
-  return { ok: true };
-}
-
 const router = express.Router();
 
 // =====================================================
@@ -482,12 +454,6 @@ router.put('/:id', authenticate, requireRole('admin'), async (req, res, next) =>
       }
     }
 
-    // Anti-lockout: blocca la rimozione dell'ULTIMO admin attivo.
-    const lockout = await checkAdminLockout(user, updates);
-    if (!lockout.ok) {
-      throw domainError(lockout.code, lockout.error, { status: 409 });
-    }
-
     // Reset password (gestito separatamente: NON è in pickAllowed perché viene
     // sotto un nome diverso `newPassword` e ha la propria policy).
     if (typeof req.body.newPassword === 'string' && PASSWORD_REGEX.test(req.body.newPassword)) {
@@ -502,6 +468,12 @@ router.put('/:id', authenticate, requireRole('admin'), async (req, res, next) =>
     }
 
     await sequelize.transaction(async (transaction) => {
+      // Anti-lockout: blocca la rimozione dell'ULTIMO admin attivo; controllo
+      // e modifica nella stessa transazione serializzata.
+      if (adminLockout.wouldStripAdmin(user, updates)) {
+        await adminLockout.lockAdmins(transaction);
+        await adminLockout.assertNotLastAdmin(user, updates, transaction);
+      }
       if ((updates.role || user.role) === 'docente') {
         const fields = await contractFields(req.body, user, transaction);
         await flagChangedPlans(user, fields, transaction);
@@ -524,11 +496,13 @@ router.delete('/:id', authenticate, requireRole('admin'), async (req, res, next)
       throw domainError('CANNOT_DELETE_SELF', 'Non puoi eliminare te stesso');
     }
     // Anti-lockout: cancellare un admin equivale a un "demote totale".
-    const lockout = await checkAdminLockout(user, { isActive: false });
-    if (!lockout.ok) {
-      throw domainError(lockout.code, lockout.error, { status: 409 });
-    }
-    const result = await removal.removeUser(user.id, { bookings: 'purge' });
+    const result = await removal.removeUser(user.id, {
+      bookings: 'purge',
+      guard: async (t) => {
+        await adminLockout.lockAdmins(t);
+        await adminLockout.assertNotLastAdmin(user, { isActive: false }, t);
+      },
+    });
     res.json({
       message: 'Utente eliminato',
       removedBookings: result.removedBookings,
@@ -570,23 +544,11 @@ router.post('/bulk-delete', authenticate, requireRole('admin'), async (req, res,
       throw domainError('CANNOT_DELETE_SELF', 'Non puoi includere te stesso nella selezione');
     }
     // Anti-lockout: la selezione bulk non deve azzerare gli admin attivi.
-    const adminsInSelection = await User.count({
-      where: { id: { [Op.in]: ids }, role: 'admin', isActive: true, status: 'approved' },
-    });
-    if (adminsInSelection > 0) {
-      const totalActiveAdmins = await User.count({
-        where: { role: 'admin', isActive: true, status: 'approved' },
-      });
-      if (totalActiveAdmins - adminsInSelection < 1) {
-        throw domainError(
-          'LAST_ADMIN_LOCKOUT',
-          "Operazione bloccata: la selezione lascerebbe l'istituto senza amministratori. " +
-            'Promuovi prima un altro utente ad admin o rimuovi gli admin dalla selezione.',
-          { status: 409 },
-        );
-      }
-    }
     const { deleted, removedBookings, removedMonteOreProposals } = await removal.removeUsers(ids, {
+      guard: async (t) => {
+        await adminLockout.lockAdmins(t);
+        await adminLockout.assertSelectionKeepsAdmin(ids, t);
+      },
       bookings: 'purge',
     });
     res.json({ deleted, removedBookings, removedMonteOreProposals });
