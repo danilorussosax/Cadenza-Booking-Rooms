@@ -59,7 +59,8 @@ async function main() {
       emailService.invalidateCache(); // mail_settings cambia fra un caso e l'altro
       const full = await loadFull(cmd.id);
       if (cmd.op === 'booking') {
-        if (full) await emailService.sendBookingEmail({ user: full.user, booking: full, kind: cmd.kind });
+        if (full)
+          await emailService.sendBookingEmail({ user: full.user, booking: full, kind: cmd.kind });
       } else if (cmd.op === 'admins') {
         if (full) await notifyAdminsOfPendingBooking(full);
       } else {

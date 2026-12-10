@@ -52,7 +52,15 @@ const emails = [
   'A@B@gmail.com',
 ];
 
-const lengths = ['', 'abc', 'Password1!', 'Pässwörd1!', '😀😀😀😀😀1Aaaa', 'e️️x1Aaaaaaaa', 'Aa1 aaaaaaaa'];
+const lengths = [
+  '',
+  'abc',
+  'Password1!',
+  'Pässwörd1!',
+  '😀😀😀😀😀1Aaaa',
+  'e️️x1Aaaaaaaa',
+  'Aa1 aaaaaaaa',
+];
 
 const domainLists = [
   null,
@@ -99,7 +107,11 @@ const plains = ['segreto-client-google', 'àèìòù € 😀', 'x'];
 
 const flows = {
   normalizeEmail: emails.map((e) => [e, validator.isEmail(e), validator.normalizeEmail(e)]),
-  isLength: lengths.map((s) => [s, validator.isLength(s, { min: 10 }), validator.isLength(s, { max: 10 })]),
+  isLength: lengths.map((s) => [
+    s,
+    validator.isLength(s, { min: 10 }),
+    validator.isLength(s, { max: 10 }),
+  ]),
   passwordResetTemplate: DEFAULTS.password_reset,
 };
 const policy = {

@@ -16,7 +16,9 @@
 
 const path = require('node:path');
 
-const backend = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', '..', '..', 'backend'));
+const backend = path.resolve(
+  process.argv[2] || path.join(__dirname, '..', '..', '..', '..', 'backend'),
+);
 const fromBackend = (m) => require(require.resolve(m, { paths: [backend] }));
 
 const nodemailer = fromBackend('nodemailer');
