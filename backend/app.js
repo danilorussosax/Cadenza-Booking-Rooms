@@ -532,9 +532,14 @@ function buildApp({ serveFrontend = true } = {}) {
     // Stack incluso solo in dev/test esplicito: se NODE_ENV è undefined
     // (mis-config in produzione) NON esponiamo lo stack.
     const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
-    res.status(err.status || 500).json({
-      error: err.message || 'Errore interno del server',
-      ...(err.code && { code: err.code }),
+    const status = err.status || 500;
+    // Un 5xx non previsto può portare testo e codici interni (SQL, percorsi,
+    // codici Postgres o di sistema): fuori da dev/test il client riceve solo il
+    // messaggio generico; il dettaglio resta nel log qui sopra.
+    const expose = status < 500 || isDevOrTest;
+    res.status(status).json({
+      error: (expose && err.message) || 'Errore interno del server',
+      ...(expose && err.code && { code: err.code }),
       ...(isDevOrTest && { stack: err.stack }),
     });
   });
