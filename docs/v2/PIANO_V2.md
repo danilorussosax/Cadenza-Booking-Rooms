@@ -1,0 +1,121 @@
+# Cadenza Cloud 2.0 — piano di sviluppo
+
+Ramo: `rewrite/go-v2`. Fonte: _Cadenza Cloud 2.0 — Studio progettuale in 10 punti_ (10 dicembre 2026).
+
+`main` resta la linea 1.x in produzione fino alla parità funzionale. Questo ramo contiene il nuovo backend Go e gli adattamenti al frontend. Si unisce a `main` solo al cutover (fase 6).
+
+## Decisione di partenza
+
+- **Backend**: un solo backend in Go, modulare, con quattro ruoli avviabili come processi separati (`core`, `worker`, `processor`, `gateway`) e un `control-plane` con credenziali proprie.
+- **Frontend**: React/PWA invariato. Contratto API descritto con OpenAPI, client TypeScript generato.
+- **Dati**: PostgreSQL con **un database per istituto** (`cadenza_<tenant>`) e un registro centrale `cadenza_platform`.
+- **Code e job**: River su PostgreSQL, accodati nella stessa transazione del dominio. Redis/Valkey serve da cache, rate limiting, stato temporaneo e Pub/Sub, e non conserva dati durevoli.
+- **Multi-tenant**: un sottodominio per istituto (`<slug>.cadenza.it`) e `admin.cadenza.it` per la console SaaS.
+- **Pilota**: Monopoli come primo tenant. Si estende ad altri istituti solo dopo la validazione tecnica e normativa.
+
+> Nota: il 1° dicembre 2026 la riscrittura in Go era stata scartata per il solo motivo del peso delle dipendenze npm. Lo studio 2.0 la ripropone con un altro obiettivo, il multi-tenant SaaS. La decisione finale resta legata ai criteri di successo (§ Criteri), misurati confrontando Node e Go sullo stesso hardware.
+
+## Fotografia della 1.x (fase 0, in corso)
+
+Rilevata su `main` @ `b79d48d`, versione 1.23.0.
+
+| Voce                                | Valore                                                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint HTTP (`router.<verbo>`)    | 280 (115 GET, 103 POST, 29 PUT, 3 PATCH, 30 DELETE)                                                                                       |
+| File di route                       | 43 in `backend/routes/` + sottocartelle `bookings/`, `monteOre/`, `structure/`                                                            |
+| Modelli Sequelize                   | 46 (17 paranoid)                                                                                                                          |
+| Servizi                             | ~70 in `backend/services/`, ~30 in `backend/lib/`                                                                                         |
+| Righe JS backend (esclusi test)     | ~51.700                                                                                                                                   |
+| File di test backend                | 164                                                                                                                                       |
+| Job schedulati (`services/jobs.js`) | reminder, retention, mailOutbox, backup, excelExport, backupVerify (+ leader election, `SchedulerLease`)                                  |
+| Moduli critici da preservare        | `bookingValidator`, `bookingLifecycle`, `monteOreBookingGenerator`, `monteOreWorkflowService`, `loanLifecycle`, `checkInPolicy`, `access` |
+
+## Struttura del codice prevista
+
+```
+cmd/{core,worker,processor,gateway,control-plane}/
+internal/{tenancy,platform,auth,booking,monteore,inventory,jobs,cache,realtime,storage,audit,gdpr}/
+queries/                 # SQL per sqlc
+migrations/{platform,tenant}/   # Goose
+frontend/                # invariato
+control-panel/           # console SaaS
+infrastructure/  loadtest/  docs/
+```
+
+Il Core è l'unico che scrive nel dominio. I worker eseguono job autorizzati e non ripetono le regole di dominio.
+
+Stack: Go, Chi/net/http, pgx, sqlc, Goose, PgBouncer, River, go-redis (compatibile Valkey), SSE, Excelize, S3, OAuth2/JWT/bcrypt, slog, OpenTelemetry, Testcontainers, k6, Playwright.
+
+## Fasi
+
+Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei commit che le completano.
+
+### Fase 0 — Analisi e baseline
+
+- [ ] Inventario completo rotte → handler → servizi → modelli (`docs/v2/inventario-api.md`)
+- [ ] Test di contratto sulle API critiche della 1.x (prenotazioni, Monte Ore, auth), riusabili contro il backend Go
+- [ ] Baseline k6 sulla 1.x: p95/p99, RSS, query per richiesta (base: `loadtest/`)
+- [ ] Snapshot dello schema Postgres di produzione e dataset anonimizzato per i test
+- [ ] Profilo del validatore prenotazioni (10–15 query a chiamata): ridurre i round trip _prima_ di confrontare Node e Go
+
+### Fase 1 — Fondazioni
+
+- [ ] Toolchain Go, `go.mod`, layout delle cartelle, lint (`golangci-lint`), job CI dedicato
+- [ ] Registro `cadenza_platform` (UUID, slug, stato, moduli, piano, riferimento al segreto DB, shard, versione schema)
+- [ ] Tenant resolver: host canonico → tenant → pool autorizzato; host sconosciuti rifiutati, nessun fallback
+- [ ] Contesto immutabile per richiesta (tenant ID, pool, fuso orario, identità) e nessuna configurazione d'istituto globale
+- [ ] Pool aperti su richiesta, minimo zero, chiusura per inattività, tetto per processo
+- [ ] Migrazioni Goose `platform` e `tenant`; sqlc
+- [ ] Test di isolamento cross-tenant e di provisioning (Testcontainers)
+
+### Fase 2 — Core amministrativo
+
+- [ ] Auth e utenti: compatibilità con gli hash bcrypt esistenti, JWT (`tokenVersion`), OAuth Google/Microsoft
+- [ ] Corsi, sedi, edifici, aule, regole, inventario
+- [ ] Codici d'errore identici alla 1.x (`errors.code.*`, `lib/errorCodes.js`)
+
+### Fase 3 — Prenotazioni e Monte Ore
+
+- [ ] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap`
+- [ ] Waitlist, ricorrenze, quote, approvazioni, variazioni
+- [ ] Workflow Monte Ore (`ready`, `blockers`, `actions`) calcolato dal server
+- [ ] Test su fusi orari e cambio dell'ora legale (`INSTITUTION_TZ`)
+
+### Fase 4 — Worker e Processor
+
+- [ ] Email/outbox, reminder, retention, backup e verifica, export Excel, report PDF
+- [ ] Import Isidata con anteprima e transazione; bot di messaggistica
+- [ ] River per tenant con dispatch equo; audit con hash-chain
+
+### Fase 5 — SaaS e pilota
+
+- [ ] Console `admin.cadenza.it`: registro istituti, piani, moduli, provisioning, stato migrazioni, salute DB, backup
+- [ ] Provisioning automatico (pending → provisioning → migrating → verifying → active → suspended/archived) con checkpoint e compensazioni
+- [ ] Entitlement server-side: i moduli non acquistati non sono raggiungibili via API
+- [ ] Wildcard DNS + certificato ACME DNS-01; manifest PWA e branding per host
+- [ ] Test end-to-end sul tenant pilota; prova di restore e di incidente
+
+### Fase 6 — Cutover
+
+- [ ] Freeze delle scritture, drain dei job, backup verificato
+- [ ] Solo migrazioni additive; switch, smoke test, osservazione
+- [ ] Rollback: rilascio Node.js e schema compatibile conservati; mai due scheduler o due backend che scrivono insieme
+
+## Criteri di successo
+
+| Metrica       | Obiettivo                                                                        |
+| ------------- | -------------------------------------------------------------------------------- |
+| Compatibilità | 100% contratti API critici e test E2E, nessuna regressione nota                  |
+| Integrità     | 0 sovrapposizioni non consentite in test concorrenti; rollback atomico Monte Ore |
+| Isolamento    | 0 accessi cross-tenant nei test negativi (API, file, Redis, job, SSE)            |
+| Latenza       | p95 letture calendario ≤ 200 ms; scritture p95 ≤ 500 ms (escluse batch)          |
+| Risorse       | −30% RSS backend a parità di carico; cache hit ≥ 80% sulle letture eleggibili    |
+| Resilienza    | RPO/RTO verificati, Redis offline, retry SMTP, failover DB, rollback migrazione  |
+
+## Decisioni aperte
+
+1. **Toolchain**: Go non è installato sulla macchina di sviluppo. Proposta: `brew install go`, versione fissata in `go.mod`.
+2. **Posizione del modulo Go**: `go.mod` nella root (come nello studio) accanto al meta-package npm, oppure sottocartella `server/` durante la coesistenza con `backend/`.
+3. **Sessioni**: cookie host-only con CSRF esplicito, oppure Bearer mantenuto con origin guard.
+4. **Dominio**: `cadenza.it` è un esempio dello studio; la produzione attuale è `aule.prenotazioneaule.it`.
+5. **Infrastruttura pilota**: una VM 4 vCPU / 8 GB / 200 GB, separata dal VPS attuale che ospita anche altre applicazioni.
