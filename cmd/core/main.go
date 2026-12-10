@@ -29,7 +29,13 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/authapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsreadapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/mailadminapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreadminapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/quotasapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/rulesapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/structureapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/typesapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/usersapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
@@ -39,8 +45,11 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/health"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/service"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/settingscrypt"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
@@ -162,6 +171,14 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		return nil, err
 	}
 
+	// Segreto delle impostazioni cifrate (password SMTP, client secret
+	// OAuth): SETTINGS_ENCRYPTION_KEY, obbligatorio in produzione; fuori
+	// produzione JWT_SECRET, come getSettingsEncryptionSecret della 1.x.
+	settingsSecret, err := settingscrypt.ResolveSecret(os.Getenv("SETTINGS_ENCRYPTION_KEY"), cfg.JWTSecret, cfg.Production())
+	if err != nil {
+		return nil, err
+	}
+
 	stack, err := httpx.NewStack(httpx.Options{
 		Registry: registry,
 		Tenancy: tenancy.Options{
@@ -186,6 +203,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		handler: routes(routeDeps{
 			Stack: stack, Auth: authSvc, DB: ppool,
 			Security: sec, BcryptCost: cfg.BcryptCost,
+			JWTSecret: cfg.JWTSecret, SettingsSecret: settingsSecret,
 		}, extra...),
 	}, nil
 }
@@ -240,6 +258,12 @@ type routeDeps struct {
 	// test che compongono le rotte senza middleware trasversali.
 	Security   *httpx.Security
 	BcryptCost int // per le password impostate dall'admin
+	// JWTSecret firma anche il cookie del flusso OAuth (uguale fra le
+	// istanze); vuoto nei test → chiave casuale del processo.
+	JWTSecret []byte
+	// SettingsSecret decifra password SMTP e client secret OAuth salvati
+	// nel database dell'istituto. Obbligatorio.
+	SettingsSecret []byte
 }
 
 // routes compone l'handler HTTP del core.
@@ -259,9 +283,24 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		// Limiter specifici per rotta, come in app.js (login 5/15 min, …).
 		tenant = httpx.WithRoutes(tenant, d.Security.Routes)
 	}
+	settingsKey, err := settingscrypt.DeriveKey(d.SettingsSecret)
+	if err != nil {
+		panic("core: chiave delle impostazioni: " + err.Error())
+	}
+	var clientIP func(*http.Request) string
+	if d.Security != nil {
+		clientIP = d.Security.ClientIP
+	}
+	// Autenticazione completa: login, 2FA, registrazione, password, iCal,
+	// OAuth. Il redirect OAuth è sull'host dell'istituto (PublicOrigin nil →
+	// host della richiesta, già validato dal tenant resolver). Le foto del
+	// profilo restano spente finché non c'è lo storage per istituto.
 	authapi.Register(tenant, authapi.Deps{
 		Auth:        d.Auth,
 		RequireAuth: d.Stack.RequireUser,
+		Config:      authapi.Config{BcryptCost: d.BcryptCost},
+		ClientIP:    clientIP,
+		OAuth:       authapi.OAuthDeps{StateKey: d.JWTSecret, SettingsKey: settingsKey},
 	})
 	structureapi.Register(tenant, structureapi.Deps{
 		Authenticate: d.Stack.RequireUser,
@@ -297,6 +336,37 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	})
 	auditapi.Register(tenant, auditapi.Deps{
 		Authenticate: d.Stack.RequireUser,
+	})
+
+	// Monte Ore: un solo servizio per docenti e coordinatori. Le prenotazioni
+	// del piano passano dallo stesso validatore delle prenotazioni; le mail
+	// delle decisioni e del calendario vanno in mail_outbox.
+	moBookings, err := bookingadapter.New(bookingadapter.Config{Validator: validator})
+	if err != nil {
+		panic("core: prenotazioni del Monte Ore: " + err.Error())
+	}
+	mo := monteore.New(monteore.Config{Bookings: moBookings, Notifier: &mail.Mailer{}})
+	monteoreapi.Register(tenant, monteoreapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Service:      mo,
+	})
+	monteoreadminapi.Register(tenant, monteoreadminapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		MonteOre:     mo,
+	})
+
+	// Configurazione degli admin: regole ed eccezioni, quote, tipi, posta.
+	// Senza Sender le prove SMTP rispondono come la 1.x con SMTP guasto:
+	// l'invio vero arriva con il worker.
+	rulesapi.Register(tenant, rulesapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Validator:    validator,
+	})
+	quotasapi.Register(tenant, quotasapi.Deps{Authenticate: d.Stack.RequireUser})
+	typesapi.Register(tenant, typesapi.Deps{Authenticate: d.Stack.RequireUser})
+	mailadminapi.Register(tenant, mailadminapi.Deps{
+		Authenticate:   d.Stack.RequireUser,
+		SettingsSecret: d.SettingsSecret,
 	})
 
 	for _, f := range extra {

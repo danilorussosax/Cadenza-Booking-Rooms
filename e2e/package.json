@@ -6,7 +6,7 @@
   "scripts": {
     "test": "playwright test --project=chromium",
     "test:contract": "playwright test --project=contract",
-    "test:contract:go": "playwright test --project=contract --grep \"POST /api/auth/login|GET /api/auth/me|sonde operative|struttura e kiosk|rotta API sconosciuta|POST /api/bookings|lettura e cancellazione|integrità sotto concorrenza|/api/admin/audit-log:|/api/admin/users-overview:\"",
+    "test:contract:go": "playwright test --project=contract",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "install:browsers": "playwright install --with-deps chromium",
