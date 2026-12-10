@@ -48,7 +48,7 @@ function buildQrUrl(req, room) {
 
 router.get('/rooms/:id/qr', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
-    const room = await Room.findByPk(req.params.id, {
+    const room = await Room.scope('withQrToken').findByPk(req.params.id, {
       include: [
         { model: Building, as: 'building', include: [{ model: Institute, as: 'institute' }] },
       ],
@@ -83,7 +83,7 @@ function safeFileName(value, fallback) {
 // Scarica in un unico ZIP i PNG di tutte le aule, in una cartella per sede.
 router.get('/rooms/qr/download-all', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
-    const rooms = await Room.findAll({
+    const rooms = await Room.scope('withQrToken').findAll({
       include: [
         { model: Building, as: 'building', include: [{ model: Institute, as: 'institute' }] },
       ],
@@ -141,7 +141,7 @@ router.post(
   requireRole('admin'),
   async (req, res, next) => {
     try {
-      const room = await Room.findByPk(req.params.id);
+      const room = await Room.scope('withQrToken').findByPk(req.params.id);
       if (!room) throw domainError('NOT_FOUND', 'Aula non trovata', { status: 404 });
       room.qrToken = generateQrToken();
       await room.save();
@@ -164,7 +164,7 @@ router.post(
   requireRole('admin'),
   async (req, res, next) => {
     try {
-      const rooms = await Room.findAll({ attributes: ['id', 'qrToken'] });
+      const rooms = await Room.scope('withQrToken').findAll({ attributes: ['id', 'qrToken'] });
       let updated = 0;
       for (const r of rooms) {
         r.qrToken = generateQrToken();

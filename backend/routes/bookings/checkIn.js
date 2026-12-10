@@ -45,7 +45,7 @@ module.exports = function registerCheckIn(router) {
     // ghost-cancel sweep già skippa queste booking, ma senza questo guard un
     // client potrebbe comunque chiamare l'endpoint direttamente (es. via QR
     // scansionato prima della disabilitazione).
-    const roomMeta = await Room.findByPk(booking.roomId, {
+    const roomMeta = await Room.scope('withQrToken').findByPk(booking.roomId, {
       attributes: ['id', 'qrToken', 'requireCheckIn'],
       include: [{ model: Building, as: 'building', attributes: ['id', 'checkInDefault'] }],
     });

@@ -816,15 +816,15 @@ describe('routes/structure — Rooms', () => {
       expect(res.body.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
       expect(res.body.readUInt32BE(16)).toBe(1400);
       expect(res.body.readUInt32BE(20)).toBe(2000);
-      await r.reload();
-      expect(r.qrToken).toMatch(/^[a-f0-9]{32}$/);
-      const token = r.qrToken;
+      // qrToken è escluso dallo scope di default (segreto): lo si legge esplicitamente
+      const stored = () => Room.scope('withQrToken').findByPk(r.id);
+      const token = (await stored()).qrToken;
+      expect(token).toMatch(/^[a-f0-9]{32}$/);
       const second = await request(app)
         .get(`/api/structure/rooms/${r.id}/qr`)
         .set('Authorization', authHeader);
       expect(second.status).toBe(200);
-      await r.reload();
-      expect(r.qrToken).toBe(token);
+      expect((await stored()).qrToken).toBe(token);
     });
   });
 
@@ -923,10 +923,9 @@ describe('routes/structure — Rooms', () => {
         expect(f.data.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
         expect(require('node:zlib').crc32(f.data)).toBe(f.crc);
       }
-      await r1.reload();
-      await r2.reload();
-      expect(r1.qrToken).toMatch(/^[a-f0-9]{32}$/);
-      expect(r2.qrToken).toMatch(/^[a-f0-9]{32}$/);
+      const withToken = Room.scope('withQrToken');
+      expect((await withToken.findByPk(r1.id)).qrToken).toMatch(/^[a-f0-9]{32}$/);
+      expect((await withToken.findByPk(r2.id)).qrToken).toMatch(/^[a-f0-9]{32}$/);
     });
 
     it('404 senza aule, 401 senza sessione, 403 per non admin', async () => {
