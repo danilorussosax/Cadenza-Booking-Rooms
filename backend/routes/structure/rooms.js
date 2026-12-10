@@ -199,7 +199,7 @@ router.get('/rooms/search', authenticate, async (req, res, next) => {
 // Room.requireCheckIn → Building.checkInDefault (vedi lib/checkInPolicy.js).
 router.get('/rooms/qr-overview', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
-    const rooms = await Room.findAll({
+    const rooms = await Room.scope('withQrToken').findAll({
       attributes: ['id', 'name', 'code', 'requireCheckIn', 'qrToken', 'updatedAt'],
       include: [
         {

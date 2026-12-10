@@ -109,6 +109,12 @@ module.exports = (sequelize) => {
     {
       tableName: 'rooms',
       paranoid: true,
+      // qrToken è un segreto: senza di lui non si prova la presenza in aula al
+      // check-in. Escluso da ogni query (anche negli include annidati), così
+      // nessuna risposta API può esporlo. Chi ne ha bisogno lato server (check-in,
+      // generazione del QR) lo chiede esplicitamente con Room.scope('withQrToken').
+      defaultScope: { attributes: { exclude: ['qrToken'] } },
+      scopes: { withQrToken: {} },
     },
   );
 
