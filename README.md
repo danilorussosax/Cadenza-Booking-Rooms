@@ -8,6 +8,17 @@
 
 ---
 
+## Rami del repository
+
+| Ramo            | Contenuto                                                                                                                                                                                                   | Stato                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x**: backend Node.js/Express, frontend React/PWA, un'installazione per istituto. Questa pagina descrive questo ramo.                                                                            | In produzione; `./deploy.sh` pubblica solo da qui                           |
+| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend riscritto in Go, multi-istituto (un database per conservatorio, sottodominio per istituto), frontend invariato. Il suo README descrive architettura, avvio e test della 2.0. | In sviluppo, non in produzione; si unisce a `main` solo al passaggio finale |
+
+Le correzioni della 1.x si fanno su `main` e vengono portate regolarmente in `rewrite/go-v2`. I rami `v2/*` sono temporanei (lavoro dei singoli agenti) e confluiscono in `rewrite/go-v2`.
+
+---
+
 ## Indice
 
 1. [Cos'è Cadenza](#1-cosè-cadenza)
