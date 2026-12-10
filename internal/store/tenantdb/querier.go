@@ -210,6 +210,71 @@ type Querier interface {
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
+	// BookingRuleException attive del ruolo e di 'all', per tutte le aule: il
+	// filtro per aula è in Go, così la cache serve aule diverse.
+	ValActiveExceptions(ctx context.Context, role string) ([]BookingRuleException, error)
+	// BookingQuota attive del ruolo.
+	ValActiveQuotas(ctx context.Context, role string) ([]BookingQuota, error)
+	// In un solo round trip:
+	//   - room_conflict: prenotazione confermata nella stessa aula che si
+	//     sovrappone (BOOKING_CONFLICT);
+	//   - user_overlap: prenotazione confermata dello stesso utente in un'altra
+	//     aula che si sovrappone (USER_LOGICAL_CONFLICT);
+	//   - active_count: prenotazioni confermate dell'utente non ancora finite che
+	//     contano per le quote (origin <> 'monte_ore').
+	// ignore_id NULL = nessuna prenotazione esclusa.
+	ValBookingChecks(ctx context.Context, arg ValBookingChecksParams) (ValBookingChecksRow, error)
+	// BookingRule.findOne({ where: { role } }): role è UNIQUE.
+	ValBookingRule(ctx context.Context, role string) (BookingRule, error)
+	// Validazione delle prenotazioni e alternative in caso di conflitto
+	// (internal/booking/validate), porting di services/bookingValidator.js e
+	// services/bookingSuggestions.js della 1.x.
+	//
+	// Rispetto alla 1.x i round trip sono meno a parità di risultato:
+	//   - i tre controlli su altre prenotazioni (aula occupata, utente già in
+	//     un'altra aula, prenotazioni attive) sono una sola query;
+	//   - le somme di ore per settimana, giorno, mese e finestre delle eccezioni,
+	//     che nella 1.x erano una query ciascuna (anche per ogni quota e ogni
+	//     eccezione), si calcolano in Go su un'unica lista delle prenotazioni
+	//     dell'utente nell'intervallo che le copre tutte;
+	//   - regola, quote, eccezioni, aula e liste di aule per ambito si possono
+	//     tenere in cache per una serie di validazioni (ricorrenze, alternative).
+	//
+	// Bookings, rooms, equipment e booking_quotas sono paranoid nella 1.x: le
+	// righe con "deletedAt" valorizzato non esistono. booking_rules e
+	// booking_rule_exceptions non lo sono.
+	//
+	// La 1.x legge quote, eccezioni e prenotazioni vicine (intervallo minimo)
+	// senza ORDER BY, e l'ordine decide l'ordine dei messaggi e quale distacco
+	// viene riportato. Qui l'ordine è esplicito e riproduce quello che la 1.x
+	// ottiene dai suoi piani (scansione sequenziale delle tabelle piccole,
+	// bitmap scan sulle prenotazioni): l'ordine fisico delle righe, ctid. Una
+	// riga modificata passa in fondo, nella 1.x come qui. ctid si ordina come
+	// punto (blocco, riga) perché sqlc non conosce le colonne di sistema e
+	// rifiuta "ORDER BY ctid".
+	// Room.findByPk della 1.x.
+	ValRoom(ctx context.Context, id int32) (Room, error)
+	// Controllo rapido di un'alternativa (isCandidateValid della 1.x): aula già
+	// occupata da una prenotazione confermata.
+	ValRoomConflict(ctx context.Context, arg ValRoomConflictParams) (bool, error)
+	// Tipi di strumentazione presenti in un'aula.
+	ValRoomEquipmentTypes(ctx context.Context, roomid int32) ([]string, error)
+	ValRoomIDsByBuilding(ctx context.Context, buildingid int32) ([]int32, error)
+	// Aule con almeno un'attrezzatura del tipo (anche aule cancellate, come la
+	// 1.x che interroga solo equipment).
+	ValRoomIDsByEquipmentType(ctx context.Context, type_ string) ([]int32, error)
+	ValRoomIDsByType(ctx context.Context, type_ string) ([]int32, error)
+	// Strategia B1 delle alternative: aule prenotabili dello stesso edificio con
+	// capienza almeno pari, dalla più piccola.
+	ValSimilarRooms(ctx context.Context, arg ValSimilarRoomsParams) ([]ValSimilarRoomsRow, error)
+	// Intervallo minimo fra prenotazioni: prenotazioni confermate dell'utente che
+	// contano per le quote e toccano [window_start, window_end].
+	ValUserBookingsNear(ctx context.Context, arg ValUserBookingsNearParams) ([]ValUserBookingsNearRow, error)
+	// Prenotazioni confermate dell'utente che contano per le quote e iniziano in
+	// [from_time, to_time] (estremi inclusi, come Op.gte/Op.lte nella 1.x). Il
+	// chiamante filtra in memoria i sottointervalli (settimana, giorno, mese) e
+	// le aule di ciascun ambito.
+	ValUserBookingsStartingIn(ctx context.Context, arg ValUserBookingsStartingInParams) ([]ValUserBookingsStartingInRow, error)
 	// In coda per l'aula, sovrapposti allo slot liberato, non ancora avvisati né
 	// chiusi, con inizio nel futuro; nell'ordine della coda. user_active è NULL
 	// se l'utente non esiste più (include "user" senza riga).
