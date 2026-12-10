@@ -303,6 +303,9 @@ type Querier interface {
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
 	// Anno attivato dall'admin per i docenti.
 	MoActiveSettings(ctx context.Context) (MonteOreSetting, error)
+	// GET /academic-years (admin): MonteOreSettings.findAll ordinati per anno
+	// decrescente.
+	MoAllSettingsDesc(ctx context.Context) ([]MonteOreSetting, error)
 	MoAmendmentByKey(ctx context.Context, idempotencykey *string) (MonteOreAmendment, error)
 	MoAmendmentForUpdate(ctx context.Context, arg MoAmendmentForUpdateParams) (MonteOreAmendment, error)
 	// MonteOreAmendment.findOne({ where: { id, proposalId } }) senza lock.
@@ -340,6 +343,12 @@ type Querier interface {
 	// serializeAmendments: stato della mail di decisione di ogni variazione.
 	MoMailStatusByKeys(ctx context.Context, keys []string) ([]MoMailStatusByKeysRow, error)
 	MoMarkOriginalActive(ctx context.Context, arg MoMarkOriginalActiveParams) error
+	// Monte Ore, rotte del docente (internal/api/monteoreapi e
+	// internal/monteore/teacher_routes.go): guardia del modulo, elenco degli anni
+	// accademici e selezione di un periodo della griglia.
+	// requireModuleEnabled('monteOre') della 1.x: il flag del primo istituto
+	// (Institute.findOne ordinato per id, paranoid). Nessuna riga → modulo attivo.
+	MoModuleEnabled(ctx context.Context) (bool, error)
 	MoPendingAmendments(ctx context.Context, proposalid int32) ([]MonteOreAmendment, error)
 	// Monte Ore: proposte, pattern settimanali, slot della griglia, variazioni,
 	// impostazioni dell'anno e sospensioni (internal/monteore, servizi
@@ -378,6 +387,11 @@ type Querier interface {
 	// Include "schedules" della lista admin (una query per tutte le proposte):
 	// per giorno, ora d'inizio e posizione fisica.
 	MoSchedulesSorted(ctx context.Context, proposalIds []int32) ([]MonteOreSchedule, error)
+	// POST /me/slots/select: MonteOreSlot.update({ isActive }) sulle celle non
+	// bloccate del periodo, eventualmente di un solo giorno della settimana.
+	// Le date arrivano come testo (già nel formato AAAA-MM-GG) e le converte
+	// PostgreSQL, come nella 1.x: una data impossibile è un errore del database.
+	MoSelectSlots(ctx context.Context, arg MoSelectSlotsParams) error
 	// recomputeTotals.
 	MoSetProposalTotalPlanned(ctx context.Context, arg MoSetProposalTotalPlannedParams) error
 	// Assegnazione dell'aula in approvazione.
