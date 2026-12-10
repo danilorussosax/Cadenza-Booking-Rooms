@@ -345,7 +345,7 @@ func casiConfronto(y years) []caso {
 
 // confrontaRisposta confronta stato, Content-Type, header di paginazione e
 // corpo JSON (ordine delle chiavi compreso, salvo unordered).
-func confrontaRisposta(t *testing.T, n normalizer, c caso, want, got response) {
+func confrontaRisposta(t *testing.T, n normalizer, c caso, want, got response, refsA, refsB map[string]string) {
 	t.Helper()
 	if got.status != want.status {
 		t.Fatalf("stato: 1.x %d, 2.0 %d\n1.x %s\n2.0 %s", want.status, got.status, want.body, got.body)
@@ -368,11 +368,11 @@ func confrontaRisposta(t *testing.T, n normalizer, c caso, want, got response) {
 	if err != nil {
 		t.Fatalf("2.0: corpo non JSON: %v\n%s", err, got.body)
 	}
-	a = sortSchedules(n.value(a))
+	a = sortSchedules(remapBookings(n.value(a), refsA))
 	if os.Getenv("CADENZA_CONFRONTO_LOG") == "1" {
 		t.Logf("%d %s", got.status, show(b))
 	}
-	b = sortSchedules(b)
+	b = sortSchedules(remapBookings(b, refsB))
 	if c.adatta != nil {
 		a = c.adatta(a)
 	}
@@ -433,7 +433,7 @@ func runConfronto(t *testing.T, casi []caso, checkMails bool) {
 			before := len(mailRows(t, goDB, n))
 			want := doRequest(t, node.client, node.base, c.method, c.path, g.token(t, c.who), c.body)
 			got := g.do(t, c.method, c.path, c.who, c.body)
-			confrontaRisposta(t, n, c, want, got)
+			confrontaRisposta(t, n, c, want, got, bookingRefs(t, nodeDB), bookingRefs(t, goDB))
 			nd, gd := dumpDB(t, nodeDB, n), dumpDB(t, goDB, n)
 			if checkMails {
 				if d := diffJSON("mail_outbox", nd["mail_outbox"], gd["mail_outbox"], true); len(d) > 0 {

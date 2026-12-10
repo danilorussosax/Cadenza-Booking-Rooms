@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -597,6 +598,7 @@ var dumpTables = []struct{ name, order string }{
 // che contengono.
 func dumpDB(t *testing.T, pool *pgxpool.Pool, n normalizer) map[string][]any {
 	t.Helper()
+	refs := bookingRefs(t, pool)
 	out := map[string][]any{}
 	for _, tb := range dumpTables {
 		rows, err := pool.Query(context.Background(),
@@ -614,15 +616,103 @@ func dumpDB(t *testing.T, pool *pgxpool.Pool, n normalizer) map[string][]any {
 			if err != nil {
 				t.Fatal(err)
 			}
-			list = append(list, n.value(v))
+			if tb.name == "bookings" {
+				v = remapBookingID(v, refs)
+			}
+			list = append(list, remapBookings(n.value(v), refs))
 		}
 		rows.Close()
-		if tb.name == "mail_outbox" {
+		if tb.name == "mail_outbox" || tb.name == "bookings" {
 			sort.SliceStable(list, func(i, j int) bool { return show(list[i]) < show(list[j]) })
 		}
 		out[tb.name] = list
 	}
 	return out
+}
+
+// bookingRefs dà a ogni prenotazione una firma stabile (aula, utente,
+// inizio, fine). Gli id delle prenotazioni non sono confrontabili: la 1.x e
+// la 2.0 le creano in ordine diverso, e i ritentativi delle transazioni
+// SERIALIZABLE consumano numeri della sequenza in modo non deterministico
+// (si vede sui runner carichi della CI).
+func bookingRefs(t *testing.T, pool *pgxpool.Pool) map[string]string {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `SELECT id, "roomId", "userId",
+		to_char("startTime" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI'),
+		to_char("endTime" AT TIME ZONE 'UTC', 'HH24:MI') FROM bookings`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	refs := map[string]string{}
+	for rows.Next() {
+		var id, room, user int64
+		var start, end string
+		if err := rows.Scan(&id, &room, &user, &start, &end); err != nil {
+			t.Fatal(err)
+		}
+		refs[strconv.FormatInt(id, 10)] = fmt.Sprintf("<prenotazione aula %d utente %d %s-%s>", room, user, start, end)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return refs
+}
+
+// remapBookingID sostituisce l'id di una riga di bookings con la sua firma.
+func remapBookingID(v any, refs map[string]string) any {
+	if o, ok := v.(*object); ok {
+		if id, ok := o.vals["id"].(json.Number); ok {
+			if ref, ok := refs[id.String()]; ok {
+				o.vals["id"] = ref
+			}
+		}
+	}
+	return v
+}
+
+// remapBookings sostituisce con la firma gli id di prenotazione citati
+// altrove (bookingId degli slot e delle liste d'attesa, generatedBookingIds
+// dei pattern, prenotazioni annidate nelle risposte).
+func remapBookings(v any, refs map[string]string) any {
+	ref := func(x any) any {
+		if id, ok := x.(json.Number); ok {
+			if r, ok := refs[id.String()]; ok {
+				return r
+			}
+		}
+		return x
+	}
+	switch x := v.(type) {
+	case *object:
+		for k, val := range x.vals {
+			switch k {
+			case "bookingId":
+				x.vals[k] = ref(val)
+			case "generatedBookingIds":
+				if list, ok := val.([]any); ok {
+					for i := range list {
+						list[i] = ref(list[i])
+					}
+				}
+			case "booking":
+				x.vals[k] = remapBookings(remapBookingID(val, refs), refs)
+			case "bookings":
+				if list, ok := val.([]any); ok {
+					for i := range list {
+						list[i] = remapBookings(remapBookingID(list[i], refs), refs)
+					}
+				}
+			default:
+				x.vals[k] = remapBookings(val, refs)
+			}
+		}
+	case []any:
+		for i := range x {
+			x[i] = remapBookings(x[i], refs)
+		}
+	}
+	return v
 }
 
 // diffDB confronta i dump tabella per tabella.
