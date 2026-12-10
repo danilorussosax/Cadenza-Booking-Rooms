@@ -76,7 +76,7 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [ ] Auth e utenti: compatibilità con gli hash bcrypt esistenti, JWT (`tokenVersion`), OAuth Google/Microsoft
 - [ ] Corsi, sedi, edifici, aule, regole, inventario
 - [x] Busta d'errore e catalogo dei 224 codici della 1.x (`internal/apierror`), con controllo di parità sul backend Node e sulle traduzioni; 404/405 in JSON
-- [ ] `internal/auth` (JWT e bcrypt compatibili, verificati contro jsonwebtoken/bcryptjs): pronto sul ramo `v2/auth`, non integrato. Le fixture JWT vanno escluse da gitleaks o generate durante i test: decisione dell'utente
+- [x] `internal/auth`: JWT HS256 e bcrypt compatibili con la 1.x (verificati contro jsonwebtoken e bcryptjs con fixture generate dalle librerie Node), middleware di autenticazione, ruoli, approvazione, profilo e 2FA admin; il token pre-2FA non vale come sessione
 
 ### Fase 3 — Prenotazioni e Monte Ore
 
