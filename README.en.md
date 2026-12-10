@@ -80,7 +80,7 @@ CI runs all of this on every push to `rewrite/go-v2` (job “Cadenza 2.0”), in
 
 ### Status
 
-Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute, bookings (create, update, cancel, approval, reads, outbox emails): 24 of 33 contracts pass against Go. Next: Monte Ore and admin routes. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
+Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute, bookings (create, update, cancel, approval, reads, outbox emails): users, structure and course writes, audit, security middleware: 26 of 33 contracts pass against Go. In progress: Monte Ore. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
 
 ---
 

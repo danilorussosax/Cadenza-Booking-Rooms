@@ -269,6 +269,10 @@ jobs:
           BOOTSTRAP_ADMIN_DATABASE_URL: postgres://cadenza:cadenza@localhost:5432/postgres?sslmode=disable
           JWT_SECRET: ci-contratti-go-0123456789abcdef0123456789abcdef
           BCRYPT_COST: "4"
+          # Come NODE_ENV=test nella 1.x: Playwright non manda Origin e fa più
+          # login di quanti ne ammetta il limiter (vietati in produzione).
+          DISABLE_ORIGIN_GUARD: "true"
+          DISABLE_RATE_LIMIT: "true"
         run: |
           echo "127.0.0.1 e2e.localhost" | sudo tee -a /etc/hosts
           npm --prefix e2e ci

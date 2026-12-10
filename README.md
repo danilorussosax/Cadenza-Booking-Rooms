@@ -80,7 +80,7 @@ La CI esegue tutto questo a ogni push su `rewrite/go-v2` (job «Cadenza 2.0»), 
 
 ### Stato
 
-Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico, prenotazioni (creazione, modifica, annullo, approvazione, letture, mail in outbox): 24 dei 33 contratti passano contro Go. Prossimi: Monte Ore e rotte admin. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
+Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico, prenotazioni (creazione, modifica, annullo, approvazione, letture, mail in outbox): utenti, strutture e corsi in scrittura, audit, middleware di sicurezza: 26 dei 33 contratti passano contro Go. In corso: Monte Ore. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
 
 ---
 

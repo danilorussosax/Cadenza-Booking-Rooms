@@ -25,10 +25,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/auditapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/authapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsreadapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/structureapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/usersapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/lifecycle"
@@ -145,6 +147,21 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		return nil, err
 	}
 
+	// Middleware trasversali della 1.x (app.js): header di sicurezza, limite
+	// del body, rate limit, origin guard, audit con catena di hash.
+	secCfg, err := httpx.LoadSecurityConfig(os.Getenv, cfg.Production())
+	if err != nil {
+		return nil, err
+	}
+	sec, err := httpx.NewSecurity(secCfg, httpx.SecurityDeps{
+		Domain: cfg.BaseDomain,
+		Tokens: authSvc.Tokens,
+		Logger: log,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	stack, err := httpx.NewStack(httpx.Options{
 		Registry: registry,
 		Tenancy: tenancy.Options{
@@ -152,9 +169,10 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			TrustForwardedHost: cfg.TrustForwardedHost,
 			Logger:             log,
 		},
-		Conns:  httpx.PoolConns(pools),
-		Auth:   authSvc,
-		Logger: log,
+		Conns:       httpx.PoolConns(pools),
+		Auth:        authSvc,
+		Logger:      log,
+		Middlewares: sec.Middlewares,
 	})
 	if err != nil {
 		return nil, err
@@ -165,7 +183,10 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		pools:        pools,
 		registry:     registry,
 		auth:         authSvc,
-		handler:      routes(routeDeps{Stack: stack, Auth: authSvc, DB: ppool}, extra...),
+		handler: routes(routeDeps{
+			Stack: stack, Auth: authSvc, DB: ppool,
+			Security: sec, BcryptCost: cfg.BcryptCost,
+		}, extra...),
 	}, nil
 }
 
@@ -215,6 +236,10 @@ type routeDeps struct {
 	Stack *httpx.Stack  // catene Public e Authenticated
 	Auth  *auth.Service // firma e verifica dei token (login)
 	DB    pinger        // registro, per la readiness
+	// Security porta i limiter per rotta (login, 2FA, reset, …); nil nei
+	// test che compongono le rotte senza middleware trasversali.
+	Security   *httpx.Security
+	BcryptCost int // per le password impostate dall'admin
 }
 
 // routes compone l'handler HTTP del core.
@@ -229,11 +254,16 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	// API di dominio: ogni rotta è montata dentro la catena del tenant
 	// (risoluzione dall'host + connessione al DB dell'istituto); quelle che
 	// richiedono login aggiungono Stack.RequireUser.
-	authapi.Register(rt.Tenant(), authapi.Deps{
+	tenant := rt.Tenant()
+	if d.Security != nil {
+		// Limiter specifici per rotta, come in app.js (login 5/15 min, …).
+		tenant = httpx.WithRoutes(tenant, d.Security.Routes)
+	}
+	authapi.Register(tenant, authapi.Deps{
 		Auth:        d.Auth,
 		RequireAuth: d.Stack.RequireUser,
 	})
-	structureapi.Register(rt.Tenant(), structureapi.Deps{
+	structureapi.Register(tenant, structureapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 	})
 
@@ -250,13 +280,23 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		// Solo con una configurazione sbagliata: errore di avvio, come le Register.
 		panic("core: ciclo di vita delle prenotazioni: " + err.Error())
 	}
-	bookingsreadapi.Register(rt.Tenant(), bookingsreadapi.Deps{
+	bookingsreadapi.Register(tenant, bookingsreadapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 	})
-	bookingsapi.Register(rt.Tenant(), bookingsapi.Deps{
+	bookingsapi.Register(tenant, bookingsapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 		Lifecycle:    bookings,
 		Suggester:    validator.Suggester(),
+	})
+
+	// Utenti e registro di audit (solo admin). FrontendURL vuoto come per il
+	// Mailer: i link delle mail si costruiranno dall'host dell'istituto.
+	usersapi.Register(tenant, usersapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		BcryptCost:   d.BcryptCost,
+	})
+	auditapi.Register(tenant, auditapi.Deps{
+		Authenticate: d.Stack.RequireUser,
 	})
 
 	for _, f := range extra {
