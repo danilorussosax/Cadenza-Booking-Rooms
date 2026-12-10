@@ -458,6 +458,115 @@ type Querier interface {
 	// Include "user" delle prenotazioni: solo le colonne che la 1.x espone
 	// (il chiamante sceglie quali serializzare).
 	ListUsersForBookings(ctx context.Context, ids []int32) ([]ListUsersForBookingsRow, error)
+	LoanQuotasAdminForUpdate(ctx context.Context, id int32) (InstrumentLoanQuota, error)
+	LoanQuotasAdminHardDelete(ctx context.Context, id int32) error
+	LoanQuotasAdminInsert(ctx context.Context, arg LoanQuotasAdminInsertParams) (InstrumentLoanQuota, error)
+	// Quote e regole del prestito strumenti (internal/api/loanconfigapi):
+	// backend/routes/{loanQuotas,instrumentLoanRules}.js della 1.x.
+	// instrument_loan_quotas è paranoid (le righe cancellate restano nel vincolo
+	// UNIQUE); instrument_loan_rules no.
+	// GET /api/admin/instrument-loan-quotas: filtri facoltativi (NULL = nessun
+	// filtro); ordine per ruolo e tipo d'ambito (ordine degli ENUM), valore.
+	LoanQuotasAdminList(ctx context.Context, arg LoanQuotasAdminListParams) ([]InstrumentLoanQuota, error)
+	// quota.destroy() paranoid sull'istanza: anche updatedAt.
+	LoanQuotasAdminSoftDelete(ctx context.Context, arg LoanQuotasAdminSoftDeleteParams) error
+	LoanQuotasAdminUpdate(ctx context.Context, arg LoanQuotasAdminUpdateParams) (InstrumentLoanQuota, error)
+	LoanRulesAll(ctx context.Context) ([]InstrumentLoanRule, error)
+	LoanRulesDelete(ctx context.Context, family string) error
+	// Course.findAll({ where: { id: ids } }) (paranoid): gli id che esistono,
+	// nell'ordine fisico delle righe come la 1.x (nessun ORDER BY).
+	LoanRulesExistingCourses(ctx context.Context, ids []int32) ([]int32, error)
+	// InstrumentLoanRule.upsert: createdAt solo alla creazione.
+	LoanRulesUpsert(ctx context.Context, arg LoanRulesUpsertParams) (InstrumentLoanRule, error)
+	LoansAdminCount(ctx context.Context, arg LoansAdminCountParams) (int64, error)
+	// GET /api/loans: filtri facoltativi e paginazione.
+	LoansAdminList(ctx context.Context, arg LoansAdminListParams) ([]InstrumentLoan, error)
+	// ---------------------------------------------------------------------------
+	// Prestiti: letture
+	// ---------------------------------------------------------------------------
+	LoansByID(ctx context.Context, id int32) (InstrumentLoan, error)
+	// Storico nel dettaglio dello strumento: gli ultimi 20 per data d'inizio.
+	LoansByInstrument(ctx context.Context, instrumentid int32) ([]InstrumentLoan, error)
+	// GET /api/loans/mine.
+	LoansByUser(ctx context.Context, userid int32) ([]InstrumentLoan, error)
+	// Cancellazione logica (destroy statico: solo "deletedAt"). Chi non è
+	// admin cancella solo la propria richiesta ancora in attesa.
+	LoansCancel(ctx context.Context, arg LoansCancelParams) (int64, error)
+	// ---------------------------------------------------------------------------
+	// Prestiti: ciclo di vita (internal/loan)
+	// ---------------------------------------------------------------------------
+	// Un prestito che occupa lo strumento in un periodo che si sovrappone.
+	LoansConflict(ctx context.Context, arg LoansConflictParams) (bool, error)
+	// maxConcurrent: i prestiti dell'utente che occupano strumenti dell'ambito
+	// (ids NULL = tutti).
+	LoansCountOccupying(ctx context.Context, arg LoansCountOccupyingParams) (int64, error)
+	// approve/reject: solo da "requested", in un solo UPDATE condizionato.
+	LoansDecide(ctx context.Context, arg LoansDecideParams) (int64, error)
+	// GET /api/loans/expiring: attivi in scadenza fra oggi e il limite.
+	LoansExpiring(ctx context.Context, arg LoansExpiringParams) ([]InstrumentLoan, error)
+	LoansFamilyInstrumentIDs(ctx context.Context, family string) ([]int32, error)
+	LoansInsert(ctx context.Context, arg LoansInsertParams) (int32, error)
+	// Institute.findOne({ order: [['id', 'ASC']] }) del PDF e delle mail.
+	LoansInstitute(ctx context.Context) (LoansInstituteRow, error)
+	// Import: corrispondenza sul codice, anche fra gli strumenti cancellati.
+	LoansInstrumentByCodeAny(ctx context.Context, code *string) (Instrument, error)
+	LoansInstrumentByID(ctx context.Context, id int32) (Instrument, error)
+	// Import: corrispondenza su nome, marca, modello e numero di serie (NULL =
+	// NULL), anche fra gli strumenti cancellati.
+	LoansInstrumentByIdentityAny(ctx context.Context, arg LoansInstrumentByIdentityAnyParams) (Instrument, error)
+	// Il controllo del codice prima della creazione (findOne paranoid).
+	LoansInstrumentCodeTaken(ctx context.Context, code *string) (bool, error)
+	LoansInstrumentForUpdate(ctx context.Context, id int32) (Instrument, error)
+	LoansInstrumentInsert(ctx context.Context, arg LoansInstrumentInsertParams) (Instrument, error)
+	// instrument.destroy() (paranoid, sull'istanza: aggiorna anche updatedAt).
+	LoansInstrumentSoftDelete(ctx context.Context, arg LoansInstrumentSoftDeleteParams) error
+	// Scrive tutti i campi modificabili (quelli invariati con il loro valore) e
+	// toglie la cancellazione logica (restore dell'import).
+	LoansInstrumentUpdate(ctx context.Context, arg LoansInstrumentUpdateParams) (Instrument, error)
+	LoansInstrumentsByIDs(ctx context.Context, ids []int32) ([]Instrument, error)
+	// exportInstruments: tutti gli strumenti per famiglia e nome.
+	LoansInstrumentsExport(ctx context.Context) ([]Instrument, error)
+	// ---------------------------------------------------------------------------
+	// Strumenti
+	// ---------------------------------------------------------------------------
+	// GET /api/instruments: filtri facoltativi (NULL = nessun filtro). q è già
+	// il motivo di LIKE ('%testo%', senza escape come Op.like della 1.x).
+	LoansInstrumentsList(ctx context.Context, arg LoansInstrumentsListParams) ([]Instrument, error)
+	// Le foto degli strumenti di bulk-delete. ids come Number() della 1.x
+	// (anche decimali: nessuna corrispondenza).
+	LoansInstrumentsPhotos(ctx context.Context, ids []float64) ([]LoansInstrumentsPhotosRow, error)
+	// Instrument.update({ isLoanable }, { where }): conta le righe trovate.
+	LoansInstrumentsSetLoanable(ctx context.Context, arg LoansInstrumentsSetLoanableParams) (int64, error)
+	LoansInstrumentsSoftDelete(ctx context.Context, arg LoansInstrumentsSoftDeleteParams) (int64, error)
+	// InstrumentLoan.destroy({ where }) paranoid: solo "deletedAt".
+	LoansLoansSoftDeleteByInstruments(ctx context.Context, arg LoansLoansSoftDeleteByInstrumentsParams) (int64, error)
+	// Il destinatario delle mail del prestito.
+	LoansMailUser(ctx context.Context, id int32) (LoansMailUserRow, error)
+	// Prestito strumenti (internal/loan, internal/api/loansapi): backend/routes/
+	// {instruments,instrumentLoans}.js, services/{loanLifecycle,
+	// loanQuotaValidator,instrumentImporter,instrumentLoanEmail}.js della 1.x.
+	// instruments e instrument_loans sono paranoid: le righe con "deletedAt" non
+	// esistono per l'applicazione (tranne dove la 1.x usa paranoid: false).
+	// requireModuleEnabled('instrumentLoans'): il flag del primo istituto
+	// (senza istituti il modulo è attivo).
+	LoansModuleEnabled(ctx context.Context) (bool, error)
+	// I prestiti che occupano gli strumenti della lista. La 1.x non ordina e
+	// tiene l'ultimo letto per strumento; PostgreSQL li legge dall'indice
+	// ("instrumentId", status), quindi vince lo stato più avanti nell'ENUM
+	// (overdue, poi active, poi requested): qui lo stesso ordine, esplicito.
+	LoansOccupyingByInstruments(ctx context.Context, ids []int32) ([]LoansOccupyingByInstrumentsRow, error)
+	// GET /api/loans/overdue: già marcati overdue, o attivi oltre toDate.
+	LoansOverdue(ctx context.Context, today time.Time) ([]InstrumentLoan, error)
+	// Le quote attive del ruolo. Nessun ordine nella 1.x: l'ordine fisico,
+	// ctid, che decide il primo errore (come le quote delle prenotazioni).
+	LoansQuotasForRole(ctx context.Context, role string) ([]InstrumentLoanQuota, error)
+	// maxDaysPerYear: i periodi dei prestiti non rifiutati dell'ambito che
+	// finiscono da un anno a questa parte.
+	LoansRecentPeriods(ctx context.Context, arg LoansRecentPeriodsParams) ([]LoansRecentPeriodsRow, error)
+	// Restituzione: solo da "active" o "overdue".
+	LoansReturn(ctx context.Context, arg LoansReturnParams) (int64, error)
+	// userPublicAttrs degli utenti dei prestiti (paranoid).
+	LoansUsersPublic(ctx context.Context, ids []int32) ([]LoansUsersPublicRow, error)
 	// Scritture della struttura e dei corsi (internal/api/structureapi): edifici,
 	// aule, attrezzature, dotazioni, istituti, impostazioni dei moduli e del
 	// check-in, corsi e livelli, con le cancellazioni a cascata di
