@@ -1680,9 +1680,10 @@
     "dashboard_card_title": "Check-in erforderlich",
     "dashboard_card_help_one": "Sie haben eine bevorstehende Buchung, die einen Check-in benötigt.",
     "dashboard_card_help_other": "Sie haben {{count}} bevorstehende Buchungen, die einen Check-in benötigen.",
-    "dashboard_card_action": "Jetzt bestätigen",
+    "dashboard_card_scan_hint": "Um Ihre Anwesenheit zu bestätigen, scannen Sie mit dem Handy den QR-Code, der außen am Raum angebracht ist.",
     "missed_checkin_badge": "Ohne Check-in",
     "missed_checkin_help": "Für diese Buchung wurde kein Check-in registriert.",
+    "scan_qr_required": "Diese Seite wurde ohne den QR-Code des Raums geöffnet: Um Ihre Anwesenheit zu bestätigen, scannen Sie mit dem Handy den QR-Code, der außen am Raum angebracht ist.",
     "room_check_in_disabled": "Für diesen Raum ist kein Check-in erforderlich: Ihre Buchung bleibt auch ohne QR-Scan gültig."
   },
   "admin_structure_qr": {
@@ -1964,6 +1965,7 @@
       "CHECKED_IN": "Buchungen mit bereits erfolgtem Check-in können nicht getauscht werden.",
       "CHECKIN_NOT_REQUIRED": "Für diesen Raum ist kein Check-in erforderlich.",
       "CHECKIN_INVALID_QR_TOKEN": "QR-Code ungültig oder abgelaufen: bitte bei der Verwaltung den aktuellen anfordern.",
+      "CHECKIN_QR_REQUIRED": "Um Ihre Anwesenheit zu bestätigen, scannen Sie den QR-Code, der außen am Raum angebracht ist.",
       "CHECKIN_NETWORK_RESTRICTED": "Der Check-in ist nur aus dem Netzwerk des Instituts möglich.",
       "USER_NOT_AVAILABLE": "Benutzer nicht freigegeben oder nicht aktiv.",
       "RECURRENCE_EMPTY": "Die Wiederholungsregel erzeugt keine Termine.",
