@@ -27,7 +27,7 @@ import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
-import { isAdminUser } from '@/lib/roles';
+import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
 
 const schema = z.object({
   email: z.email('email_required'),
@@ -119,10 +119,8 @@ export default function Login() {
     // Solo path relativi same-origin (`/foo`, non `//evil.com` né URL assoluti):
     // evita open redirect se lo state arriva da una navigazione manipolata.
     const redirectTo = rawRedirect && /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : null;
-    const profileComplete =
-      isAdminUser(user) ||
-      (Boolean(user.courseId) && (user.role !== 'studente' || Boolean(user.matricola)));
-    const approved = isAdminUser(user) || user.status === 'approved';
+    const profileComplete = isProfileCompleteUser(user);
+    const approved = isApprovedUser(user);
     let dest = '/dashboard';
     if (!profileComplete) dest = '/complete-profile';
     else if (!approved) dest = '/pending-approval';

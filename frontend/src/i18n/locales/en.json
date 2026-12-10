@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "Awaiting approval",
-      "subtitle": "Your teacher account has been registered. An administrator will review it shortly: you'll get full access as soon as it's approved.",
+      "subtitle": "Your account has been registered. An administrator will review it shortly: you'll get full access as soon as it's approved.",
       "rejected_title": "Account rejected",
       "rejected_subtitle": "The administrator has rejected your registration request. For more information contact the office.",
       "verify_status": "Check status",

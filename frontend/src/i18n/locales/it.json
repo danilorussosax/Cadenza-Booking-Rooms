@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "In attesa di approvazione",
-      "subtitle": "Il tuo account come docente è stato registrato correttamente. Un amministratore lo controllerà a breve: riceverai accesso completo non appena sarà approvato.",
+      "subtitle": "Il tuo account è stato registrato correttamente. Un amministratore lo controllerà a breve: riceverai accesso completo non appena sarà approvato.",
       "rejected_title": "Account rifiutato",
       "rejected_subtitle": "L'amministratore ha rifiutato la tua richiesta di registrazione. Per maggiori informazioni contatta la segreteria.",
       "verify_status": "Verifica stato",

@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { qk } from '@/lib/queryKeys';
-import { isAdminUser } from '@/lib/roles';
+import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
 
 // Le validazioni usano "chiavi" (es. 'first_name_required') che vengono
 // tradotte runtime via i18n in `auth.validation.<key>`.
@@ -134,10 +134,8 @@ export default function Register() {
       // Dopo la registrazione, indirizziamo sempre al completamento profilo:
       //   - lo studente potrebbe non aver inserito la matricola (obbligatoria)
       //   - il docente verrà comunque indirizzato alla schermata di attesa approvazione
-      const profileComplete =
-        isAdminUser(user) ||
-        (Boolean(user.courseId) && (user.role !== 'studente' || Boolean(user.matricola)));
-      const approved = isAdminUser(user) || user.status === 'approved';
+      const profileComplete = isProfileCompleteUser(user);
+      const approved = isApprovedUser(user);
       let dest = '/complete-profile';
       if (profileComplete && approved) dest = '/dashboard';
       else if (profileComplete && !approved) dest = '/pending-approval';

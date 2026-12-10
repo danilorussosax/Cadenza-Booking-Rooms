@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "En attente d'approbation",
-      "subtitle": "Votre compte enseignant a été enregistré avec succès. Un administrateur va le vérifier sous peu : vous obtiendrez un accès complet dès qu'il sera approuvé.",
+      "subtitle": "Votre compte a été enregistré avec succès. Un administrateur va le vérifier sous peu : vous obtiendrez un accès complet dès qu'il sera approuvé.",
       "rejected_title": "Compte refusé",
       "rejected_subtitle": "L'administrateur a refusé votre demande d'inscription. Pour plus d'informations, contactez le secrétariat.",
       "verify_status": "Vérifier le statut",

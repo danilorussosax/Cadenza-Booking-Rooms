@@ -4,21 +4,12 @@ import { authApi } from '@/api/auth';
 import { AuthContext, type AuthContextValue, type AuthState } from '@/contexts/auth';
 import { tokenStore, userCache } from '@/lib/api';
 import type { User } from '@/types';
-import { isAdminUser } from '@/lib/roles';
-
-function profileComplete(user: User | null) {
-  if (!user) return false;
-  if (isAdminUser(user)) return true;
-  if (!user.courseId) return false;
-  if (user.role === 'studente' && !user.matricola) return false;
-  return true;
-}
-
-function isUserApproved(user: User | null) {
-  if (!user) return false;
-  if (isAdminUser(user)) return true;
-  return user.status === 'approved';
-}
+import {
+  isAdminRole,
+  isAdminUser,
+  isApprovedUser,
+  isProfileCompleteUser as profileComplete,
+} from '@/lib/roles';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -200,13 +191,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       isAuthenticated: Boolean(state.user),
       isProfileComplete: profileComplete(state.user),
-      isApproved: isUserApproved(state.user),
+      isApproved: isApprovedUser(state.user),
       isPendingApproval:
-        state.user !== null &&
-        state.user.role !== 'admin' &&
-        state.user.status === 'pending' &&
-        profileComplete(state.user),
-      hasRole: (...roles) => Boolean(state.user && roles.includes(state.user.role)),
+        state.user !== null && state.user.status === 'pending' && profileComplete(state.user),
+      // Come requireRole del server: il ruolo admin conta solo se l'account è approvato.
+      hasRole: (...roles) =>
+        Boolean(
+          state.user &&
+          roles.includes(state.user.role) &&
+          (!isAdminRole(state.user.role) || isAdminUser(state.user)),
+        ),
       loginWithCredentials,
       completeTwoFaLogin,
       registerAccount,

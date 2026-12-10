@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "Warten auf Genehmigung",
-      "subtitle": "Ihr Dozentenkonto wurde erfolgreich registriert. Ein Administrator wird es in Kürze prüfen: Sobald es genehmigt ist, erhalten Sie vollen Zugriff.",
+      "subtitle": "Ihr Konto wurde erfolgreich registriert. Ein Administrator wird es in Kürze prüfen: Sobald es genehmigt ist, erhalten Sie vollen Zugriff.",
       "rejected_title": "Konto abgelehnt",
       "rejected_subtitle": "Der Administrator hat Ihre Registrierungsanfrage abgelehnt. Wenden Sie sich für weitere Informationen an das Sekretariat.",
       "verify_status": "Status prüfen",

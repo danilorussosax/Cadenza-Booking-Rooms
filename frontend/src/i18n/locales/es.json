@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "Pendiente de aprobación",
-      "subtitle": "Tu cuenta de docente ha sido registrada correctamente. Un administrador la revisará en breve: tendrás acceso completo en cuanto sea aprobada.",
+      "subtitle": "Tu cuenta ha sido registrada correctamente. Un administrador la revisará en breve: tendrás acceso completo en cuanto sea aprobada.",
       "rejected_title": "Cuenta rechazada",
       "rejected_subtitle": "El administrador ha rechazado tu solicitud de registro. Para más información contacta con la secretaría.",
       "verify_status": "Comprobar estado",

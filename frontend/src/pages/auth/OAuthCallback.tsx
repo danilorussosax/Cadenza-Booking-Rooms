@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/auth';
 import { httpErrorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { isAdminUser } from '@/lib/roles';
+import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
 
 export default function OAuthCallback() {
   // Il token arriva nel fragment (#token=...) per non finire in log/Referer/history.
@@ -60,10 +60,8 @@ export default function OAuthCallback() {
     setSessionToken(token)
       .then((user) => {
         if (cancelled) return;
-        const profileComplete =
-          isAdminUser(user) ||
-          (Boolean(user.courseId) && (user.role !== 'studente' || Boolean(user.matricola)));
-        const approved = isAdminUser(user) || user.status === 'approved';
+        const profileComplete = isProfileCompleteUser(user);
+        const approved = isApprovedUser(user);
         const returnTo = sessionStorage.getItem('oauthReturnTo');
         sessionStorage.removeItem('oauthReturnTo');
         let dest = returnTo && /^\/(?![/\\])/.test(returnTo) ? returnTo : '/dashboard';
