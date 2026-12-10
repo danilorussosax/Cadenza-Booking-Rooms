@@ -404,6 +404,78 @@ type Querier interface {
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
+	MessagingActiveBookingTypes(ctx context.Context) ([]MessagingActiveBookingTypesRow, error)
+	// ---------------------------------------------------------------------------
+	// Catalogo del bot: sedi, aule, tipi di attività
+	// ---------------------------------------------------------------------------
+	// Sedi con almeno un'aula prenotabile, per nome (al massimo 25).
+	MessagingActiveBuildings(ctx context.Context) ([]MessagingActiveBuildingsRow, error)
+	// ---------------------------------------------------------------------------
+	// Webhook: collegamento e sessione della chat
+	// ---------------------------------------------------------------------------
+	MessagingBindingByChat(ctx context.Context, arg MessagingBindingByChatParams) (BotBinding, error)
+	MessagingBindingByIDForUser(ctx context.Context, arg MessagingBindingByIDForUserParams) (BotBinding, error)
+	MessagingBindingDelete(ctx context.Context, id int32) error
+	MessagingBindingInsert(ctx context.Context, arg MessagingBindingInsertParams) (BotBinding, error)
+	MessagingBindingRebind(ctx context.Context, arg MessagingBindingRebindParams) error
+	// ---------------------------------------------------------------------------
+	// Collegamenti degli utenti (/api/users/me/bot-bindings)
+	// ---------------------------------------------------------------------------
+	// La 1.x ordina solo per boundAt DESC; id DESC rende stabile la parità.
+	MessagingBindingsByUser(ctx context.Context, userid int32) ([]MessagingBindingsByUserRow, error)
+	// Aule prenotabili con la sede (INNER JOIN: niente aule di sedi
+	// cancellate), per sede e nome, al massimo 200.
+	MessagingBookableRooms(ctx context.Context, buildingID *int32) ([]MessagingBookableRoomsRow, error)
+	MessagingBookingByID(ctx context.Context, id int32) (MessagingBookingByIDRow, error)
+	// /agenda e /libere: prenotazioni attive delle aule nella finestra.
+	MessagingBusyBookings(ctx context.Context, arg MessagingBusyBookingsParams) ([]MessagingBusyBookingsRow, error)
+	// Utenti con una sfida di collegamento in corso, le più recenti per prime,
+	// al massimo cap (MESSAGING_OTP_SCAN_CAP della 1.x).
+	MessagingChallengeCandidates(ctx context.Context, cap int32) ([]MessagingChallengeCandidatesRow, error)
+	// Consuma la sfida solo se è ancora quella verificata: due messaggi con lo
+	// stesso codice non collegano due chat.
+	MessagingConsumeChallenge(ctx context.Context, arg MessagingConsumeChallengeParams) (int64, error)
+	// findRoomByQuery della 1.x: codice o nome, esatti o contenuti (LIKE come
+	// Sequelize, senza escape). Un'uguaglianza vince su una corrispondenza
+	// parziale; a parità, l'id più basso (la 1.x non ordina).
+	MessagingFindRoom(ctx context.Context, arg MessagingFindRoomParams) (MessagingFindRoomRow, error)
+	// /check: prenotazioni confermate dell'aula che toccano la finestra.
+	MessagingRoomConfirmedBookings(ctx context.Context, arg MessagingRoomConfirmedBookingsParams) ([]MessagingRoomConfirmedBookingsRow, error)
+	// Controllo del wizard nella transazione della prenotazione: aula esistente,
+	// prenotabile e con la sua sede.
+	MessagingRoomForBooking(ctx context.Context, id int32) (MessagingRoomForBookingRow, error)
+	// Anche le righe cancellate logicamente (paranoid: false nella 1.x):
+	// l'indice UNIQUE (channel, externalId) non le distingue.
+	MessagingSessionByChat(ctx context.Context, arg MessagingSessionByChatParams) (ChatSession, error)
+	MessagingSessionInsert(ctx context.Context, arg MessagingSessionInsertParams) (ChatSession, error)
+	MessagingSessionSave(ctx context.Context, arg MessagingSessionSaveParams) error
+	// ChatSession.destroy({ where }) della 1.x: cancellazione logica in blocco,
+	// solo deletedAt (Sequelize non tocca updatedAt).
+	MessagingSessionSoftDelete(ctx context.Context, arg MessagingSessionSoftDeleteParams) error
+	MessagingSetBindingChallenge(ctx context.Context, arg MessagingSetBindingChallengeParams) error
+	// Bot e messaggistica (internal/messaging, internal/api/messagingapi):
+	// backend/routes/messagingSettings.js, messagingWebhook.js, botBindings.js
+	// e backend/services/messaging/* della 1.x.
+	//
+	// messaging_settings e bot_bindings non sono paranoid; chat_sessions,
+	// users, rooms, buildings, bookings e booking_type_catalog sì.
+	// ---------------------------------------------------------------------------
+	// Impostazioni dei canali (/api/admin/messaging-settings)
+	// ---------------------------------------------------------------------------
+	MessagingSettingsAll(ctx context.Context) ([]MessagingSetting, error)
+	MessagingSettingsByChannel(ctx context.Context, channel string) (MessagingSetting, error)
+	MessagingSettingsForUpdate(ctx context.Context, channel string) (MessagingSetting, error)
+	// MessagingSettings.create({ channel, isEnabled: false }) della 1.x. Con
+	// una creazione concorrente non restituisce righe: il chiamante rilegge.
+	MessagingSettingsInsert(ctx context.Context, arg MessagingSettingsInsertParams) (MessagingSetting, error)
+	MessagingSettingsSave(ctx context.Context, arg MessagingSettingsSaveParams) (MessagingSetting, error)
+	// BotBinding.update({ lastSeenAt }) della 1.x: anche updatedAt.
+	MessagingTouchBinding(ctx context.Context, arg MessagingTouchBindingParams) error
+	// ---------------------------------------------------------------------------
+	// Comandi del bot: prenotazioni
+	// ---------------------------------------------------------------------------
+	// /list: le prossime 5 prenotazioni attive dell'utente.
+	MessagingUpcomingBookings(ctx context.Context, arg MessagingUpcomingBookingsParams) ([]MessagingUpcomingBookingsRow, error)
 	// Anno attivato dall'admin per i docenti.
 	MoActiveSettings(ctx context.Context) (MonteOreSetting, error)
 	// generateFromPatterns: MonteOreSlot.findAll({ where: { proposalId,
