@@ -97,6 +97,12 @@ func (c *countingDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.
 	return c.pool.QueryRow(ctx, sql, args...)
 }
 
+// Begin apre una transazione come la connessione del core (le scritture).
+func (c *countingDB) Begin(ctx context.Context) (pgx.Tx, error) {
+	c.n.Add(1)
+	return c.pool.Begin(ctx)
+}
+
 // testEnv è un server httptest con le rotte del pacchetto su un DB tenant.
 type testEnv struct {
 	pool *pgxpool.Pool
