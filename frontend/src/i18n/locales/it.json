@@ -1660,6 +1660,18 @@
       "toast": {
         "cancelled": "{{count}} prenotazioni cancellate ({{skipped}} ignorate)"
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Vincoli giornalieri (opzionali)",
+        "description": "Limiti sul singolo giorno di lezione. Esempio: il Regolamento Tchaikovsky 2019 prevede max 9h/giorno e pausa di 30 min dopo 7h consecutive. Adatta i valori al regolamento del tuo istituto. Lascia vuoti i campi per non applicare il vincolo.",
+        "max_hours_per_day": "Max ore totali in un giorno",
+        "max_hours_per_day_help": "Somma delle fasce dello stesso giorno, anche non consecutive. Vuoto = nessun limite",
+        "break_after_hours": "Pausa obbligatoria dopo (ore consecutive)",
+        "break_minutes": "Durata pausa (minuti)",
+        "break_incoherent": "Compila entrambi i campi della pausa (ore + minuti), oppure lasciali entrambi vuoti.",
+        "placeholder_example": "es. {{value}}"
+      }
     }
   },
   "waitlist": {

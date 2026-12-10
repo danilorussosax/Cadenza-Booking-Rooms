@@ -1660,6 +1660,18 @@
           "excelExport": "Regelmäßiger Excel-Export"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Tägliche Grenzen (optional)",
+        "description": "Grenzen für einen einzelnen Unterrichtstag. Beispiel: Die Tchaikovsky-Ordnung 2019 sieht max. 9 Std./Tag und eine Pause von 30 Min. nach 7 aufeinanderfolgenden Stunden vor. Passen Sie die Werte an die Ordnung Ihrer Einrichtung an. Lassen Sie die Felder leer, um keine Grenze anzuwenden.",
+        "max_hours_per_day": "Max. Gesamtstunden pro Tag",
+        "max_hours_per_day_help": "Summe aller Zeitfenster desselben Tages, auch nicht aufeinanderfolgend. Leer = keine Grenze",
+        "break_after_hours": "Pflichtpause nach (aufeinanderfolgenden Stunden)",
+        "break_minutes": "Pausendauer (Minuten)",
+        "break_incoherent": "Füllen Sie beide Pausenfelder aus (Stunden + Minuten) oder lassen Sie beide leer.",
+        "placeholder_example": "z. B. {{value}}"
+      }
     }
   },
   "waitlist": {

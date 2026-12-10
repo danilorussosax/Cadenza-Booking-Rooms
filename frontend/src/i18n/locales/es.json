@@ -1660,6 +1660,18 @@
           "excelExport": "Exportación periódica de Excel"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Límites diarios (opcionales)",
+        "description": "Límites para un solo día de clase. Ejemplo: el Reglamento Tchaikovsky 2019 prevé un máximo de 9 h/día y una pausa de 30 min tras 7 h consecutivas. Adapta los valores al reglamento de tu institución. Deja los campos vacíos para no aplicar el límite.",
+        "max_hours_per_day": "Máx. horas totales en un día",
+        "max_hours_per_day_help": "Suma de las franjas del mismo día, aunque no sean consecutivas. Vacío = sin límite",
+        "break_after_hours": "Pausa obligatoria tras (horas consecutivas)",
+        "break_minutes": "Duración de la pausa (minutos)",
+        "break_incoherent": "Rellena ambos campos de la pausa (horas + minutos) o déjalos ambos vacíos.",
+        "placeholder_example": "ej. {{value}}"
+      }
     }
   },
   "waitlist": {

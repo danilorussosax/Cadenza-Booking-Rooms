@@ -1660,6 +1660,18 @@
           "excelExport": "Export Excel périodique"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Limites journalières (facultatives)",
+        "description": "Limites sur une seule journée de cours. Exemple : le Règlement Tchaikovsky 2019 prévoit 9 h/jour au maximum et une pause de 30 min après 7 h consécutives. Adaptez les valeurs au règlement de votre établissement. Laissez les champs vides pour n'appliquer aucune limite.",
+        "max_hours_per_day": "Heures totales max. par jour",
+        "max_hours_per_day_help": "Somme des créneaux d'une même journée, consécutifs ou non. Vide = aucune limite",
+        "break_after_hours": "Pause obligatoire après (heures consécutives)",
+        "break_minutes": "Durée de la pause (minutes)",
+        "break_incoherent": "Remplissez les deux champs de la pause (heures + minutes), ou laissez-les tous deux vides.",
+        "placeholder_example": "ex. {{value}}"
+      }
     }
   },
   "waitlist": {

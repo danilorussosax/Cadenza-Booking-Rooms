@@ -1660,6 +1660,18 @@
       "toast": {
         "cancelled": "{{count}} bookings cancelled ({{skipped}} skipped)"
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Daily limits (optional)",
+        "description": "Limits on a single teaching day. Example: the Tchaikovsky 2019 Regulation sets a maximum of 9 hours a day and a 30-minute break after 7 consecutive hours. Adapt the values to your institution's rules. Leave the fields empty to apply no limit.",
+        "max_hours_per_day": "Max total hours per day",
+        "max_hours_per_day_help": "Sum of all slots on the same day, consecutive or not. Empty = no limit",
+        "break_after_hours": "Mandatory break after (consecutive hours)",
+        "break_minutes": "Break length (minutes)",
+        "break_incoherent": "Fill in both break fields (hours + minutes), or leave both empty.",
+        "placeholder_example": "e.g. {{value}}"
+      }
     }
   },
   "waitlist": {
