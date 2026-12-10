@@ -20,30 +20,44 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/announcementsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/auditapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/authapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsextraapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsreadapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingtemplatesapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/docsapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/gdprapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/icalapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loanconfigapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loansapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/mailadminapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreadminapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/oauthadminapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/publicapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/quotasapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/rulesapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/structureapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/typesapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/usersapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/waitlistapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/lifecycle"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/validate"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/waitlist"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/health"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/loan"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
@@ -204,6 +218,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			Stack: stack, Auth: authSvc, DB: ppool,
 			Security: sec, BcryptCost: cfg.BcryptCost,
 			JWTSecret: cfg.JWTSecret, SettingsSecret: settingsSecret,
+			DocsDir: absDir("DOCS_DIR", "docs"), AppIconsDir: absDir("APP_ICONS_DIR", "frontend/public/logo-app"),
 		}, extra...),
 	}, nil
 }
@@ -264,6 +279,9 @@ type routeDeps struct {
 	// SettingsSecret decifra password SMTP e client secret OAuth salvati
 	// nel database dell'istituto. Obbligatorio.
 	SettingsSecret []byte
+	// DocsDir e AppIconsDir: manuali (con gli screenshot) e icone dell'app
+	// serviti da docsapi; percorsi assoluti.
+	DocsDir, AppIconsDir string
 }
 
 // routes compone l'handler HTTP del core.
@@ -304,6 +322,7 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	})
 	structureapi.Register(tenant, structureapi.Deps{
 		Authenticate: d.Stack.RequireUser,
+		ClientIP:     clientIP,
 	})
 
 	// Prenotazioni: validazione e alternative identiche alla 1.x, ciclo di
@@ -311,9 +330,13 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	// stessa transazione. Il Mailer non ha ancora un BaseURL: i link vanno
 	// costruiti dall'host dell'istituto (da fare insieme al worker di invio).
 	validator := validate.New()
+	// Un solo promoter della lista d'attesa per il ciclo di vita (annulli) e
+	// per waitlistapi (iscrizioni e riscatti).
+	promoter := waitlist.New(waitlist.Config{Notifier: &waitlist.MailNotifier{}})
 	bookings, err := lifecycle.New(lifecycle.Config{
 		Validator: validator,
 		Mailer:    &mail.Mailer{},
+		Waitlist:  promoter,
 	})
 	if err != nil {
 		// Solo con una configurazione sbagliata: errore di avvio, come le Register.
@@ -369,6 +392,50 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		SettingsSecret: d.SettingsSecret,
 	})
 
+	// Prenotazioni: check-in, concerti, approvazioni, serie, template, lista
+	// d'attesa, iCal. Upload delle locandine spento finché non c'è lo storage
+	// per istituto (Posters nil).
+	var gdprLimiter, recurringLimiter func(http.Handler) http.Handler
+	if d.Security != nil {
+		gdprLimiter = d.Security.Limiters.GDPR.Middleware
+		recurringLimiter = d.Security.Limiters.RecurringBooking.Middleware
+	}
+	bookingsextraapi.Register(tenant, bookingsextraapi.Deps{
+		Authenticate:     d.Stack.RequireUser,
+		Lifecycle:        bookings,
+		ClientIP:         clientIP,
+		RecurringLimiter: recurringLimiter,
+	})
+	bookingtemplatesapi.Register(tenant, bookingtemplatesapi.Deps{Authenticate: d.Stack.RequireUser, Lifecycle: bookings})
+	waitlistapi.Register(tenant, waitlistapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Lifecycle:    bookings,
+		Validator:    validator,
+		Waitlist:     promoter,
+	})
+	icalapi.Register(tenant, icalapi.Deps{Tokens: d.Auth.Tokens})
+
+	// Kiosk pubblico e annunci.
+	publicapi.Register(tenant, publicapi.Deps{})
+	announcementsapi.Register(tenant, announcementsapi.Deps{Authenticate: d.Stack.RequireUser})
+
+	// Prestito strumenti (foto spente finché non c'è lo storage per istituto).
+	loansapi.Register(tenant, loansapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Loans:        loan.New(loan.Config{Notifier: &loan.Mailer{}}),
+	})
+	loanconfigapi.Register(tenant, loanconfigapi.Deps{Authenticate: d.Stack.RequireUser})
+
+	// GDPR dell'utente, impostazioni OAuth e gruppi M365, manuali e icone.
+	gdprapi.Register(tenant, gdprapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		Lifecycle:    bookings,
+		GDPRLimiter:  gdprLimiter,
+		ClientIP:     clientIP,
+	})
+	oauthadminapi.Register(tenant, oauthadminapi.Deps{Authenticate: d.Stack.RequireUser, SettingsKey: settingsKey})
+	docsapi.Register(tenant, docsapi.Deps{Authenticate: d.Stack.RequireUser, DocsDir: d.DocsDir, AppIconsDir: d.AppIconsDir})
+
 	for _, f := range extra {
 		f(rt)
 	}
@@ -410,3 +477,16 @@ func readiness(db pinger) http.HandlerFunc {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// absDir legge una cartella dall'ambiente (default relativo alla cartella di
+// lavoro) e la rende assoluta.
+func absDir(env, def string) string {
+	dir := os.Getenv(env)
+	if dir == "" {
+		dir = def
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		return abs
+	}
+	return dir
+}
