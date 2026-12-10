@@ -117,12 +117,12 @@ Difetti della 1.x emersi dall'inventario e dalle prove dei contratti (10 dicembr
 
 Altri difetti della 1.x emersi durante la fase 1 (agenti auth e apierror):
 
-| #   | Difetto                                                                                                                                                                      | Stato                              |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| 4   | Il token temporaneo dopo la password (`tfa:'pre'`) era accettato come sessione da `authenticate` e dall'export iCal: la sola password aggirava il 2FA                        | **Corretto su `main`** (`7af5cb8`) |
-| 5   | L'eccezione al blocco "admin senza 2FA" confronta `req.path` relativo al router: `/me` vale anche per `/api/monte-ore/me` e simili, non solo `/api/auth/me`                  | Da correggere                      |
-| 6   | 25 codici d'errore arrivano al frontend senza traduzione (`RECURRENCE_*`, `TWO_FA_*`, `LOAN_QUOTA_EXCEEDED_*`, …) e 18 chiavi `errors.code.*` dei locale non sono più emesse | Da correggere                      |
-| 7   | Gli errori 500 non previsti restituiscono `err.message` anche in produzione                                                                                                  | Da correggere                      |
+| #   | Difetto                                                                                                                                                                      | Stato                                                                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Il token temporaneo dopo la password (`tfa:'pre'`) era accettato come sessione da `authenticate` e dall'export iCal: la sola password aggirava il 2FA                        | **Corretto su `main`** (`7af5cb8`)                                                                                                                      |
+| 5   | L'eccezione al blocco "admin senza 2FA" confronta `req.path` relativo al router: `/me` vale anche per `/api/monte-ore/me` e simili, non solo `/api/auth/me`                  | **Corretto su `main`** (`1cce368`)                                                                                                                      |
+| 6   | 25 codici d'errore arrivano al frontend senza traduzione (`RECURRENCE_*`, `TWO_FA_*`, `LOAN_QUOTA_EXCEEDED_*`, …) e 18 chiavi `errors.code.*` dei locale non sono più emesse | **Corretto su `main`** (`afccb2b`): 25 codici tradotti, scanner Node esteso (192 → 222 codici). Le 18 chiavi inutilizzate restano: innocue, da ripulire |
+| 7   | Gli errori 500 non previsti restituiscono `err.message` anche in produzione                                                                                                  | **Corretto su `main`** (`1cce368`)                                                                                                                      |
 
 Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
 
