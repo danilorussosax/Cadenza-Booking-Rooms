@@ -2065,6 +2065,8 @@
       "SEND_FAILED": "El envío falló.",
       "SETTINGS_INCOMPLETE": "Faltan los ajustes bolsa de horas: complétalos antes de continuar.",
       "TEACHER_NOT_FOUND": "No se encontró ningún docente con el correo indicado.",
+      "IMPORT_USER_NOT_TEACHER": "El correo de la hoja Anagrafica pertenece a un usuario que no es docente: el Monte Ore solo se importa para docentes.",
+      "IMPORT_PLAN_GENERATED": "El plan ya tiene las reservas creadas: la importación no lo sustituye, ni siquiera con «Forza sovrascrittura». Usa primero «Annulla generazione» en el plan y repite la importación.",
       "TELEGRAM_TOKEN_INVALID": "Formato de token de Telegram no válido: se espera \"<botId>:<secreto>\" proporcionado por @BotFather.",
       "TOKEN_EXPIRED": "Archivo caducado o no encontrado: vuelve a subirlo y reinicia el proceso.",
       "TOKEN_FOREIGN": "El token no pertenece al administrador actual.",

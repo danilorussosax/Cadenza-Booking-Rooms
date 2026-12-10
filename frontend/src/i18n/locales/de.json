@@ -2065,6 +2065,8 @@
       "SEND_FAILED": "Senden fehlgeschlagen.",
       "SETTINGS_INCOMPLETE": "Die Einstellungen des Stundenkontos fehlen: Vervollständige sie vor dem Fortfahren.",
       "TEACHER_NOT_FOUND": "Keine Lehrkraft mit dieser E-Mail gefunden.",
+      "IMPORT_USER_NOT_TEACHER": "Die E-Mail im Blatt Anagrafica gehört zu einem Benutzer, der keine Lehrkraft ist: Monte Ore kann nur für Lehrkräfte importiert werden.",
+      "IMPORT_PLAN_GENERATED": "Für den Plan wurden bereits Buchungen erstellt: Der Import ersetzt ihn nicht, auch nicht mit «Forza sovrascrittura». Verwende zuerst «Annulla generazione» am Plan und wiederhole dann den Import.",
       "TELEGRAM_TOKEN_INVALID": "Ungültiges Telegram-Token-Format: erwartet wird \"<botId>:<Geheimnis>\" von @BotFather.",
       "TOKEN_EXPIRED": "Datei abgelaufen oder nicht gefunden: Lade sie erneut hoch und starte den Vorgang neu.",
       "TOKEN_FOREIGN": "Das Token gehört nicht zum aktuellen Administrator.",

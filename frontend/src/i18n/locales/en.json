@@ -2065,6 +2065,8 @@
       "SEND_FAILED": "Sending failed.",
       "SETTINGS_INCOMPLETE": "Monte ore settings are missing: complete them before proceeding.",
       "TEACHER_NOT_FOUND": "No teacher found for the given email.",
+      "IMPORT_USER_NOT_TEACHER": "The email in the Anagrafica sheet belongs to a user who is not a teacher: Monte Ore plans can only be imported for teachers.",
+      "IMPORT_PLAN_GENERATED": "The plan already has its bookings created: the import cannot replace it, not even with «Forza sovrascrittura». First use «Annulla generazione» on the plan, then repeat the import.",
       "TELEGRAM_TOKEN_INVALID": "Invalid Telegram token format: expected \"<botId>:<secret>\" as provided by @BotFather.",
       "TOKEN_EXPIRED": "File expired or not found: upload again and restart the procedure.",
       "TOKEN_FOREIGN": "The token does not belong to the current administrator.",

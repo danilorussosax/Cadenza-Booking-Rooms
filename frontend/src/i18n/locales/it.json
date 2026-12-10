@@ -2065,6 +2065,8 @@
       "SEND_FAILED": "Invio non riuscito.",
       "SETTINGS_INCOMPLETE": "Impostazioni del monte ore mancanti: completale prima di procedere.",
       "TEACHER_NOT_FOUND": "Docente non trovato per l'email indicata.",
+      "IMPORT_USER_NOT_TEACHER": "L’email del foglio Anagrafica appartiene a un utente che non è un docente: il Monte Ore si importa solo per i docenti.",
+      "IMPORT_PLAN_GENERATED": "Il piano ha già le prenotazioni create: l’import non lo sostituisce, nemmeno con «Forza sovrascrittura». Usa prima «Annulla generazione» sul piano, poi ripeti l’import.",
       "TELEGRAM_TOKEN_INVALID": "Formato del token Telegram non valido: atteso \"<botId>:<segreto>\" fornito da @BotFather.",
       "TOKEN_EXPIRED": "File scaduto o non trovato: ricarica e riavvia la procedura.",
       "TOKEN_FOREIGN": "Il token non appartiene all'amministratore corrente.",

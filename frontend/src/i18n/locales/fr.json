@@ -2065,6 +2065,8 @@
       "SEND_FAILED": "Échec de l'envoi.",
       "SETTINGS_INCOMPLETE": "Les paramètres du volume horaire sont manquants : complétez-les avant de poursuivre.",
       "TEACHER_NOT_FOUND": "Aucun enseignant trouvé pour l'e-mail indiqué.",
+      "IMPORT_USER_NOT_TEACHER": "L’e-mail de la feuille Anagrafica appartient à un utilisateur qui n’est pas enseignant : le Monte Ore ne s’importe que pour les enseignants.",
+      "IMPORT_PLAN_GENERATED": "Les réservations du plan sont déjà créées : l’import ne le remplace pas, même avec « Forza sovrascrittura ». Utilisez d’abord « Annulla generazione » sur le plan, puis relancez l’import.",
       "TELEGRAM_TOKEN_INVALID": "Format de jeton Telegram non valide : attendu \"<botId>:<secret>\" fourni par @BotFather.",
       "TOKEN_EXPIRED": "Fichier expiré ou introuvable : rechargez-le et relancez la procédure.",
       "TOKEN_FOREIGN": "Le jeton n'appartient pas à l'administrateur actuel.",
