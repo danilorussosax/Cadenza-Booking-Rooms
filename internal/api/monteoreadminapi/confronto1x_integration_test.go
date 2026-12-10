@@ -381,23 +381,26 @@ func confrontaRisposta(t *testing.T, n normalizer, c caso, want, got response, r
 	}
 }
 
-// sortSchedules ordina per id i pattern delle proposte: nella lista la 1.x
-// li include senza ORDER BY (ordine del piano di PostgreSQL, a volte
-// invertito), la 2.0 per giorno e ora. Il frontend li ordina da sé.
+// sortSchedules ordina per id i pattern e gli slot delle proposte: la 1.x
+// li include senza ORDER BY, quindi nell'ordine fisico delle righe, che dopo
+// gli UPDATE cambia da un'esecuzione all'altra; la 2.0 li ordina. Il frontend
+// non dipende dall'ordine (ordina i pattern, raggruppa gli slot per data).
 func sortSchedules(v any) any {
 	switch x := v.(type) {
 	case *object:
 		for k, val := range x.vals {
 			x.vals[k] = sortSchedules(val)
 		}
-		if list, ok := x.vals["schedules"].([]any); ok {
-			id := func(e any) string {
-				if o, ok := e.(*object); ok {
-					return fmt.Sprintf("%012v", o.vals["id"])
-				}
-				return ""
+		id := func(e any) string {
+			if o, ok := e.(*object); ok {
+				return fmt.Sprintf("%012v", o.vals["id"])
 			}
-			sort.SliceStable(list, func(i, j int) bool { return id(list[i]) < id(list[j]) })
+			return ""
+		}
+		for _, key := range []string{"schedules", "slots"} {
+			if list, ok := x.vals[key].([]any); ok {
+				sort.SliceStable(list, func(i, j int) bool { return id(list[i]) < id(list[j]) })
+			}
 		}
 	case []any:
 		for i := range x {
