@@ -247,6 +247,16 @@ type Querier interface {
 	// User.update({ courseId: null }) in blocco: solo gli utenti non cancellati,
 	// con "updatedAt".
 	DetachUsersFromCourses(ctx context.Context, arg DetachUsersFromCoursesParams) (int64, error)
+	ExpBookableRooms(ctx context.Context) ([]ExpBookableRoomsRow, error)
+	// Export Excel di continuità operativa (services/excelExporter.js della
+	// 1.x): prenotazioni confermate della finestra e griglia del giorno per
+	// edificio. bookings, rooms, buildings, users e concert_info sono paranoid:
+	// negli include la 1.x mette "deletedAt" IS NULL nella condizione di join.
+	// Foglio "Prenotazioni": confermate con inizio nella finestra, per inizio.
+	ExpBookingsWindow(ctx context.Context, arg ExpBookingsWindowParams) ([]ExpBookingsWindowRow, error)
+	ExpBuildings(ctx context.Context) ([]ExpBuildingsRow, error)
+	// Prenotazioni confermate che toccano il giorno, con autore e concerto.
+	ExpDayBookings(ctx context.Context, arg ExpDayBookingsParams) ([]ExpDayBookingsRow, error)
 	// Edifici (include "buildings") degli istituti indicati, per nome.
 	ExtraBuildingsByInstituteIDs(ctx context.Context, instituteIds []int32) ([]Building, error)
 	// GET /api/structure/buildings/checkin-defaults: edifici con il numero di
@@ -347,6 +357,77 @@ type Querier interface {
 	// bookings, rooms e buildings sono paranoid.
 	// User.findOne({ where: { icalTokenHash } }).
 	IcalUserByTokenHash(ctx context.Context, icaltokenhash *string) (IcalUserByTokenHashRow, error)
+	// loadCourseCodeToIdMap: i corsi attivi (l'ultimo con lo stesso codice
+	// vince nella Map, come nella 1.x).
+	ImpActiveCourseCodes(ctx context.Context) ([]ImpActiveCourseCodesRow, error)
+	// IntegrationConfig.findOne({ where: { provider }, order: [['id', 'ASC']] }).
+	ImpConfigByProvider(ctx context.Context, provider string) (IntegrationConfig, error)
+	// User.count({ where: { externalSource: source, isActive: true } }).
+	ImpCountActiveExternal(ctx context.Context, externalsource *string) (int64, error)
+	// Course.findOne({ where: { code } }).
+	ImpCourseByCode(ctx context.Context, code string) (Course, error)
+	// Import CSV dei corsi (POST /api/courses/import di routes/courses.js della
+	// 1.x) e risoluzione dei corsi negli import di Isidata/ESSE3
+	// (services/integrations/importWorkflow.js). courses è paranoid: dove la
+	// 1.x non passa paranoid:false le righe con "deletedAt" non esistono.
+	// Course.findOne({ where: { code }, paranoid: false }).
+	ImpCourseByCodeAny(ctx context.Context, code string) (Course, error)
+	// Course.findOne({ where: { name } }).
+	ImpCourseByName(ctx context.Context, name string) (Course, error)
+	ImpFailRun(ctx context.Context, arg ImpFailRunParams) error
+	ImpFinishRun(ctx context.Context, arg ImpFinishRunParams) error
+	// Course.create({ code, name, isActive: true, levels: [] }).
+	ImpInsertCourse(ctx context.Context, arg ImpInsertCourseParams) (int32, error)
+	// resolveCourse: Course.create({ code, name, levels: [], isActive: true }).
+	ImpInsertCourseOnDemand(ctx context.Context, arg ImpInsertCourseOnDemandParams) (int32, error)
+	// User.create(createData) di applyDiffInTransaction, con i default del
+	// modello User.
+	ImpInsertExternalUser(ctx context.Context, arg ImpInsertExternalUserParams) (int32, error)
+	// IntegrationSyncRun.create({ ..., status: 'in_progress' }).
+	ImpInsertRun(ctx context.Context, arg ImpInsertRunParams) (int32, error)
+	// GET /runs: ultimi run (filtri facoltativi), con l'autore.
+	ImpListRuns(ctx context.Context, arg ImpListRunsParams) ([]ImpListRunsRow, error)
+	// Import anagrafico da Isidata ed ESSE3 (/api/admin/integrations/*:
+	// routes/integrations.js e services/integrations/importWorkflow.js della
+	// 1.x). users è paranoid; integration_configs e integration_sync_runs no.
+	// loadMatchingLocalUsers: utenti già legati al provider più quelli con
+	// matricola, email o externalId presenti nel file (confronto esatto, come
+	// l'Op.in della 1.x). Senza ORDER BY nella 1.x: posizione fisica.
+	ImpMatchingUsers(ctx context.Context, arg ImpMatchingUsersParams) ([]User, error)
+	// MonteOreSlot.update({ isActive: true }, { where: { proposalId, isLocked: false } }).
+	ImpMoActivateUnlockedSlots(ctx context.Context, arg ImpMoActivateUnlockedSlotsParams) error
+	// MonteOreSchedule.destroy({ where: { proposalId } }): gli slot dei pattern
+	// se ne vanno con ON DELETE CASCADE.
+	ImpMoDeleteSchedules(ctx context.Context, proposalid int32) error
+	// findOrCreate: la proposta nuova, già inviata e marcata come importata.
+	ImpMoInsertProposal(ctx context.Context, arg ImpMoInsertProposalParams) (MonteOreProposal, error)
+	// proposal.update({ ...importFields, rejectedAt: null, rejectionReason: null }).
+	ImpMoReimportProposal(ctx context.Context, arg ImpMoReimportProposalParams) error
+	// proposal.update(submissionFields(plan, validated)).
+	ImpMoSaveSubmission(ctx context.Context, arg ImpMoSaveSubmissionParams) (MonteOreProposal, error)
+	// Include "schedules" della risposta: in ordine di inserimento.
+	ImpMoSchedulesByID(ctx context.Context, proposalid int32) ([]MonteOreSchedule, error)
+	// Sospensioni dell'anno per il modello Excel: order [['dateFrom', 'ASC']].
+	ImpMoSuspensionsSorted(ctx context.Context, academicyear string) ([]MonteOreSuspension, error)
+	// Import Excel del Monte Ore (internal/monteore/admin_import.go,
+	// internal/importer, routes/monteOre/imports.js e importPlanAsSubmitted di
+	// monteOreWorkflowService.js della 1.x).
+	// User.findOne({ where: { email }, paranoid: false }): anche gli utenti
+	// cancellati (subentro a fine anno).
+	ImpMoUserByEmailAny(ctx context.Context, email string) (User, error)
+	// Orfano: mai cancellato, solo disattivato con una nota.
+	ImpOrphanUser(ctx context.Context, arg ImpOrphanUserParams) error
+	// Il run "success" precedente dello stesso provider (id minore), il più
+	// recente per startedAt.
+	ImpPreviousSuccessRun(ctx context.Context, arg ImpPreviousSuccessRunParams) (IntegrationSyncRun, error)
+	// existing.restore() seguito da existing.update({ name, isActive: true }).
+	ImpRestoreCourse(ctx context.Context, arg ImpRestoreCourseParams) error
+	ImpRunByID(ctx context.Context, id int32) (IntegrationSyncRun, error)
+	ImpUpdateConfigLastRun(ctx context.Context, arg ImpUpdateConfigLastRunParams) error
+	ImpUpdateCourse(ctx context.Context, arg ImpUpdateCourseParams) error
+	// u.update(updates): legame al provider sempre, i campi del profilo solo
+	// se cambiati; un'email diversa azzera il rimbalzo (beforeUpdate di User).
+	ImpUpdateExternalUser(ctx context.Context, arg ImpUpdateExternalUserParams) error
 	InsertBuilding(ctx context.Context, arg InsertBuildingParams) (Building, error)
 	InsertCourse(ctx context.Context, arg InsertCourseParams) (Course, error)
 	InsertCourseLevel(ctx context.Context, arg InsertCourseLevelParams) (CourseLevel, error)
