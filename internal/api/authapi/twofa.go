@@ -2,11 +2,9 @@ package authapi
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -51,12 +49,13 @@ func (f CodeSenderFunc) SendSecurityEmail(ctx context.Context, msg SecurityEmail
 // OutboxSender accoda la mail nella tabella mail_outbox del database
 // dell'istituto della richiesta, con la stessa riga che scrive enqueueMail
 // della 1.x per le mail di sicurezza: kind "security", priorità 0 (nessun
-// filtro bounce o throttle), stato "pending", 5 tentativi, invio immediato.
+// filtro bounce o throttle), stato "pending", 5 tentativi, invio immediato,
+// replyTo delle impostazioni mail (cfg?.replyTo di enqueueMail).
 // La 1.x passa dalla coda solo se l'SMTP non è configurato o l'invio
 // sincrono fallisce; qui la coda è l'unica strada finché manca l'SMTP.
 type OutboxSender struct {
-	// ReplyTo è il "replyTo" della riga (replyTo delle impostazioni mail
-	// nella 1.x); vuoto → NULL.
+	// ReplyTo è il "replyTo" della riga; vuoto → quello delle impostazioni
+	// mail dell'istituto (SMTP del database attivo), altrimenti NULL.
 	ReplyTo string
 	// Now è l'orologio per nextAttemptAt/createdAt; nil → time.Now.
 	Now func() time.Time
@@ -78,6 +77,12 @@ func (s OutboxSender) SendSecurityEmail(ctx context.Context, msg SecurityEmail) 
 	var replyTo *string
 	if s.ReplyTo != "" {
 		replyTo = &s.ReplyTo
+	} else {
+		r, err := securityReplyTo(ctx, q)
+		if err != nil {
+			return fmt.Errorf("authapi: impostazioni mail: %w", err)
+		}
+		replyTo = r
 	}
 	_, err := q.AuthEnqueueMail(ctx, tenantdb.AuthEnqueueMailParams{
 		Kind:      "security",
@@ -94,16 +99,6 @@ func (s OutboxSender) SendSecurityEmail(ctx context.Context, msg SecurityEmail) 
 	return nil
 }
 
-// generateCode replica generateCode della 1.x: 6 cifre da crypto/rand,
-// con gli zeri iniziali.
-func generateCode() (string, error) {
-	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("%06d", n.Int64()), nil
-}
-
 // challengeRecord è twoFaChallenge come lo salva createChallenge della 1.x:
 // { hash, expiresAt (ISO), attempts, purpose }, in quest'ordine.
 type challengeRecord struct {
@@ -113,9 +108,10 @@ type challengeRecord struct {
 	Purpose   string `json:"purpose"`
 }
 
-// newChallenge genera codice e record della sfida, che scade dopo ttl.
-func newChallenge(now time.Time, ttl time.Duration, purpose string) (code string, record []byte, err error) {
-	code, err = generateCode()
+// newChallenge genera codice (generateCode della 1.x: 6 cifre con gli zeri
+// iniziali) e record della sfida, che scade dopo ttl.
+func newChallenge(rnd Random, now time.Time, ttl time.Duration, purpose string) (code string, record []byte, err error) {
+	code, err = rnd.Code()
 	if err != nil {
 		return "", nil, err
 	}

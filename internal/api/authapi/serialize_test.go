@@ -256,7 +256,7 @@ func TestCodeEmailEMaskComeLa1x(t *testing.T) {
 
 func TestNewChallenge(t *testing.T) {
 	now := time.Date(2026, 12, 10, 8, 0, 0, 123_456_789, time.UTC)
-	code, record, err := newChallenge(now, 10*time.Minute, "login")
+	code, record, err := newChallenge(CryptoRandom{}, now, 10*time.Minute, "login")
 	if err != nil {
 		t.Fatal(err)
 	}

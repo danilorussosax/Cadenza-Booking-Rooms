@@ -46,6 +46,63 @@ type Querier interface {
 	// enqueueMail della 1.x (services/emailService.js): una riga "pending" di
 	// mail_outbox che il worker invierà. Stessi default di MailOutbox.create.
 	AuthEnqueueMail(ctx context.Context, arg AuthEnqueueMailParams) (pgtype.UUID, error)
+	// POST /change-password: nuova password, revoca dei JWT emessi
+	// (tokenVersion + 1) e della sfida 2FA in corso.
+	AuthFlowChangePassword(ctx context.Context, arg AuthFlowChangePasswordParams) (User, error)
+	// Primo accesso OAuth: User.create senza password, con l'ID del provider,
+	// il ruolo mappato dai gruppi (o studente) e lo stato conseguente.
+	AuthFlowCreateOAuthUser(ctx context.Context, arg AuthFlowCreateOAuthUserParams) (User, error)
+	// Flussi di autenticazione oltre al login (internal/api/authapi):
+	// registrazione, 2FA, cambio e reset della password, token iCal, foto del
+	// profilo. Replicano backend/routes/auth.js, services/authSecurity.js e
+	// services/twoFaFlow.js della 1.x. Prefisso "AuthFlow" per non collidere con
+	// le query di auth.sql e delle altre aree. Gli utenti con "deletedAt"
+	// (paranoid nella 1.x) non esistono per l'applicazione.
+	// POST /register → User.create: gli altri campi prendono i default dello
+	// schema, gli stessi del modello Sequelize.
+	AuthFlowCreateUser(ctx context.Context, arg AuthFlowCreateUserParams) (User, error)
+	// loadCadenzaRules: GroupRoleMap.findAll({ order: [['priority', 'ASC']] }).
+	// A parità di priority l'ordine è quello di PostgreSQL, come nella 1.x.
+	AuthFlowGroupRoleMaps(ctx context.Context) ([]AuthFlowGroupRoleMapsRow, error)
+	// forgot-password: PasswordResetToken.create con purpose 'reset' (default).
+	AuthFlowInsertResetToken(ctx context.Context, arg AuthFlowInsertResetTokenParams) error
+	// resetPassword: il token diventa monouso.
+	AuthFlowMarkResetTokenUsed(ctx context.Context, arg AuthFlowMarkResetTokenUsedParams) error
+	// Accesso con Google e Microsoft (internal/api/authapi, oauth.go): le
+	// impostazioni OAuth dell'istituto e il find-or-create dell'utente di
+	// services/users/findOrCreate.js della 1.x.
+	// OAuthSettings.findOne({ where: { id: 1 } }).
+	AuthFlowOAuthSettings(ctx context.Context) (OauthSetting, error)
+	// forgot-password: token creati per l'utente da @since (un'ora fa), di
+	// qualunque scopo, come PasswordResetToken.count della 1.x.
+	AuthFlowRecentResetTokens(ctx context.Context, arg AuthFlowRecentResetTokensParams) (int32, error)
+	// resetPassword: nuova password, revoca dei JWT e della sfida 2FA, sblocco
+	// dell'account (l'utente ha dimostrato di possedere la casella).
+	AuthFlowResetPassword(ctx context.Context, arg AuthFlowResetPasswordParams) error
+	// GET /reset-password/:token/validate: PasswordResetToken.findOne.
+	AuthFlowResetTokenByHash(ctx context.Context, tokenHash string) (PasswordResetToken, error)
+	// resetPassword: il token con lock FOR UPDATE (un solo uso anche con due
+	// richieste concorrenti).
+	AuthFlowResetTokenForUpdate(ctx context.Context, tokenHash string) (PasswordResetToken, error)
+	// verifyFactor / manageFactor: scrive lo stato 2FA calcolato (sfida,
+	// codici di recupero, attivazione). I JSON arrivano già serializzati come
+	// JSON.stringify; NULL azzera la colonna.
+	AuthFlowSaveTwoFA(ctx context.Context, arg AuthFlowSaveTwoFAParams) (User, error)
+	// GET/POST /ical-token: salva solo l'hash SHA-256 del token. Con
+	// only_if_missing la scrittura avviene solo se l'utente non ha ancora un
+	// token (GET: il token esistente non è recuperabile).
+	AuthFlowSetIcalToken(ctx context.Context, arg AuthFlowSetIcalTokenParams) (int32, error)
+	// POST/DELETE /me/photo: URL della foto (NULL la toglie).
+	AuthFlowSetProfilePhoto(ctx context.Context, arg AuthFlowSetProfilePhotoParams) (User, error)
+	// syncExistingOAuthUser: collega l'ID del provider, aggiorna l'istantanea
+	// dei gruppi M365 e allinea ruolo e stato.
+	AuthFlowSyncOAuthUser(ctx context.Context, arg AuthFlowSyncOAuthUserParams) (User, error)
+	// User.findOne({ where: { googleId } }).
+	AuthFlowUserByGoogleID(ctx context.Context, providerID *string) (User, error)
+	// User.findOne({ where: { microsoftId } }).
+	AuthFlowUserByMicrosoftID(ctx context.Context, providerID *string) (User, error)
+	// mutateUser: User.findByPk con lock FOR UPDATE nella transazione.
+	AuthFlowUserForUpdate(ctx context.Context, id int32) (User, error)
 	// POST /logout → mutateUser: incrementa tokenVersion (revoca tutti i JWT
 	// emessi) e scarta la sfida 2FA in corso. Nessuna riga = utente disattivato
 	// o sessione già revocata (TOKEN_REVOKED).

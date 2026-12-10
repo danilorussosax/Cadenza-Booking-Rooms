@@ -1,0 +1,1233 @@
+{
+  "domains": [
+    {
+      "list": null,
+      "parsed": [],
+      "email": "mario@conservatorio.it",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "mario@CONSERVATORIO.IT",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "mario@studenti.unimi.it",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "mario@altro.it",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "senza-chiocciola",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "finale@",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "a@b@a.it",
+      "allowed": true
+    },
+    {
+      "list": null,
+      "parsed": [],
+      "email": "x@ esempio.it ",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "mario@conservatorio.it",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "mario@CONSERVATORIO.IT",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "mario@studenti.unimi.it",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "mario@altro.it",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "senza-chiocciola",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "finale@",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "a@b@a.it",
+      "allowed": true
+    },
+    {
+      "list": "",
+      "parsed": [],
+      "email": "x@ esempio.it ",
+      "allowed": true
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "mario@conservatorio.it",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "mario@CONSERVATORIO.IT",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "mario@studenti.unimi.it",
+      "allowed": true
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "mario@altro.it",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "senza-chiocciola",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "finale@",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "a@b@a.it",
+      "allowed": false
+    },
+    {
+      "list": "studenti.unimi.it, docenti.unimi.it",
+      "parsed": ["studenti.unimi.it", "docenti.unimi.it"],
+      "email": "x@ esempio.it ",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "mario@conservatorio.it",
+      "allowed": true
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "mario@CONSERVATORIO.IT",
+      "allowed": true
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "mario@studenti.unimi.it",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "mario@altro.it",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "senza-chiocciola",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "finale@",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "a@b@a.it",
+      "allowed": false
+    },
+    {
+      "list": " @Conservatorio.IT ;; esempio.it\tesempio.it ",
+      "parsed": ["conservatorio.it", "esempio.it"],
+      "email": "x@ esempio.it ",
+      "allowed": true
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "mario@conservatorio.it",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "mario@CONSERVATORIO.IT",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "mario@studenti.unimi.it",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "mario@altro.it",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "senza-chiocciola",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "finale@",
+      "allowed": false
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "a@b@a.it",
+      "allowed": true
+    },
+    {
+      "list": "a.it,,b.it",
+      "parsed": ["a.it", "b.it"],
+      "email": "x@ esempio.it ",
+      "allowed": false
+    }
+  ],
+  "roles": [
+    {
+      "settings": null,
+      "custom": false,
+      "groups": [],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": ["docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": ["Studenti", "DOCENTI"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": [" direzione ", "studenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "admin"
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": ["consiglio", "docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": ["segreteria didattica"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": null,
+      "custom": false,
+      "groups": ["sconosciuto"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": [],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": ["docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": ["Studenti", "DOCENTI"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": [" direzione ", "studenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "admin"
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": ["consiglio", "docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": ["segreteria didattica"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {},
+      "custom": false,
+      "groups": ["sconosciuto"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": [],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": ["docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": ["Studenti", "DOCENTI"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "studente"
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": [" direzione ", "studenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "studente"
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": ["consiglio", "docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "admin"
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": ["segreteria didattica"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupDirezione": "Consiglio",
+        "groupDocenti": "  ",
+        "groupStudenti": ""
+      },
+      "custom": false,
+      "groups": ["sconosciuto"],
+      "rules": [
+        {
+          "groupDisplayName": "Consiglio",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Amministrazione",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": [],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": ["docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": ["Studenti", "DOCENTI"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": [" direzione ", "studenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "admin"
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": ["consiglio", "docenti"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": ["segreteria didattica"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": "admin"
+    },
+    {
+      "settings": {
+        "groupAmministrazione": "Segreteria Didattica"
+      },
+      "custom": false,
+      "groups": ["sconosciuto"],
+      "rules": [
+        {
+          "groupDisplayName": "Direzione",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Segreteria Didattica",
+          "role": "admin",
+          "priority": 2
+        },
+        {
+          "groupDisplayName": "Docenti",
+          "role": "docente",
+          "priority": 4
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "studente",
+          "priority": 5
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": [],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": ["docenti"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": "studente"
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": ["Studenti", "DOCENTI"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": "studente"
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": [" direzione ", "studenti"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": "docente"
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": ["consiglio", "docenti"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": "studente"
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": ["segreteria didattica"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": null
+    },
+    {
+      "settings": null,
+      "custom": true,
+      "groups": ["sconosciuto"],
+      "rules": [
+        {
+          "groupDisplayName": " docenti ",
+          "role": "studente",
+          "priority": 3
+        },
+        {
+          "groupDisplayName": "Direzione",
+          "role": "docente",
+          "priority": 10
+        },
+        {
+          "groupDisplayName": "   ",
+          "role": "admin",
+          "priority": 1
+        },
+        {
+          "groupDisplayName": "Studenti",
+          "role": "docente",
+          "priority": 3
+        }
+      ],
+      "role": null
+    }
+  ]
+}

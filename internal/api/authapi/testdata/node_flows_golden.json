@@ -1,0 +1,33 @@
+{
+  "normalizeEmail": [
+    ["Mario.Rossi@Example.IT", true, "mario.rossi@example.it"],
+    ["m.a.r.i.o+tag@Gmail.com", true, "mario@gmail.com"],
+    ["m..a.rio@googlemail.com", false, "m..ario@gmail.com"],
+    ["+solo@gmail.com", true, false],
+    [".@gmail.com", false, false],
+    ["Nome+X@iCloud.com", true, "nome@icloud.com"],
+    ["a+b@me.com", true, "a@me.com"],
+    ["Pippo+Pluto@Hotmail.IT", true, "pippo@hotmail.it"],
+    ["x+y@outlook.com", true, "x@outlook.com"],
+    ["Nome-Cognome-alias@yahoo.it", true, "nome-cognome@yahoo.it"],
+    ["solo-@ymail.com", true, "solo@ymail.com"],
+    ["Ivan@Yandex.KZ", true, "ivan@yandex.ru"],
+    ["Ivan@ya.ru", true, "ivan@yandex.ru"],
+    ["üser@Example.com", true, "üser@example.com"],
+    ["utente@studenti.conservatorio.it", true, "utente@studenti.conservatorio.it"],
+    ["A@B@gmail.com", false, "a@b@gmail.com"]
+  ],
+  "isLength": [
+    ["", false, true],
+    ["abc", false, true],
+    ["Password1!", true, true],
+    ["Pässwörd1!", true, true],
+    ["😀😀😀😀😀1Aaaa", true, true],
+    ["e️️x1Aaaaaaaa", true, false],
+    ["Aa1 aaaaaaaa", true, false]
+  ],
+  "passwordResetTemplate": {
+    "subject": "Reimposta la tua password · {{institute.name}}",
+    "bodyHtml": "<!doctype html>\n<html lang=\"it\"><head><meta charset=\"utf-8\"><style>\n  body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif; color: #1a2234; background: #f7f9fc; margin: 0; padding: 24px; }\n  .card { max-width: 540px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }\n  h1 { font-size: 20px; margin: 0 0 8px; color: #3762aa; }\n  .meta { color: #4a5568; font-size: 14px; line-height: 1.6; }\n  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }\n  .pill-ok { background: #d1fae5; color: #065f46; }\n  .pill-cancel { background: #fee2e2; color: #991b1b; }\n  .pill-info { background: #dbeafe; color: #1e40af; }\n  .row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }\n  .row:last-child { border: 0; }\n  .label { width: 110px; color: #6b7a90; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }\n  .val { flex: 1; font-size: 14px; }\n  .footer { margin-top: 16px; color: #9aa5b4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }\n</style></head>\n<body>\n  <div class=\"card\">\n    <div style=\"margin-bottom: 12px\"><span class=\"pill pill-info\">SICUREZZA</span></div>\n    <h1>Reimposta la tua password</h1>\n    <p class=\"meta\">Ciao {{user.firstName}}, abbiamo ricevuto una richiesta di reimpostazione della tua password. Clicca il pulsante qui sotto per scegliere una nuova password. Il link è valido per 1 ora ed è utilizzabile una sola volta.</p>\n    <div style=\"margin-top: 16px\">\n<div class=\"row\" style=\"border:0; padding:16px 0\">\n        <a href=\"{{reset.url}}\" style=\"display:inline-block; background:#3762aa; color:#fff; text-decoration:none; padding:12px 28px; border-radius:8px; font-weight:600; font-size:14px;\">Reimposta password</a>\n      </div>\n      <div class=\"row\"><div class=\"label\">Scadenza</div><div class=\"val\">{{reset.expiresAtLong}}</div></div>\n      <div class=\"row\"><div class=\"label\">Account</div><div class=\"val\">{{user.email}}</div></div>\n      <p class=\"meta\" style=\"margin-top: 16px; font-size: 12px; color: #6b7a90;\">\n        Se non sei stato tu a richiedere il reset, ignora questa email: la tua password non verrà modificata.\n        Per motivi di sicurezza, dopo la reimpostazione tutte le sessioni attive verranno disconnesse.\n      </p>\n    </div>\n    <p class=\"footer\">{{institute.copyright}}</p>\n  </div>\n</body></html>"
+  }
+}
