@@ -51,7 +51,8 @@ module.exports = function registerRead(router) {
             // (logout, cambio password, bump di tokenVersion) NON deve poter
             // esportare il calendario fino alla scadenza naturale del token.
             const payload = jwt.verify(m[1], getJwtSecret(), { algorithms: ['HS256'] });
-            const candidate = await User.findByPk(payload.id);
+            // Il token pre-2FA (`tfa`) non è una sessione: vedi middleware/auth.js.
+            const candidate = payload.tfa === undefined ? await User.findByPk(payload.id) : null;
             const tv = typeof payload.tokenVersion === 'number' ? payload.tokenVersion : -1;
             user = candidate && tv === candidate.tokenVersion ? candidate : null;
           } catch {

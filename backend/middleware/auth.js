@@ -26,6 +26,12 @@ async function authenticate(req, res, next) {
     if (!token) return res.status(401).json({ error: 'Token mancante' });
 
     const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    // Il token temporaneo dopo la password (`tfa: 'pre'`, services/twoFa.js)
+    // vale solo per /api/auth/2fa/verify e /resend: non è una sessione, altrimenti
+    // la sola password aggirerebbe il secondo fattore.
+    if (decoded.tfa !== undefined) {
+      return res.status(401).json({ error: 'Token non valido o scaduto' });
+    }
     const user = await User.findByPk(decoded.id);
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'Utente non valido o disabilitato' });
