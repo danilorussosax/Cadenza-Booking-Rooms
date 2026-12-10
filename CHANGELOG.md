@@ -10,6 +10,60 @@ Le versioni seguono [Semantic Versioning](https://semver.org/lang/it/):
 - **MINOR**: nuove feature backward-compatible
 - **PATCH**: bug fix e ottimizzazioni interne
 
+## [1.23.1] — 10 dicembre 2026
+
+Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la nuova versione 2.0 in sviluppo. Le correzioni di sicurezza erano già in produzione prima di questa versione; le altre arrivano con il suo deploy.
+
+**Sicurezza**
+
+- Verifica in due passaggi: il codice temporaneo emesso dopo la password poteva essere usato come una sessione completa, quindi la sola password bastava per qualche minuto. Ora vale solo per completare la verifica.
+- Admin senza verifica in due passaggi: l'eccezione che permette di attivarla lasciava raggiungibili anche altre pagine con un indirizzo simile. Ora riguarda solo profilo, logout, cambio password e attivazione.
+- Check-in con QR: il codice segreto stampato nel QR di ogni aula era incluso nelle risposte dell'API a tutti gli utenti, che potevano confermare la presenza senza essere in aula. Ora il codice non esce mai; i QR già stampati restano validi.
+- Errori imprevisti: in produzione mostravano all'utente il messaggio tecnico interno (per esempio del database). Ora l'utente vede un messaggio generico e il dettaglio resta nei log.
+
+**Correzioni**
+
+- Prenotazioni: annullare due volte la stessa prenotazione (doppio clic, ripetizione) mandava una seconda mail di annullo e riscriveva data e motivo. Ora il secondo annullo non cambia nulla.
+- Prenotazioni da approvare: l'avviso arrivava a un solo amministratore, scelto a caso, e indicava come richiedente l'amministratore stesso. Ora lo riceve ogni amministratore, con il nome e l'email di chi ha prenotato (anche con i modelli personalizzati).
+- Monte Ore: le pagine personali del Monte Ore accettavano anche gli studenti e ne creavano una proposta vuota; ora sono riservate a docenti e amministratori. Le pagine di approvazione facevano due volte il controllo di accesso.
+- Messaggi d'errore: 25 messaggi (ripetizioni, verifica in due passaggi, quote, prestiti) comparivano solo in italiano; ora sono tradotti nelle 5 lingue. Il controllo automatico che impedisce messaggi senza traduzione ora li riconosce tutti (222 codici).
+- Deploy: un falso allarme sulle versioni dei pacchetti di sviluppo bloccava il deploy; il confronto ora considera solo quelli installati in produzione.
+
+**Note di operatività e compatibilità**
+
+- Nessuna modifica a schema o configurazione; le API cambiano solo dove indicato sopra (campo del QR rimosso dalle risposte, errori imprevisti generici).
+- Dipendenze di sviluppo aggiornate: `vitest` 5, `@vitest/coverage-v8` 5, Stryker 10. `@sentry/react` 11 con raccolta dati ristretta.
+- Il README descrive ora i due rami: `main` (questa versione, in produzione) e `rewrite/go-v2` (Cadenza Cloud 2.0, in sviluppo).
+
+Verifiche: 2.755 test backend superati sia in Europe/Rome sia in UTC; test frontend ed E2E dei flussi toccati (annullo, Monte Ore, verifica in due passaggi, check-in con QR, approvazioni); CI verde su tutti i job.
+
+### English
+
+Security and reliability fixes, found by comparing 1.x with the new 2.0 version under development. The security fixes were already in production before this version; the others ship with its deploy.
+
+**Security**
+
+- Two-step verification: the temporary code issued after the password could be used as a full session, so the password alone was enough for a few minutes. It now only completes the verification.
+- Admins without two-step verification: the exception that lets them enable it also left other pages with a similar address reachable. It now covers only profile, logout, password change and activation.
+- QR check-in: the secret code printed in each room's QR was included in API responses to every user, who could confirm their presence without being in the room. The code is never returned now; QR codes already printed remain valid.
+- Unexpected errors: in production they showed the user the internal technical message (for example from the database). Users now see a generic message and the detail stays in the logs.
+
+**Fixes**
+
+- Bookings: cancelling the same booking twice (double click, retry) sent a second cancellation email and overwrote date and reason. The second cancellation now changes nothing.
+- Bookings awaiting approval: the notice reached a single administrator, chosen at random, and named the administrator as the requester. Every administrator now receives it, with the name and email of the person who booked (custom templates included).
+- Monte Ore: the personal Monte Ore pages also accepted students and created an empty proposal for them; they are now restricted to teachers and administrators. The approval pages ran the access check twice.
+- Error messages: 25 messages (recurrences, two-step verification, quotas, loans) appeared only in Italian; they are now translated into the 5 languages. The automatic check that prevents untranslated messages now recognises all of them (222 codes).
+- Deploy: a false alarm on development package versions blocked deploys; the comparison now considers only the packages installed in production.
+
+**Operations and compatibility notes**
+
+- No schema or configuration changes; the API changes only where noted above (QR field removed from responses, generic unexpected errors).
+- Development dependencies updated: `vitest` 5, `@vitest/coverage-v8` 5, Stryker 10. `@sentry/react` 11 with restricted data collection.
+- The README now describes the two branches: `main` (this version, in production) and `rewrite/go-v2` (Cadenza Cloud 2.0, in development).
+
+Checks: 2,755 backend tests passed in both Europe/Rome and UTC; frontend and E2E tests of the affected flows (cancellation, Monte Ore, two-step verification, QR check-in, approvals); CI green on every job.
+
 ## [1.23.0] — 21 novembre 2026
 
 Messaggi dell’interfaccia tradotti in 5 lingue, deploy con ritentativi e rollback, e un codice molto più modulare.
