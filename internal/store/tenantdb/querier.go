@@ -66,6 +66,16 @@ type Querier interface {
 	// filtro NULL non si applica. status è confrontato come testo: un valore
 	// fuori dall'ENUM non trova nulla invece di far fallire la query.
 	CountBookings(ctx context.Context, arg CountBookingsParams) (int64, error)
+	// Aule dell'edificio e quante hanno un override di requireCheckIn
+	// (PATCH /buildings/:id/checkin-default).
+	CountBuildingRoomsCheckIn(ctx context.Context, buildingid int32) (CountBuildingRoomsCheckInRow, error)
+	DeleteCourseLevel(ctx context.Context, id int32) error
+	DeleteCourseLevels(ctx context.Context, ids []int32) (int64, error)
+	DeleteEquipmentTemplate(ctx context.Context, id int32) error
+	DeleteEquipmentTemplates(ctx context.Context, ids []int32) (int64, error)
+	// User.update({ courseId: null }) in blocco: solo gli utenti non cancellati,
+	// con "updatedAt".
+	DetachUsersFromCourses(ctx context.Context, arg DetachUsersFromCoursesParams) (int64, error)
 	// GET /api/bookings/{id}.
 	GetBooking(ctx context.Context, id int32) (GetBookingRow, error)
 	// usage/me: la regola del ruolo (BookingRule.findOne, senza ordine nella 1.x:
@@ -84,6 +94,13 @@ type Querier interface {
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)
+	InsertBuilding(ctx context.Context, arg InsertBuildingParams) (Building, error)
+	InsertCourse(ctx context.Context, arg InsertCourseParams) (Course, error)
+	InsertCourseLevel(ctx context.Context, arg InsertCourseLevelParams) (CourseLevel, error)
+	InsertEquipment(ctx context.Context, arg InsertEquipmentParams) (Equipment, error)
+	InsertEquipmentTemplate(ctx context.Context, arg InsertEquipmentTemplateParams) (EquipmentTemplate, error)
+	InsertInstitute(ctx context.Context, arg InsertInstituteParams) (Institute, error)
+	InsertRoom(ctx context.Context, arg InsertRoomParams) (Room, error)
 	// Ciclo di vita delle prenotazioni: creazione, modifica, annullo,
 	// approvazione (internal/booking/lifecycle, services/bookingLifecycle.js
 	// della 1.x). Tutte girano dentro la transazione SERIALIZABLE del chiamante.
@@ -127,6 +144,7 @@ type Querier interface {
 	// "startTime"; l'id come secondo criterio rende stabile la paginazione fra
 	// prenotazioni che iniziano insieme.
 	ListBookings(ctx context.Context, arg ListBookingsParams) ([]ListBookingsRow, error)
+	ListBuildingIDsByInstitute(ctx context.Context, instituteid int32) ([]int32, error)
 	// GET /api/structure/buildings. institute_ids NULL = nessun filtro.
 	ListBuildings(ctx context.Context, instituteIds []int32) ([]Building, error)
 	// Include "building" delle aule.
@@ -152,6 +170,8 @@ type Querier interface {
 	// [from, to] e contano per le quote (origin diverso da 'monte_ore', come
 	// COUNTS_TOWARD_QUOTAS della 1.x).
 	ListQuotaBookingsInRange(ctx context.Context, arg ListQuotaBookingsInRangeParams) ([]ListQuotaBookingsInRangeRow, error)
+	// Tutte le aule non cancellate (rigenerazione in blocco dei QR).
+	ListRoomIDs(ctx context.Context) ([]int32, error)
 	// usage/me: tipo delle aule toccate dalle prenotazioni.
 	ListRoomTypesByIDs(ctx context.Context, ids []int32) ([]ListRoomTypesByIDsRow, error)
 	// Aule (include "rooms") degli edifici indicati, raggruppate per edificio.
@@ -160,6 +180,9 @@ type Querier interface {
 	ListRoomsByBuildingIDs(ctx context.Context, buildingIds []int32) ([]Room, error)
 	// Include "room" delle prenotazioni.
 	ListRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
+	ListRoomsForRemovalByBuildings(ctx context.Context, buildingIds []int32) ([]ListRoomsForRemovalByBuildingsRow, error)
+	// Aule da rimuovere e le loro foto (da cancellare dal disco dopo il commit).
+	ListRoomsForRemovalByIDs(ctx context.Context, ids []int32) ([]ListRoomsForRemovalByIDsRow, error)
 	// Struttura in sola lettura: istituti, edifici, aule, attrezzature, corsi e
 	// livelli (internal/api/structureapi).
 	//
@@ -182,6 +205,47 @@ type Querier interface {
 	// Include "user" delle prenotazioni: solo le colonne che la 1.x espone
 	// (il chiamante sceglie quali serializzare).
 	ListUsersForBookings(ctx context.Context, ids []int32) ([]ListUsersForBookingsRow, error)
+	// Scritture della struttura e dei corsi (internal/api/structureapi): edifici,
+	// aule, attrezzature, dotazioni, istituti, impostazioni dei moduli e del
+	// check-in, corsi e livelli, con le cancellazioni a cascata di
+	// services/removal.js della 1.x.
+	//
+	// Le modifiche sono "leggi, cambia in Go, riscrivi": la riga si legge con
+	// FOR UPDATE nella transazione della richiesta e si riscrive per intero solo
+	// se un campo è cambiato (save() di Sequelize non scrive nulla altrimenti).
+	// Gli istanti arrivano dal chiamante (orologio dell'applicazione, al
+	// millisecondo come Sequelize).
+	//
+	// Soft delete come la 1.x:
+	//   - destroy() su un'istanza (DELETE di un singolo istituto, attrezzatura o
+	//     corso) imposta "deletedAt" e "updatedAt";
+	//   - Model.destroy({ where }) in blocco (edifici, aule, prenotazioni, bulk
+	//     dei corsi) imposta solo "deletedAt" e non tocca le righe già cancellate;
+	//   - equipment_templates e course_levels non sono paranoid: DELETE vero.
+	// ---------------------------------------------------------------------------
+	// Edifici
+	// ---------------------------------------------------------------------------
+	LockBuilding(ctx context.Context, id int32) (Building, error)
+	// ---------------------------------------------------------------------------
+	// Corsi e livelli
+	// ---------------------------------------------------------------------------
+	LockCourse(ctx context.Context, id int32) (Course, error)
+	LockCourseLevel(ctx context.Context, id int32) (CourseLevel, error)
+	// ---------------------------------------------------------------------------
+	// Attrezzature e dotazioni
+	// ---------------------------------------------------------------------------
+	LockEquipment(ctx context.Context, id int32) (Equipment, error)
+	LockEquipmentTemplate(ctx context.Context, id int32) (EquipmentTemplate, error)
+	// Il "singleton" delle impostazioni: Institute.findOne({ order: [['id','ASC']] }).
+	LockFirstInstitute(ctx context.Context) (Institute, error)
+	// ---------------------------------------------------------------------------
+	// Istituti e impostazioni
+	// ---------------------------------------------------------------------------
+	LockInstitute(ctx context.Context, id int32) (Institute, error)
+	// ---------------------------------------------------------------------------
+	// Aule
+	// ---------------------------------------------------------------------------
+	LockRoom(ctx context.Context, id int32) (Room, error)
 	// notifyAdminsOfPendingBooking di services/bookingPolicy.js: admin attivi.
 	// La 1.x non ordina; qui per id, l'ordine di inserimento.
 	MailActiveAdmins(ctx context.Context) ([]MailActiveAdminsRow, error)
@@ -210,6 +274,27 @@ type Querier interface {
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
 	MailTemplateByKind(ctx context.Context, kind string) (MailTemplateByKindRow, error)
+	SetRoomPhoto(ctx context.Context, arg SetRoomPhotoParams) (Room, error)
+	SetRoomQrToken(ctx context.Context, arg SetRoomQrTokenParams) (SetRoomQrTokenRow, error)
+	// Un token per aula: ids[i] riceve tokens[i].
+	SetRoomQrTokens(ctx context.Context, arg SetRoomQrTokensParams) (int64, error)
+	// Politica 'purge' di removal.js: Booking.destroy in blocco (soft delete,
+	// nessuna mail, nessuna lista d'attesa), qualunque sia lo stato.
+	SoftDeleteBookingsOfRooms(ctx context.Context, arg SoftDeleteBookingsOfRoomsParams) (int64, error)
+	SoftDeleteBuildings(ctx context.Context, arg SoftDeleteBuildingsParams) (int64, error)
+	SoftDeleteCourse(ctx context.Context, arg SoftDeleteCourseParams) error
+	SoftDeleteCourses(ctx context.Context, arg SoftDeleteCoursesParams) (int64, error)
+	SoftDeleteEquipment(ctx context.Context, arg SoftDeleteEquipmentParams) error
+	SoftDeleteInstitute(ctx context.Context, arg SoftDeleteInstituteParams) error
+	SoftDeleteRooms(ctx context.Context, arg SoftDeleteRoomsParams) (int64, error)
+	UpdateBuilding(ctx context.Context, arg UpdateBuildingParams) (Building, error)
+	UpdateCourse(ctx context.Context, arg UpdateCourseParams) (Course, error)
+	UpdateCourseLevel(ctx context.Context, arg UpdateCourseLevelParams) (CourseLevel, error)
+	UpdateEquipment(ctx context.Context, arg UpdateEquipmentParams) (Equipment, error)
+	UpdateEquipmentTemplate(ctx context.Context, arg UpdateEquipmentTemplateParams) (EquipmentTemplate, error)
+	UpdateInstitute(ctx context.Context, arg UpdateInstituteParams) (Institute, error)
+	// photoUrl e qrToken hanno rotte dedicate e qui non cambiano.
+	UpdateRoom(ctx context.Context, arg UpdateRoomParams) (Room, error)
 	// BookingRuleException attive del ruolo e di 'all', per tutte le aule: il
 	// filtro per aula è in Go, così la cache serve aule diverse.
 	ValActiveExceptions(ctx context.Context, role string) ([]BookingRuleException, error)

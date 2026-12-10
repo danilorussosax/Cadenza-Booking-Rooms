@@ -1,6 +1,6 @@
-// Package structureapi espone in sola lettura la struttura dell'istituto
-// (istituti, edifici, aule con attrezzature), i corsi e i livelli di studio,
-// con le stesse risposte della 1.x:
+// Package structureapi espone la struttura dell'istituto (istituti, edifici,
+// aule con attrezzature), i corsi e i livelli di studio, con le stesse
+// risposte della 1.x. Letture (questo file):
 //
 //   - backend/routes/structure/{rooms,buildings,institutes}.js
 //   - backend/routes/public.js (GET /institute)
@@ -25,6 +25,7 @@ package structureapi
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -53,6 +54,19 @@ type Deps struct {
 	// auth.Service.Authenticate(store). Obbligatorio: senza, Register va in
 	// panic invece di esporre le rotte riservate senza controllo.
 	Authenticate func(http.Handler) http.Handler
+
+	// UploadsDir è la cartella dei file caricati, servita come /storage/<file>
+	// (backend/uploads della 1.x): logo dell'istituto e foto delle aule. Vuota:
+	// l'upload del logo risponde 500 e le cancellazioni non toccano il disco.
+	UploadsDir string
+
+	// PublicBaseURL dà la base degli URL stampati nei QR di check-in
+	// (FRONTEND_URL della 1.x). Nil o vuota: protocollo e host della richiesta.
+	PublicBaseURL func(r *http.Request) string
+
+	// Logger riceve gli avvisi delle pulizie dei file (best effort).
+	// Nil: slog.Default().
+	Logger *slog.Logger
 }
 
 // Mux è ciò su cui Register monta le rotte: *http.ServeMux (test) oppure il
@@ -77,6 +91,8 @@ type Mux interface {
 //	GET /api/structure/rooms
 //	GET /api/structure/buildings
 //	GET /api/structure/buildings/{id}
+//
+// Solo admin: le scritture di strutture e corsi, elencate in write.go.
 func Register(mux Mux, deps Deps) {
 	if deps.Authenticate == nil {
 		panic("structureapi: Deps.Authenticate obbligatorio")
@@ -97,6 +113,8 @@ func Register(mux Mux, deps Deps) {
 	private("GET /api/structure/rooms", listRooms)
 	private("GET /api/structure/buildings", listBuildings)
 	private("GET /api/structure/buildings/{id}", getBuilding)
+
+	registerWrites(mux, deps)
 }
 
 // requireIdentity è una seconda difesa dietro Authenticate: una rotta
