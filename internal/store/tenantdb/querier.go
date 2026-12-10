@@ -59,6 +59,43 @@ type Querier interface {
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)
+	// Ciclo di vita delle prenotazioni: creazione, modifica, annullo,
+	// approvazione (internal/booking/lifecycle, services/bookingLifecycle.js
+	// della 1.x). Tutte girano dentro la transazione SERIALIZABLE del chiamante.
+	//
+	// bookings, rooms, buildings e users sono paranoid nella 1.x: le righe con
+	// "deletedAt" valorizzato non esistono per l'applicazione.
+	// Booking.findByPk della 1.x.
+	LifecycleBookingByID(ctx context.Context, id int32) (Booking, error)
+	// Include "user" delle risposte: gli attributi scelti dalla 1.x (loadFull).
+	LifecycleBookingUser(ctx context.Context, id int32) (LifecycleBookingUserRow, error)
+	// Include "building" dell'aula.
+	LifecycleBuildingByID(ctx context.Context, id int32) (Building, error)
+	// Annullo. expect_statuses NULL = incondizionato; altrimenti update
+	// condizionale sullo stato (rifiuto: solo se ancora pending_approval):
+	// nessuna riga = lo stato è cambiato nel frattempo. auto_cancelled_at
+	// NULL lascia la colonna com'è.
+	LifecycleCancelBooking(ctx context.Context, arg LifecycleCancelBookingParams) (Booking, error)
+	// BookingRule.findOne({ where: { role } }) di canCancel: solo la scadenza di
+	// cancellazione. Nessuna riga = nessuna scadenza.
+	LifecycleCancellationDeadline(ctx context.Context, role EnumBookingRulesRole) (*int32, error)
+	// Approvazione: pending_approval → confirmed.
+	LifecycleConfirmBooking(ctx context.Context, arg LifecycleConfirmBookingParams) (Booking, error)
+	// Prima prenotazione confermata della stessa aula che si sovrappone a
+	// [start, end), esclusa exclude_id (0 = nessuna). Serve all'approvazione
+	// (conflitto nato nel frattempo) e a conflictsWith della risposta di conflitto.
+	LifecycleConfirmedOverlap(ctx context.Context, arg LifecycleConfirmedOverlapParams) (LifecycleConfirmedOverlapRow, error)
+	// Booking.create di placeBooking. Gli istanti createdAt/updatedAt arrivano
+	// dal chiamante (orologio dell'applicazione, come Sequelize).
+	LifecycleInsertBooking(ctx context.Context, arg LifecycleInsertBookingParams) (Booking, error)
+	// booking.update di move: orari, aula, proprietario, campi descrittivi e
+	// stato ricalcolato.
+	LifecycleMoveBooking(ctx context.Context, arg LifecycleMoveBookingParams) (Booking, error)
+	// Room.findByPk: stato iniziale (requiresApproval) e include "room".
+	LifecycleRoomByID(ctx context.Context, id int32) (Room, error)
+	// Nome e cognome del proprietario di una prenotazione in conflitto
+	// (ownerLabel, visibile solo a docenti e admin).
+	LifecycleUserNames(ctx context.Context, id int32) (LifecycleUserNamesRow, error)
 	// GET /api/structure/buildings. institute_ids NULL = nessun filtro.
 	ListBuildings(ctx context.Context, instituteIds []int32) ([]Building, error)
 	// GET /api/course-levels. course_levels non è paranoid nella 1.x.
@@ -93,6 +130,23 @@ type Querier interface {
 	// le aule rimaste orfane di un edificio soft-deleted (required: true nella
 	// 1.x). building_ids NULL = nessun filtro; un array vuoto non trova nulla.
 	ListRoomsWithBuilding(ctx context.Context, arg ListRoomsWithBuildingParams) ([]ListRoomsWithBuildingRow, error)
+	// In coda per l'aula, sovrapposti allo slot liberato, non ancora avvisati né
+	// chiusi, con inizio nel futuro; nell'ordine della coda. user_active è NULL
+	// se l'utente non esiste più (include "user" senza riga).
+	WaitlistCandidates(ctx context.Context, arg WaitlistCandidatesParams) ([]WaitlistCandidatesRow, error)
+	// C'è già una prenotazione confermata sullo slot del candidato?
+	WaitlistConfirmedOverlap(ctx context.Context, arg WaitlistConfirmedOverlapParams) (bool, error)
+	// Lista d'attesa: promozione del primo in coda quando uno slot si libera
+	// (internal/booking/waitlist, notifyNextOnSlot di services/waitlistService.js
+	// della 1.x). booking_waitlist, bookings, rooms e users sono paranoid.
+	// Room.findByPk(roomId, { lock: UPDATE }): serializza le promozioni sulla
+	// stessa aula.
+	WaitlistLockRoom(ctx context.Context, id int32) error
+	// Avvisa il candidato: da qui ha expires_at per confermare.
+	WaitlistMarkNotified(ctx context.Context, arg WaitlistMarkNotifiedParams) (BookingWaitlist, error)
+	// Qualcun altro è già stato avvisato per uno slot sovrapposto e la sua
+	// finestra per confermare non è scaduta?
+	WaitlistPendingClaimOverlap(ctx context.Context, arg WaitlistPendingClaimOverlapParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)
