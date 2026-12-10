@@ -12,6 +12,32 @@ import (
 )
 
 type Querier interface {
+	// Bacheca avvisi (internal/api/announcementsapi e il kiosk di publicapi),
+	// come backend/routes/announcements*.js e services/announcementEmail.js della
+	// 1.x. announcements è paranoid: le righe con "deletedAt" sono escluse.
+	// Avvisi attivi e pubblicati, non scaduti; @pinned_only = solo i fissati.
+	// La 1.x legge il doppio del limite e filtra poi l'audience.
+	AnnActiveFeed(ctx context.Context, arg AnnActiveFeedParams) ([]AnnActiveFeedRow, error)
+	AnnBuildingExists(ctx context.Context, id int32) (bool, error)
+	AnnCourseExists(ctx context.Context, id int32) (bool, error)
+	// Announcement.findByPk.
+	AnnGet(ctx context.Context, id int32) (Announcement, error)
+	// ann.destroy({ force: true }).
+	AnnHardDelete(ctx context.Context, id int32) (int64, error)
+	// Announcement.create.
+	AnnInsert(ctx context.Context, arg AnnInsertParams) (Announcement, error)
+	// GET /api/admin/announcements: con l'autore; @is_active NULL = tutti.
+	AnnList(ctx context.Context, isActive *bool) ([]AnnListRow, error)
+	// Destinatari del broadcast (sendAnnouncementBroadcast): utenti attivi e
+	// approvati che non hanno spento le email o gli avvisi (NULL non passa: è
+	// il `!= false` di Sequelize), filtrati per ruolo o corso dell'audience.
+	AnnRecipients(ctx context.Context, arg AnnRecipientsParams) ([]AnnRecipientsRow, error)
+	// ann.update({ emailSentAt }).
+	AnnSetEmailSentAt(ctx context.Context, arg AnnSetEmailSentAtParams) error
+	// ann.destroy() di un modello paranoid.
+	AnnSoftDelete(ctx context.Context, arg AnnSoftDeleteParams) (int64, error)
+	// ann.update(payload) con almeno un campo cambiato.
+	AnnUpdate(ctx context.Context, arg AnnUpdateParams) (Announcement, error)
 	// Registro di audit (audit_log): scrittura con catena di hash e letture
 	// dell'API admin. Replicano backend/middleware/audit.js, models/AuditLog.js,
 	// services/auditIntegrity.js e routes/auditLog.js della 1.x. Prefisso
@@ -131,6 +157,66 @@ type Querier interface {
 	// User.findOne({ where: { email } }): confronto esatto, case-sensitive come
 	// in Postgres; chi chiama normalizza l'email.
 	AuthUserByEmail(ctx context.Context, email string) (User, error)
+	BxBuildingsByIDs(ctx context.Context, ids []int32) ([]Building, error)
+	BxCheckInCandidates(ctx context.Context, arg BxCheckInCandidatesParams) ([]Booking, error)
+	// Prenotazioni: check-in, concerti, approvazioni, azioni admin, serie
+	// ricorrenti (internal/api/bookingsextraapi, internal/booking/lifecycle).
+	// Prefisso Bx. Le tabelle paranoid della 1.x (bookings, rooms, buildings,
+	// users, institutes, concert_info) escludono sempre le righe con
+	// "deletedAt", come gli include di Sequelize.
+	// Room.scope('withQrToken') con l'edificio (solo id e checkInDefault).
+	BxCheckInRoom(ctx context.Context, id int32) (BxCheckInRoomRow, error)
+	// ---------------------------------------------------------------------------
+	// Concerti
+	// ---------------------------------------------------------------------------
+	BxConcertByBooking(ctx context.Context, bookingid int32) (ConcertInfo, error)
+	BxConcertInsert(ctx context.Context, arg BxConcertInsertParams) (ConcertInfo, error)
+	// Una scheda cancellata (logicamente) occupa ancora il vincolo UNIQUE su
+	// bookingId: la nuova scheda riusa la riga, come una creazione.
+	BxConcertRevive(ctx context.Context, arg BxConcertReviveParams) (ConcertInfo, error)
+	BxConcertSetPoster(ctx context.Context, arg BxConcertSetPosterParams) (ConcertInfo, error)
+	BxConcertSoftDelete(ctx context.Context, arg BxConcertSoftDeleteParams) error
+	BxConcertUpdate(ctx context.Context, arg BxConcertUpdateParams) (ConcertInfo, error)
+	// Le prenotazioni confermate fra quelle indicate (bulk-cancel).
+	BxConfirmedAmong(ctx context.Context, ids []int32) ([]int32, error)
+	BxCountPending(ctx context.Context) (int64, error)
+	// ---------------------------------------------------------------------------
+	// Job pianificati (worker): check-in mancati e promemoria
+	// ---------------------------------------------------------------------------
+	// Prenotazioni confermate senza check-in il cui inizio è prima del limite;
+	// l'aula è obbligatoria (include required: true), l'edificio facoltativo.
+	BxGhostCandidates(ctx context.Context, cutoff time.Time) ([]BxGhostCandidatesRow, error)
+	// placeBooking di bookSeries: come LifecycleInsertBooking, con la serie.
+	BxInsertSeriesBooking(ctx context.Context, arg BxInsertSeriesBookingParams) (Booking, error)
+	// Institute.findOne ordinato per id: restrizione del check-in alla rete.
+	BxInstituteNetwork(ctx context.Context) (BxInstituteNetworkRow, error)
+	// ---------------------------------------------------------------------------
+	// Scambio (swap)
+	// ---------------------------------------------------------------------------
+	BxLockBooking(ctx context.Context, id int32) (Booking, error)
+	// Booking.update atomico del check-in: due richieste concorrenti non passano
+	// entrambe (la seconda trova checkedInAt già valorizzato).
+	BxMarkCheckedIn(ctx context.Context, arg BxMarkCheckedInParams) (int64, error)
+	BxMarkReminderSent(ctx context.Context, arg BxMarkReminderSentParams) error
+	BxMyPendingBookings(ctx context.Context, userid int32) ([]Booking, error)
+	BxPendingBookings(ctx context.Context) ([]Booking, error)
+	// Prenotazioni confermate che iniziano nella finestra del promemoria e non
+	// l'hanno ancora ricevuto, con le preferenze del proprietario.
+	BxRemindersDue(ctx context.Context, arg BxRemindersDueParams) ([]BxRemindersDueRow, error)
+	BxRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
+	// ---------------------------------------------------------------------------
+	// Serie ricorrenti
+	// ---------------------------------------------------------------------------
+	BxRuleAllowRecurring(ctx context.Context, role EnumBookingRulesRole) (*bool, error)
+	BxSeriesByID(ctx context.Context, id int32) (BookingRecurrence, error)
+	BxSeriesDelete(ctx context.Context, id int32) error
+	BxSeriesFutureBookings(ctx context.Context, arg BxSeriesFutureBookingsParams) ([]Booking, error)
+	BxSeriesInsert(ctx context.Context, arg BxSeriesInsertParams) (BookingRecurrence, error)
+	BxSeriesOccurrences(ctx context.Context, recurrenceid *int32) ([]BxSeriesOccurrencesRow, error)
+	BxSetBookingSlot(ctx context.Context, arg BxSetBookingSlotParams) (Booking, error)
+	BxSetBookingStatus(ctx context.Context, arg BxSetBookingStatusParams) error
+	// Attributi dell'include user di GET /pending.
+	BxUsersByIDs(ctx context.Context, ids []int32) ([]BxUsersByIDsRow, error)
 	// Prenotazioni in sola lettura (internal/api/bookingsreadapi): lista con
 	// filtri e paginazione, dettaglio, disponibilità di un'aula in un giorno e
 	// consumo delle ore dell'utente (usage/me).
@@ -251,6 +337,16 @@ type Querier interface {
 	// Utenti. I modelli della 1.x sono paranoid: le righe con "deletedAt" sono
 	// cancellate logicamente e non esistono per l'applicazione.
 	GetUserByID(ctx context.Context, id int32) (User, error)
+	// Prenotazioni confermate dell'utente con inizio in [from, to], con aula ed
+	// edificio (null se cancellati logicamente), per inizio.
+	IcalBookings(ctx context.Context, arg IcalBookingsParams) ([]IcalBookingsRow, error)
+	// User.findByPk del JWT: attivo e tokenVersion.
+	IcalUserByID(ctx context.Context, id int32) (IcalUserByIDRow, error)
+	// Esportazione iCal delle prenotazioni (internal/api/icalapi,
+	// GET /api/bookings/ical di routes/bookings/read.js della 1.x). users,
+	// bookings, rooms e buildings sono paranoid.
+	// User.findOne({ where: { icalTokenHash } }).
+	IcalUserByTokenHash(ctx context.Context, icaltokenhash *string) (IcalUserByTokenHashRow, error)
 	InsertBuilding(ctx context.Context, arg InsertBuildingParams) (Building, error)
 	InsertCourse(ctx context.Context, arg InsertCourseParams) (Course, error)
 	InsertCourseLevel(ctx context.Context, arg InsertCourseLevelParams) (CourseLevel, error)
@@ -716,6 +812,31 @@ type Querier interface {
 	// Riga prelevata ma non tentata (arresto ordinato): torna disponibile con la
 	// scadenza originale, senza contare un tentativo.
 	OutboxRelease(ctx context.Context, arg OutboxReleaseParams) (int64, error)
+	// GET /api/public/agenda: prenotazioni confermate che toccano l'intervallo,
+	// con il prenotante (solo nome e ruolo) e il titolo del concerto.
+	PublicAgendaBookings(ctx context.Context, arg PublicAgendaBookingsParams) ([]PublicAgendaBookingsRow, error)
+	// GET /api/public/agenda: tutti gli edifici, per nome, con l'istituto.
+	PublicAgendaBuildings(ctx context.Context) ([]PublicAgendaBuildingsRow, error)
+	// GET /api/public/agenda: aule prenotabili degli edifici, per nome.
+	PublicAgendaRooms(ctx context.Context) ([]PublicAgendaRoomsRow, error)
+	// GET /api/public/concerts: concerti confermati con scheda (include
+	// obbligatorio) che non sono finiti e iniziano entro l'orizzonte.
+	PublicConcerts(ctx context.Context, arg PublicConcertsParams) ([]PublicConcertsRow, error)
+	// API pubbliche del kiosk /display e della landing dell'istituto
+	// (internal/api/publicapi), come backend/routes/public.js della 1.x.
+	//
+	// Le tabelle paranoid della 1.x (bookings, users, rooms, buildings,
+	// institutes, concert_info) escludono le righe con "deletedAt" valorizzato,
+	// anche dentro gli include facoltativi (filtro nella clausola ON).
+	// GET /api/public/display-config: edifici con il display attivo, per nome.
+	PublicDisplayBuildings(ctx context.Context) ([]PublicDisplayBuildingsRow, error)
+	// GET /api/public/stats: prenotazioni confermate che toccano l'intervallo,
+	// con aula ed edificio. La 1.x non ordina: qui l'ordine fisico delle righe
+	// (ctid), quello di una scansione sequenziale, da cui dipendono i pari merito
+	// di topRooms e byType.
+	PublicStatsBookings(ctx context.Context, arg PublicStatsBookingsParams) ([]PublicStatsBookingsRow, error)
+	// GET /api/public/stats: aule prenotabili con edificio e istituto esistenti.
+	PublicStatsRoomsTotal(ctx context.Context) (int32, error)
 	QuotasAdminForUpdate(ctx context.Context, id int32) (BookingQuota, error)
 	// destroy({ force: true }).
 	QuotasAdminHardDelete(ctx context.Context, id int32) error
@@ -802,6 +923,27 @@ type Querier interface {
 	SoftDeleteEquipment(ctx context.Context, arg SoftDeleteEquipmentParams) error
 	SoftDeleteInstitute(ctx context.Context, arg SoftDeleteInstituteParams) error
 	SoftDeleteRooms(ctx context.Context, arg SoftDeleteRoomsParams) (int64, error)
+	// BookingTemplate.findByPk con l'include room → building.
+	TplByID(ctx context.Context, id int32) (TplByIDRow, error)
+	// tpl.destroy(): booking_templates non è paranoid.
+	TplDelete(ctx context.Context, id int32) error
+	// BookingTemplate.count dei favoriti dell'utente, escluso il template
+	// exclude_id (0 = nessuno).
+	TplFavoriteCount(ctx context.Context, arg TplFavoriteCountParams) (int32, error)
+	// BookingTemplate.create: createdAt/updatedAt dall'orologio dell'applicazione.
+	TplInsert(ctx context.Context, arg TplInsertParams) (int32, error)
+	// Template di prenotazione rapida (internal/api/bookingtemplatesapi,
+	// routes/bookingTemplates.js della 1.x). booking_templates non è paranoid
+	// (DELETE vero); rooms e buildings sì: l'include "room" è null se l'aula è
+	// cancellata logicamente, "building" null se lo è l'edificio.
+	// BookingTemplate.findAll({ where: { userId }, include: room → building,
+	// order: isFavorite DESC, name ASC }). I nomi sono unici per utente.
+	TplListByUser(ctx context.Context, userid int32) ([]TplListByUserRow, error)
+	// Room.findByPk(roomId) prima della creazione (aule cancellate escluse).
+	TplRoomExists(ctx context.Context, id int32) (bool, error)
+	// tpl.update(...): come Sequelize, updatedAt cambia solo se cambia almeno un
+	// campo (save() senza modifiche non scrive nulla).
+	TplUpdate(ctx context.Context, arg TplUpdateParams) error
 	// Tipi di prenotazione e tipi di contratto (internal/api/typesapi):
 	// backend/routes/bookingTypes.js e backend/routes/contractTypes.js della
 	// 1.x. booking_type_catalog, contract_types, users e institutes sono
@@ -1049,6 +1191,42 @@ type Querier interface {
 	// Qualcun altro è già stato avvisato per uno slot sovrapposto e la sua
 	// finestra per confermare non è scaduta?
 	WaitlistPendingClaimOverlap(ctx context.Context, arg WaitlistPendingClaimOverlapParams) (bool, error)
+	// Include "building" dell'aula.
+	WlApiBuildingsByIDs(ctx context.Context, ids []int32) ([]Building, error)
+	// BookingWaitlist.findByPk.
+	WlApiByID(ctx context.Context, id int32) (BookingWaitlist, error)
+	// findByPk / reload con lock UPDATE dentro la transazione.
+	WlApiByIDForUpdate(ctx context.Context, id int32) (BookingWaitlist, error)
+	// Aula ed edificio della voce avvisata, per il contesto della mail.
+	WlApiClaimRoom(ctx context.Context, id int32) (WlApiClaimRoomRow, error)
+	// Utente avvisato dalla lista d'attesa (include "user" di notifyNextOnSlot):
+	// indirizzo, matricola e preferenze di notifica.
+	WlApiClaimUser(ctx context.Context, id int32) (WlApiClaimUserRow, error)
+	// closeEntry: cancelledAt e motivo.
+	WlApiClose(ctx context.Context, arg WlApiCloseParams) error
+	// cleanupExpired: avvisati, non riscattati né annullati, con la finestra
+	// scaduta; al più 50 per giro, i più vecchi prima.
+	WlApiExpiredOpen(ctx context.Context, now time.Time) ([]int32, error)
+	// Idempotenza dell'iscrizione: stessa coppia utente/aula/slot ancora aperta.
+	WlApiFindOpen(ctx context.Context, arg WlApiFindOpenParams) (BookingWaitlist, error)
+	// BookingWaitlist.create: createdAt/updatedAt dall'orologio dell'applicazione.
+	WlApiInsert(ctx context.Context, arg WlApiInsertParams) (BookingWaitlist, error)
+	// Rotte della lista d'attesa (internal/api/waitlistapi, routes/waitlist.js e
+	// closeEntry di services/waitlistService.js della 1.x). booking_waitlist,
+	// rooms e buildings sono paranoid nella 1.x.
+	// BookingWaitlist.findAll: le code aperte dell'utente, per inizio.
+	WlApiListMine(ctx context.Context, userid int32) ([]BookingWaitlist, error)
+	// entry.update({ claimedAt }).
+	WlApiMarkClaimed(ctx context.Context, arg WlApiMarkClaimedParams) error
+	// BookingWaitlist.max('position') + 1 sulle voci aperte dell'aula (0 se
+	// nessuna).
+	WlApiNextPosition(ctx context.Context, roomid int32) (int32, error)
+	// Include "room" (senza qrToken, escluso da chi serializza).
+	WlApiRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
+	// BookingWaitlist.decrement('position'): le voci aperte dopo quella uscita
+	// dalla coda salgono di un posto. Come Sequelize, decrement aggiorna anche
+	// updatedAt.
+	WlApiShiftPositions(ctx context.Context, arg WlApiShiftPositionsParams) error
 }
 
 var _ Querier = (*Queries)(nil)
