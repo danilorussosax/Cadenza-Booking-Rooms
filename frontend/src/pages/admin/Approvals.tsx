@@ -91,9 +91,9 @@ export default function AdminApprovals() {
         <p className="text-sm text-muted-foreground">{t('admin.approvals.subtitle')}</p>
       </header>
 
-      {/* Variazioni monte ore: coda separata, link diretto a /admin/monte-ore. */}
+      {/* Variazioni monte ore: coda separata, link diretto alla scheda «Richieste variazioni». */}
       <Link
-        to="/admin/monte-ore"
+        to="/admin/monte-ore?tab=amendments"
         className="block rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <Card className="transition-shadow hover:shadow-md hover:ring-1 hover:ring-primary/20">
