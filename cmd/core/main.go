@@ -39,6 +39,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loanconfigapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loansapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/mailadminapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/messagingapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreadminapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/oauthadminapi"
@@ -59,6 +60,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/loan"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/messaging"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
@@ -435,6 +437,20 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	})
 	oauthadminapi.Register(tenant, oauthadminapi.Deps{Authenticate: d.Stack.RequireUser, SettingsKey: settingsKey})
 	docsapi.Register(tenant, docsapi.Deps{Authenticate: d.Stack.RequireUser, DocsDir: d.DocsDir, AppIconsDir: d.AppIconsDir})
+
+	// Bot di messaggistica (Telegram, WhatsApp, Signal): ogni istituto ha il
+	// suo bot; i webhook arrivano sull'host dell'istituto e si verificano con
+	// i segreti salvati nel suo database. Le prenotazioni passano dal ciclo
+	// di vita.
+	bot, err := messaging.NewBot(messaging.BotConfig{Bookings: bookings, Logger: slog.Default()})
+	if err != nil {
+		panic("core: bot di messaggistica: " + err.Error())
+	}
+	messagingapi.Register(tenant, messagingapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		SettingsKey:  settingsKey,
+		Bot:          bot,
+	})
 
 	for _, f := range extra {
 		f(rt)
