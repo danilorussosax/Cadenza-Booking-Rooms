@@ -120,9 +120,21 @@ func TestIntegrazioneAuditMiddleware(t *testing.T) {
 	do("POST", "/api/bookings", `{"x":1}`)                // rotta non registrata nella 1.x
 	do("DELETE", "/api/structure/rooms/5", "")
 
+	// SetPayload: la rotta registra il body come lo trasforma (trim della 1.x).
+	h2 := app(pool, uid, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = audit.SetPayload(r.Context(), map[string]any{"name": "Aula", "password": "x"})
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	req := httptest.NewRequest("PUT", "/api/structure/buildings/1", strings.NewReader(`{"name":"  Aula  "}`))
+	req.Header.Set("Content-Type", "application/json")
+	h2.ServeHTTP(httptest.NewRecorder(), req)
+
 	got := rows(t, pool)
-	if len(got) != 2 {
-		t.Fatalf("righe = %d, want 2: %+v", len(got), got)
+	if len(got) != 3 {
+		t.Fatalf("righe = %d, want 3: %+v", len(got), got)
+	}
+	if p := *got[2].Payload; p != `{"name":"Aula","password":"[REDACTED]"}` {
+		t.Errorf("payload sostituito = %s", p)
 	}
 	r := got[0]
 	switch {
@@ -145,7 +157,7 @@ func TestIntegrazioneAuditMiddleware(t *testing.T) {
 	}
 
 	rep, err := audit.Verify(context.Background(), pool, 0)
-	if err != nil || !rep.OK || rep.Scanned != 2 || rep.IssuesCount != 0 {
+	if err != nil || !rep.OK || rep.Scanned != 3 || rep.IssuesCount != 0 {
 		t.Fatalf("Verify = %+v, %v", rep, err)
 	}
 }

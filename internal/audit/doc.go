@@ -19,7 +19,15 @@
 //     leggere la stessa ultima riga e la verifica segnala un chain_gap;
 //   - createdAt non precede mai l'ultima riga della catena, così l'ordine
 //     della verifica ("createdAt", id) coincide con quello di scrittura;
-//   - la riga si scrive prima che la risposta lasci il server, non dopo.
+//   - la riga si scrive prima che la risposta lasci il server, non dopo;
+//   - una request-target in forma assoluta (http://host/api/…) è ridotta a
+//     percorso e query: nella 1.x sfugge alle espressioni ancorate a ^/api e
+//     la richiesta non viene registrata.
+//
+// Il payload è il body come arriva. La 1.x registra req.body a risposta
+// inviata, dopo le trasformazioni dei validatori della rotta (trim,
+// normalizeEmail, …) e dopo multer: le rotte portate che le replicano
+// passano il body trasformato con SetPayload.
 //
 // Comportamenti della 1.x replicati anche se discutibili (vedi il report del
 // confronto): le espressioni delle rotte non sono ancorate alla fine, quindi

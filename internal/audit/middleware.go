@@ -3,6 +3,7 @@ package audit
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"mime"
@@ -44,7 +45,8 @@ type Options struct {
 // recording raccoglie, durante la richiesta, l'autore che l'autenticazione
 // scopre più in profondità nella catena (vedi CaptureActor).
 type recording struct {
-	actor *int64
+	actor   *int64
+	payload *Value // sostituto del body, da SetPayload
 }
 
 type recordingKey struct{}
@@ -63,6 +65,31 @@ func CaptureActor(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// SetPayload sostituisce il payload che il registro scriverà per la
+// richiesta in corso con v (serializzato come JSON). Nella 1.x il registro
+// legge req.body a risposta inviata, quindi DOPO la rotta: vede i campi già
+// ripuliti dai validatori (trim, normalizeEmail, toInt di express-validator)
+// e i campi di testo dei form multipart letti da multer. Le rotte portate
+// che replicano quelle trasformazioni chiamano SetPayload con il body
+// trasformato, così la riga coincide con quella della 1.x. Fuori da una
+// richiesta registrata non fa nulla. v passa comunque da Sanitize.
+func SetPayload(ctx context.Context, v any) error {
+	rec, ok := ctx.Value(recordingKey{}).(*recording)
+	if !ok {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	val, err := ParseJSON(b)
+	if err != nil {
+		return err
+	}
+	rec.payload = &val
+	return nil
 }
 
 // Middleware registra in audit_log le richieste che modificano le rotte
@@ -111,6 +138,9 @@ func Middleware(opts Options) func(http.Handler) http.Handler {
 			status := cw.statusCode()
 			if status >= 400 {
 				return
+			}
+			if rec.payload != nil {
+				payload = *rec.payload
 			}
 			e := Entry{
 				Record: Record{
