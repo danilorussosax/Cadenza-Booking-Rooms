@@ -562,4 +562,37 @@ describe('POST /api/admin/integrations/isidata-csv', () => {
     const run = await IntegrationSyncRun.findByPk(res.body.runId);
     expect(run.diffSnapshot.toCreate.map((e) => e.matricola)).toEqual(['R001']);
   });
+
+  it('apply: la tipologia di contratto dei docenti usa Collaborazione e Tempo definito', async () => {
+    const { token: adminTok } = await createAdmin();
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Tipo contratto'],
+      ['D001', 'Rossi', 'Ada', 'ada@x.test', 'docente', 'Collaborazione'],
+      ['D002', 'Neri', 'Bea', 'bea@x.test', 'docente', 'Tempo definito'],
+      ['D003', 'Gialli', 'Cleo', 'cleo@x.test', 'docente', 'Contratto orario'],
+      ['D004', 'Blu', 'Dora', 'dora@x.test', 'docente', 'Titolare di cattedra'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+    expect(res.status).toBe(201);
+
+    const byMatricola = Object.fromEntries(
+      (await User.findAll({ where: { role: 'docente' } })).map((u) => [
+        u.matricola,
+        u.contractType,
+      ]),
+    );
+    expect(byMatricola).toEqual({
+      D001: 'collaborazione',
+      D002: 'tempo_definito',
+      D003: 'contratto_orario',
+      D004: 'titolare',
+    });
+  });
 });

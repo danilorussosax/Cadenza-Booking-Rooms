@@ -316,34 +316,41 @@ function coerceIsActive(raw) {
 
 /**
  * Coerce stringa di qualifica/tipo contratto in uno dei codici di
- * `ContractType.code` seed dell'app (`titolare` | `contratto_orario` |
- * `supplente` | `altro`). Strategia "keyword-match" non aggressiva:
+ * `ContractType.code` di sistema. Le tipologie del Monte Ore obbligatorio
+ * (MANUALE_ADMIN §8.3) sono `titolare`, `tempo_definito` e `collaborazione`;
+ * restano riconosciuti i codici storici `contratto_orario` e `supplente`.
+ * Strategia "keyword-match" non aggressiva, nell'ordine:
  *
+ *   - "tempo definito" (anche "titolare a tempo definito") → 'tempo_definito'
+ *   - "collaborazione", "co.co.co." → 'collaborazione'
  *   - "titolare di cattedra", "ordinario", "cattedra" → 'titolare'
- *   - "contratto orario", "co.co.co.", "collaborazione" → 'contratto_orario'
+ *   - "contratto orario", "a contratto" → 'contratto_orario'
  *   - "supplente", "supplenza" → 'supplente'
  *   - stringa vuota / nessun match → null
  *
  * `null` significa "non sovrascrivere": l'apply non tocca il campo lato DB.
  * Non c'è fuzzy match: se la segreteria scrive "ruolo provvisorio" non
  * cerchiamo di indovinare, restituiamo null e l'admin lo setterà a mano.
+ * Le ore annuali di una collaborazione non arrivano dal file: l'admin le
+ * imposta nell'utenza docente (il Monte Ore le chiede prima del piano).
  */
 function coerceContractType(raw) {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim().toLowerCase();
   if (s === '') return null;
+  // Tempo definito prima di titolare: "titolare a tempo definito" ha il
+  // limite di 162 ore, non le 324 della cattedra intera.
+  if (/tempo[\s._-]*definito/.test(s)) return 'tempo_definito';
+  // Collaborazione: keyword "collabora" o varianti "co.co.co"/"cococo".
+  if (s.includes('collabora') || s.includes('co.co.co') || s.includes('cococo')) {
+    return 'collaborazione';
+  }
   // Titolare: cattedra / ordinario / titolare.
   if (s.includes('titolare') || s.includes('ordinario') || s.includes('cattedra') || s === 'tit') {
     return 'titolare';
   }
-  // Contratto orario: keyword "orario" o varianti "co.co.co"/"collabora".
-  if (
-    s.includes('orario') ||
-    s.includes('co.co.co') ||
-    s.includes('cococo') ||
-    s.includes('collabora') ||
-    s.includes('a contratto')
-  ) {
+  // Contratto orario.
+  if (s.includes('orario') || s.includes('a contratto')) {
     return 'contratto_orario';
   }
   // Supplenza: "supplente" / "supplenza" / abbreviazioni.
