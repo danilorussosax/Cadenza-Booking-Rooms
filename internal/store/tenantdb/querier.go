@@ -161,6 +161,78 @@ type Querier interface {
 	// User.update({ courseId: null }) in blocco: solo gli utenti non cancellati,
 	// con "updatedAt".
 	DetachUsersFromCourses(ctx context.Context, arg DetachUsersFromCoursesParams) (int64, error)
+	// Edifici (include "buildings") degli istituti indicati, per nome.
+	ExtraBuildingsByInstituteIDs(ctx context.Context, instituteIds []int32) ([]Building, error)
+	// GET /api/structure/buildings/checkin-defaults: edifici con il numero di
+	// aule e di aule con un valore proprio di requireCheckIn (non NULL).
+	ExtraBuildingsCheckIn(ctx context.Context) ([]ExtraBuildingsCheckInRow, error)
+	// Aule con almeno una prenotazione confermata sovrapposta a [from, to).
+	ExtraBusyRoomIDs(ctx context.Context, arg ExtraBusyRoomIDsParams) ([]int32, error)
+	// findOrCreate dell'import: stesso istituto e stesso nome (esatto).
+	ExtraFindBuildingByName(ctx context.Context, arg ExtraFindBuildingByNameParams) (Building, error)
+	ExtraFindEquipmentByName(ctx context.Context, arg ExtraFindEquipmentByNameParams) (Equipment, error)
+	ExtraFindRoomByName(ctx context.Context, arg ExtraFindRoomByNameParams) (Room, error)
+	// Il "singleton" della 1.x: il primo istituto per id.
+	ExtraFirstInstitute(ctx context.Context) (Institute, error)
+	ExtraGetInstitute(ctx context.Context, id int32) (Institute, error)
+	// Struttura: le rotte di /api/structure/* aggiunte dopo le prime letture e
+	// scritture (internal/api/structureapi, reads_extra.go e csv.go):
+	// dettaglio e ricerca delle aule, panoramica dei QR, impostazioni di
+	// check-in e dei moduli in lettura, attrezzature e dotazioni in lettura,
+	// istituti con la struttura annidata, import ed export CSV.
+	//
+	// Come in structure.sql: tutte le tabelle tranne equipment_templates e
+	// course_levels sono paranoid nella 1.x, anche dentro gli include.
+	// Aula per id (qrToken non esce mai nel JSON: newRoom non lo copia).
+	ExtraGetRoom(ctx context.Context, id int32) (Room, error)
+	// GET /api/structure/equipment. room_ids NULL = nessun filtro.
+	ExtraListEquipment(ctx context.Context, roomIds []int32) ([]Equipment, error)
+	ExtraListEquipmentTemplates(ctx context.Context) ([]EquipmentTemplate, error)
+	ExtraListInstitutes(ctx context.Context) ([]Institute, error)
+	// GET /api/structure/rooms/qr-overview: aule con l'edificio (LEFT JOIN: null
+	// se cancellato), per nome dell'edificio (NULL in fondo) e dell'aula.
+	ExtraQrOverview(ctx context.Context) ([]ExtraQrOverviewRow, error)
+	// Aule (include "room" di un'attrezzatura).
+	ExtraRoomsByIDs(ctx context.Context, ids []int32) ([]Room, error)
+	// GET /api/structure/rooms/search: aule prenotabili con l'edificio non
+	// cancellato (INNER JOIN). type si confronta come testo: un valore fuori
+	// dall'ENUM non trova nulla (la 1.x risponde 500 per l'errore di cast).
+	ExtraSearchRooms(ctx context.Context, arg ExtraSearchRoomsParams) ([]ExtraSearchRoomsRow, error)
+	ExtraTemplateByName(ctx context.Context, name string) (EquipmentTemplate, error)
+	// prepare() della 1.x (user.update): identità sostituita, credenziali e
+	// notifiche spente. L'email cambia, quindi il beforeUpdate azzera anche il
+	// rimbalzo (emailBouncedAt/Reason).
+	GdprAnonymize(ctx context.Context, arg GdprAnonymizeParams) error
+	// AuditLog.findAll({ where: { actorId }, order: createdAt DESC, limit: 500 }).
+	GdprAuditTrail(ctx context.Context, actorid *int32) ([]GdprAuditTrailRow, error)
+	// Booking.findAll({ where: { userId }, include room(id, name, floor) →
+	// building(id, name), order: startTime DESC }). Aula ed edificio sono
+	// paranoid: cancellati → include null (LEFT JOIN con deletedAt IS NULL).
+	GdprBookings(ctx context.Context, userid int32) ([]GdprBookingsRow, error)
+	// UserConsent.findAll({ where: { userId }, order: createdAt DESC }).
+	GdprConsents(ctx context.Context, userid int32) ([]GdprConsentsRow, error)
+	// MonteOreProposal.destroy (non paranoid): schedules, slot e variazioni
+	// seguono con ON DELETE CASCADE.
+	GdprDeleteProposals(ctx context.Context, userid int32) (int64, error)
+	// disposeBookings 'cancel': le prenotazioni future ancora attive.
+	GdprFutureBookings(ctx context.Context, arg GdprFutureBookingsParams) ([]int32, error)
+	// UserConsent.create: storia append-only, createdAt = updatedAt.
+	GdprInsertConsent(ctx context.Context, arg GdprInsertConsentParams) (GdprInsertConsentRow, error)
+	// InstrumentLoan.findAll({ where: { userId }, include instrument(id, name,
+	// family), order: createdAt DESC }). fromDate/toDate sono DATEONLY: testo.
+	GdprLoans(ctx context.Context, userid int32) ([]GdprLoansRow, error)
+	// User.count({ where: { id } }) di removeUser, con la riga bloccata: due
+	// richieste di cancellazione concorrenti non anonimizzano due volte (la
+	// seconda, dopo il commit della prima, non trova più l'utente).
+	GdprLockUser(ctx context.Context, id int32) (*string, error)
+	// User.destroy paranoid: solo deletedAt.
+	GdprSoftDeleteUser(ctx context.Context, arg GdprSoftDeleteUserParams) (int64, error)
+	// Diritti GDPR dell'utente (backend/routes/gdpr.js della 1.x): consensi,
+	// export dei dati personali (art. 20) e richiesta di cancellazione
+	// (art. 17, services/removal.js removeUser con prepare di anonimizzazione).
+	// Prefisso "Gdpr" per non collidere con le query delle altre aree.
+	// User.findByPk (paranoid): il profilo dell'export.
+	GdprUser(ctx context.Context, id int32) (User, error)
 	// GET /api/bookings/{id}.
 	GetBooking(ctx context.Context, id int32) (GetBookingRow, error)
 	// usage/me: la regola del ruolo (BookingRule.findOne, senza ordine nella 1.x:
@@ -591,6 +663,27 @@ type Querier interface {
 	MoTeacherOverlap(ctx context.Context, arg MoTeacherOverlapParams) (int32, error)
 	MoUserByID(ctx context.Context, id int32) (User, error)
 	MoUsersByIDs(ctx context.Context, ids []int32) ([]User, error)
+	// getOrCreate: la riga singleton con i default del modello. Due richieste
+	// concorrenti non vanno in conflitto (la seconda non inserisce nulla).
+	OAuthAdminCreateSettings(ctx context.Context, now time.Time) error
+	// GroupRoleMap.destroy({ where: {} }): la tabella non è paranoid.
+	OAuthAdminDeleteGroupRoleMaps(ctx context.Context) error
+	// GroupRoleMap.findAll({ order: [['priority', 'ASC']] }): a parità di
+	// priority l'ordine è quello di PostgreSQL, come nella 1.x.
+	OAuthAdminGroupRoleMaps(ctx context.Context) ([]GroupRoleMap, error)
+	// Una riga di bulkCreate, createdAt = updatedAt.
+	OAuthAdminInsertGroupRoleMap(ctx context.Context, arg OAuthAdminInsertGroupRoleMapParams) error
+	// La riga da aggiornare, bloccata: due PUT concorrenti non si perdono i
+	// campi a vicenda.
+	OAuthAdminLockSettings(ctx context.Context) (OauthSetting, error)
+	// Impostazioni OAuth e regole gruppo M365 → ruolo degli admin
+	// (backend/routes/oauthSettings.js e routes/groupRoleMap.js della 1.x). Le
+	// legge il login OAuth (auth_flows_oauth.sql). Prefisso "OAuthAdmin".
+	// OAuthSettings.findOne({ where: { id: 1 } }).
+	OAuthAdminSettings(ctx context.Context) (OauthSetting, error)
+	// settings.update(updates): tutti i campi (quelli non cambiati con il loro
+	// valore attuale) e updatedAt.
+	OAuthAdminUpdateSettings(ctx context.Context, arg OAuthAdminUpdateSettingsParams) (OauthSetting, error)
 	// Worker di invio delle mail (internal/outbox): prelievo e aggiornamento delle
 	// righe di mail_outbox come services/mailOutboxScheduler.js della 1.x, più la
 	// pulizia delle righe inviate di services/retentionScheduler.js.

@@ -67,6 +67,11 @@ type Deps struct {
 	// Logger riceve gli avvisi delle pulizie dei file (best effort).
 	// Nil: slog.Default().
 	Logger *slog.Logger
+
+	// ClientIP dà l'IP del client (req.ip della 1.x) per il callerIp di GET
+	// /checkin-settings: nel core lo stesso risolutore del rate limit e
+	// dell'audit (httpx.Security.ClientIP). Nil: l'host di RemoteAddr.
+	ClientIP func(*http.Request) string
 }
 
 // Mux è ciò su cui Register monta le rotte: *http.ServeMux (test) oppure il
@@ -115,6 +120,7 @@ func Register(mux Mux, deps Deps) {
 	private("GET /api/structure/buildings/{id}", getBuilding)
 
 	registerWrites(mux, deps)
+	registerExtra(mux, deps) // reads_extra.go: le altre rotte di /api/structure
 }
 
 // requireIdentity è una seconda difesa dietro Authenticate: una rotta
