@@ -636,4 +636,35 @@ describe('POST /api/admin/integrations/isidata-csv', () => {
       expect(fresh.externalSource).toBeNull();
     }
   });
+
+  // Prima gli errori di multer non avevano uno stato e diventavano 500.
+  describe.each(['isidata', 'esse3'])('preview %s: errori di caricamento del file', (source) => {
+    it('tipo di file non ammesso → 400 con messaggio chiaro', async () => {
+      const { token: adminTok } = await createAdmin();
+      const res = await request(app)
+        .post(`/api/admin/integrations/${source}-csv/preview`)
+        .set('Authorization', `Bearer ${adminTok}`)
+        .attach('file', Buffer.from('%PDF-1.4'), {
+          filename: 'anagrafica.pdf',
+          contentType: 'application/pdf',
+        });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('UPLOAD_FAILED');
+      expect(res.body.error).toMatch(/non supportato/i);
+    });
+
+    it('file oltre 10 MB → 413 FILE_TOO_LARGE', async () => {
+      const { token: adminTok } = await createAdmin();
+      const res = await request(app)
+        .post(`/api/admin/integrations/${source}-csv/preview`)
+        .set('Authorization', `Bearer ${adminTok}`)
+        .attach('file', Buffer.alloc(10 * 1024 * 1024 + 1, 'a'), {
+          filename: 'anagrafica.csv',
+          contentType: 'text/csv',
+        });
+      expect(res.status).toBe(413);
+      expect(res.body.code).toBe('FILE_TOO_LARGE');
+      expect(res.body.error).toMatch(/10 MB/);
+    });
+  });
 });
