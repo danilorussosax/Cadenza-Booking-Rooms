@@ -144,11 +144,28 @@ module.exports = (sequelize) => {
   };
 
   // Hook beforeCreate: legge l'ultimo rowHash della catena e calcola il
-  // proprio. Wrapped in una transazione esterna quando possibile (vedi
-  // services/auditIntegrity per la verifica); l'audit middleware oggi
-  // inserisce senza tx, accettando che con scritture rigorosamente
-  // concorrenti possa esserci un raro mis-link → la verify lo segnala
-  // come `chain_gap` (non come tampering).
+  // proprio. Per un aggancio atomico usare AuditLog.appendChained (lock).
+  // Chiave dell'advisory lock della catena: la stessa del backend 2.0
+  // (internal/audit.ChainLockKey = 0x636164656e7a6141, "cadenzaA"), così 1.x e
+  // 2.0 si serializzano a vicenda quando scrivono sulla stessa catena.
+  const CHAIN_LOCK_KEY = '7161115269303787841';
+
+  /**
+   * Inserisce una riga di audit agganciandola alla catena in modo atomico:
+   * su PostgreSQL lettura dell'ultimo rowHash e inserimento avvengono nella
+   * stessa transazione sotto advisory lock. Senza, due scritture concorrenti
+   * si agganciavano alla stessa riga e la verifica segnalava falsi chain_gap.
+   * Con una transazione esterna (options.transaction) prende il lock lì.
+   */
+  AuditLog.appendChained = async function appendChained(entry, options = {}) {
+    if (sequelize.getDialect() !== 'postgres') return AuditLog.create(entry, options);
+    const run = async (transaction) => {
+      await sequelize.query(`SELECT pg_advisory_xact_lock(${CHAIN_LOCK_KEY})`, { transaction });
+      return AuditLog.create(entry, { ...options, transaction });
+    };
+    return options.transaction ? run(options.transaction) : sequelize.transaction(run);
+  };
+
   AuditLog.addHook('beforeCreate', async (instance, options) => {
     const last = await AuditLog.findOne({
       attributes: ['rowHash'],

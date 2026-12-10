@@ -132,7 +132,7 @@ function verifyWebhook(channel, req, config) {
 /** Audit di un singolo messaggio (in/out). Fire-and-forget: errori loggati ma
  *  non bloccano il flusso. */
 function auditChatMessage({ direction, channel, userId, payload }) {
-  AuditLog.create({
+  AuditLog.appendChained({
     actorId: userId ?? null,
     action: direction === 'in' ? 'POST' : 'PUT',
     targetType: 'ChatMessage',

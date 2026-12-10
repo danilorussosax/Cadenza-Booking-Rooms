@@ -51,7 +51,7 @@ const VALID_CONSENT_TYPES = ['privacy_policy', 'terms', 'marketing'];
 // un'operazione speciale che vogliamo tracciata anche su 4xx.
 async function writeGdprAudit({ req, action, statusCode, payload, response }) {
   try {
-    await AuditLog.create({
+    await AuditLog.appendChained({
       actorId: req.user?.id ?? null,
       action,
       targetType: 'gdpr',
