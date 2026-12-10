@@ -165,11 +165,18 @@ func casiConfronto() []caso {
 		}})
 	add("studente diventa docente", "PUT", "/api/users/2", "admin", map[string]any{"role": "docente"})
 	add("admin diventa docente", "PUT", "/api/users/5", "admin", map[string]any{"role": "docente"})
+	// Dalla 1.23.2 un admin in attesa non ha i poteri di admin: 403.
 	add("ultimo admin: ruolo", "PUT", "/api/users/1", "adminattesa", map[string]any{"role": "studente"})
 	add("ultimo admin: disattivazione", "PUT", "/api/users/1", "adminattesa", map[string]any{"isActive": false})
 	add("ultimo admin: rifiuto", "PUT", "/api/users/1", "adminattesa", map[string]any{"status": "rejected"})
 	add("ultimo admin: cancellazione", "DELETE", "/api/users/1", "adminattesa", nil)
 	add("ultimo admin: cancellazione in blocco", "POST", "/api/users/bulk-delete", "adminattesa", map[string]any{"ids": []any{1, 12}})
+	// L'unico admin approvato prova a togliersi i poteri da solo.
+	add("ultimo admin da sé: ruolo", "PUT", "/api/users/1", "admin", map[string]any{"role": "studente"})
+	add("ultimo admin da sé: disattivazione", "PUT", "/api/users/1", "admin", map[string]any{"isActive": false})
+	add("ultimo admin da sé: rifiuto", "PUT", "/api/users/1", "admin", map[string]any{"status": "rejected"})
+	add("ultimo admin da sé: cancellazione", "DELETE", "/api/users/1", "admin", nil)
+	add("ultimo admin da sé: cancellazione in blocco", "POST", "/api/users/bulk-delete", "admin", map[string]any{"ids": []any{1, 12}})
 
 	// Deroghe Monte Ore.
 	add("override non docente", "PUT", "/api/users/10/monte-ore-override", "admin", map[string]any{})

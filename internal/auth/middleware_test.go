@@ -296,8 +296,10 @@ func TestGuards(t *testing.T) {
 		graceOver  = `{"error":"Periodo di grazia scaduto: attiva il 2FA da Profilo → Sicurezza.","code":"TWO_FA_REQUIRED_FOR_ADMIN"}`
 		noBodyPass = ""
 	)
-	admin := &User{Role: RoleAdmin, Status: StatusPending, TwoFAEnabled: true}
-	adminNo2FA := &User{Role: RoleAdmin, CreatedAt: t0.AddDate(0, 0, -30)}
+	admin := &User{Role: RoleAdmin, Status: StatusApproved, TwoFAEnabled: true}
+	adminPending := &User{Role: RoleAdmin, Status: StatusPending, TwoFAEnabled: true}
+	adminRejected := &User{Role: RoleAdmin, Status: StatusRejected, TwoFAEnabled: true}
+	adminNo2FA := &User{Role: RoleAdmin, Status: StatusApproved, CreatedAt: t0.AddDate(0, 0, -30)}
 	docente := &User{Role: RoleDocente, Status: StatusApproved, CourseID: ptr(int64(3))}
 	docenteNoCorso := &User{Role: RoleDocente, Status: StatusApproved, CourseID: ptr(int64(0))}
 	studente := &User{Role: RoleStudente, Status: StatusApproved, CourseID: ptr(int64(3))}
@@ -317,8 +319,12 @@ func TestGuards(t *testing.T) {
 		{"role: docente escluso", RequireRole(RoleAdmin), docente, 403, forbidden},
 		{"role: più ruoli", RequireRole(RoleAdmin, RoleDocente), docente, 204, noBodyPass},
 		{"role: nessun ruolo", RequireRole(), admin, 403, forbidden},
+		{"role: admin in attesa", RequireRole(RoleAdmin), adminPending, 403, pending},
+		{"role: admin rifiutato", RequireRole(RoleAdmin, RoleDocente), adminRejected, 403, rejected},
+		{"role: admin in attesa, rotta non admin", RequireRole(RoleDocente), adminPending, 403, forbidden},
 		{"approved: senza identità", RequireApproved, nil, 401, unauth},
-		{"approved: admin pending passa", RequireApproved, admin, 204, noBodyPass},
+		{"approved: admin approvato passa", RequireApproved, admin, 204, noBodyPass},
+		{"approved: admin in attesa", RequireApproved, adminPending, 403, pending},
 		{"approved: approvato", RequireApproved, docente, 204, noBodyPass},
 		{"approved: in attesa", RequireApproved, studenteNoMatr, 403, pending},
 		{"approved: rifiutato", RequireApproved, rifiutato, 403, rejected},

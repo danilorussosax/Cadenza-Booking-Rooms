@@ -834,16 +834,18 @@ func (q *Queries) UsersAdminList(ctx context.Context, arg UsersAdminListParams) 
 }
 
 const usersAdminLockAdminChanges = `-- name: UsersAdminLockAdminChanges :exec
-SELECT pg_advisory_xact_lock(hashtext('usersapi.ultimo-admin'))
+SELECT pg_advisory_xact_lock(hashtext('cadenza:admin-lockout'))
 `
 
 // Mette in fila, fino al commit, le operazioni che possono togliere un admin
 // (lock advisory di transazione, per database). Due richieste che tolgono
 // ciascuna un admin diverso non possono più passare entrambe lasciando
-// l'istituto senza admin, come può succedere nella 1.x: la seconda conta
-// gli admin dopo il commit della prima. Chi lo prende ha già bloccato le
-// righe degli utenti che modifica, quindi l'ordine dei lock è sempre
-// righe → advisory e non ci sono stalli.
+// l'istituto senza admin: la seconda conta gli admin dopo il commit della
+// prima. Chi lo prende ha già bloccato le righe degli utenti che modifica,
+// quindi l'ordine dei lock è sempre righe → advisory e non ci sono stalli.
+// Stessa chiave di services/adminLockout.js della 1.23.2 (che però prende il
+// lock prima delle righe): 1.x e 2.0 non vanno fatte scrivere insieme sullo
+// stesso database, il passaggio di un istituto è un taglio netto.
 func (q *Queries) UsersAdminLockAdminChanges(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, usersAdminLockAdminChanges)
 	return err

@@ -76,8 +76,10 @@ type User struct {
 	CreatedAt time.Time
 }
 
-// IsAdmin replica isAdmin di lib/access.js.
-func (u User) IsAdmin() bool { return u.Role == RoleAdmin }
+// IsAdmin replica isAdmin di lib/access.js: ruolo admin e account approvato.
+// Un admin in attesa o rifiutato non ha i poteri di admin (1.23.2, decisione
+// del 10/12/2026).
+func (u User) IsAdmin() bool { return u.Role == RoleAdmin && u.Status == StatusApproved }
 
 // UserStore carica l'utente per id. Deve restituire ErrUserNotFound (o nil,
 // nil) se l'utente non esiste o è stato cancellato (soft-delete); ogni altro
@@ -295,6 +297,16 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 			id, ok := IdentityFromContext(r.Context())
 			if !ok {
 				writeError(w, http.StatusUnauthorized, msgNotAuthenticated, "")
+				return
+			}
+			// Un admin non approvato non passa dalle porte riservate agli admin
+			// (requireRole della 1.23.2): 403 con il codice dello stato.
+			if id.User.Role == RoleAdmin && slices.Contains(allowed, RoleAdmin) && !id.User.IsAdmin() {
+				if id.User.Status == StatusRejected {
+					writeError(w, http.StatusForbidden, msgAccountRejected, CodeAccountRejected)
+				} else {
+					writeError(w, http.StatusForbidden, msgAccountPending, CodeAccountPending)
+				}
 				return
 			}
 			if !slices.Contains(allowed, id.User.Role) {

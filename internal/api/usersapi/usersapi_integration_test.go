@@ -200,22 +200,21 @@ func TestIntegrazioneUltimoAdminConcorrente(t *testing.T) {
 		if _, err := pool.Exec(ctx, `UPDATE users SET role = 'admin', "isActive" = true, "deletedAt" = NULL WHERE id IN (1, 5)`); err != nil {
 			t.Fatal(err)
 		}
-		reqs := []struct {
-			method, path string
-			body         any
-		}{
-			{"PUT", "/api/users/1", map[string]any{"role": "docente"}},
-			{"DELETE", "/api/users/5", nil},
+		// Incrociate: ciascuno dei due admin approvati toglie i poteri
+		// all'altro (dalla 1.23.2 un admin in attesa non può farlo).
+		type richiesta struct {
+			method, path, who string
+			body              any
+		}
+		reqs := []richiesta{
+			{"PUT", "/api/users/1", "admin2", map[string]any{"role": "docente"}},
+			{"DELETE", "/api/users/5", "admin", nil},
 		}
 		if round%2 == 1 {
-			reqs[1] = struct {
-				method, path string
-				body         any
-			}{"POST", "/api/users/bulk-delete", map[string]any{"ids": []any{5}}}
+			reqs[1] = richiesta{"POST", "/api/users/bulk-delete", "admin", map[string]any{"ids": []any{5}}}
 		}
 		statuses := make([]int, len(reqs))
 		errs := make([]error, len(reqs))
-		token := g.token(t, "adminattesa")
 		var wg sync.WaitGroup
 		for i, r := range reqs {
 			var data []byte
@@ -229,7 +228,7 @@ func TestIntegrazioneUltimoAdminConcorrente(t *testing.T) {
 					return
 				}
 				req.Header.Set("Content-Type", "application/json")
-				req.Header.Set("Authorization", "Bearer "+token)
+				req.Header.Set("Authorization", "Bearer "+g.token(t, r.who))
 				res, err := g.srv.Client().Do(req)
 				if err != nil {
 					errs[i] = err
@@ -245,17 +244,21 @@ func TestIntegrazioneUltimoAdminConcorrente(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		var ok, conflict int
+		// Una sola passa. L'altra trova il controllo dell'ultimo admin (409)
+		// oppure, se arriva dopo il commit della prima, un attore che non è più
+		// admin (403) o non esiste più (401): in nessun caso l'istituto resta
+		// senza admin.
+		var ok, other int
 		for _, s := range statuses {
 			switch s {
 			case http.StatusOK:
 				ok++
-			case http.StatusConflict:
-				conflict++
+			case http.StatusConflict, http.StatusForbidden, http.StatusUnauthorized:
+				other++
 			}
 		}
-		if ok != 1 || conflict != 1 {
-			t.Fatalf("giro %d: stati %v, attesi un 200 e un 409", round, statuses)
+		if ok != 1 || other != 1 {
+			t.Fatalf("giro %d: stati %v, attesi un 200 e un rifiuto", round, statuses)
 		}
 		var admins int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM users WHERE role = 'admin' AND "isActive" AND status = 'approved' AND "deletedAt" IS NULL`).Scan(&admins); err != nil {

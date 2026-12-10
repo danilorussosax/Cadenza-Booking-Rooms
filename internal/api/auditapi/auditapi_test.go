@@ -95,7 +95,7 @@ func fakeAuth(next http.Handler) http.Handler {
 			return
 		}
 		uid := int64(len(id))
-		next.ServeHTTP(w, r.WithContext(auth.ContextWithIdentity(r.Context(), auth.Identity{User: auth.User{ID: uid, Role: role}})))
+		next.ServeHTTP(w, r.WithContext(auth.ContextWithIdentity(r.Context(), auth.Identity{User: auth.User{ID: uid, Role: role, Status: auth.StatusApproved}})))
 	})
 }
 

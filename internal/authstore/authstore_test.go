@@ -30,7 +30,8 @@ func TestToAuthUserNull(t *testing.T) {
 
 	active, mat, course, at := true, "STU001", int32(4), created.Add(time.Hour)
 	u = ToAuthUser(tenantdb.User{ID: 8, IsActive: &active, Matricola: &mat, CourseId: &course,
-		TwoFaEnabled: true, TwoFaActivatedAt: &at, Role: tenantdb.EnumUsersRoleAdmin})
+		TwoFaEnabled: true, TwoFaActivatedAt: &at, Role: tenantdb.EnumUsersRoleAdmin,
+		Status: tenantdb.EnumUsersStatusApproved})
 	if !u.IsActive || u.Matricola != "STU001" || u.CourseID == nil || *u.CourseID != 4 ||
 		!u.TwoFAEnabled || u.TwoFAActivatedAt == nil || !u.IsAdmin() {
 		t.Errorf("colonne valorizzate = %+v", u)

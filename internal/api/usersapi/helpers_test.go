@@ -121,6 +121,7 @@ var seedUsers = map[string]auth.User{
 	"studente":    {ID: 2, Email: "studente@test.local", Role: auth.RoleStudente},
 	"docente":     {ID: 3, Email: "docente@test.local", Role: auth.RoleDocente},
 	"adminattesa": {ID: 11, Email: "adminattesa@test.local", Role: auth.RoleAdmin},
+	"admin2":      {ID: 5, Email: "admin2@test.local", Role: auth.RoleAdmin},
 }
 
 // newSeededDB crea un database del tenant con lo schema e seedSQL.
