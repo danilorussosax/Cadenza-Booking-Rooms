@@ -64,18 +64,19 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] Toolchain Go, `go.mod`, layout `cmd/` + `internal/`, job CI `v2` (gofmt, vet, test con race detector, build)
 - [x] Ciclo di vita comune dei processi (`internal/service`: slog JSON, SIGTERM, shutdown graduale) e `GET /api/health` del core conforme al contratto 1.x
 - [ ] `golangci-lint` con configurazione condivisa
-- [ ] Registro `cadenza_platform` (UUID, slug, stato, moduli, piano, riferimento al segreto DB, shard, versione schema)
-- [ ] Tenant resolver: host canonico → tenant → pool autorizzato; host sconosciuti rifiutati, nessun fallback
-- [ ] Contesto immutabile per richiesta (tenant ID, pool, fuso orario, identità) e nessuna configurazione d'istituto globale
-- [ ] Pool aperti su richiesta, minimo zero, chiusura per inattività, tetto per processo
-- [ ] Migrazioni Goose `platform` e `tenant`; sqlc
+- [x] Registro `cadenza_platform` (UUID, slug, stato, moduli, piano, riferimento al segreto DB, shard, versione schema): `internal/platform`, `migrations/platform` (Goose), test d'integrazione su Postgres in CI
+- [x] Tenant resolver: host canonico → tenant; host sconosciuti rifiutati, nessun fallback (`internal/tenancy`, adattatore `platform.TenancyRegistry`). Da fare: cache del registro e montaggio in `cmd/core`
+- [~] Contesto immutabile per richiesta: tenant e fuso orario sì; pool e identità ancora da collegare
+- [x] Pool aperti su richiesta, minimo zero, chiusura per inattività, tetto per processo e per tenant (`platform.PoolManager`)
+- [~] Migrazioni Goose `platform` fatte; `tenant` e sqlc da fare. Manca lo `StepRunner` concreto del provisioning (CREATE ROLE/DATABASE)
 - [ ] Test di isolamento cross-tenant e di provisioning (Testcontainers)
 
 ### Fase 2 — Core amministrativo
 
 - [ ] Auth e utenti: compatibilità con gli hash bcrypt esistenti, JWT (`tokenVersion`), OAuth Google/Microsoft
 - [ ] Corsi, sedi, edifici, aule, regole, inventario
-- [ ] Codici d'errore identici alla 1.x (`errors.code.*`, `lib/errorCodes.js`)
+- [x] Busta d'errore e catalogo dei 224 codici della 1.x (`internal/apierror`), con controllo di parità sul backend Node e sulle traduzioni; 404/405 in JSON
+- [ ] `internal/auth` (JWT e bcrypt compatibili, verificati contro jsonwebtoken/bcryptjs): pronto sul ramo `v2/auth`, non integrato. Le fixture JWT vanno escluse da gitleaks o generate durante i test: decisione dell'utente
 
 ### Fase 3 — Prenotazioni e Monte Ore
 
@@ -113,6 +114,15 @@ Difetti della 1.x emersi dall'inventario e dalle prove dei contratti (10 dicembr
 | 1   | Una seconda `DELETE /api/bookings/:id` su una prenotazione già annullata risponde 200, riscrive `cancelledAt`/`cancelReason` e **rimanda l'email di annullamento** | `services/bookingLifecycle.js` `cancel()`: la mail non controlla `wasCancelled` | Doppio clic o retry del client → email duplicate                                                                              |
 | 2   | `GET /api/monte-ore/me` non controlla il ruolo e **crea** una `MonteOreProposal` per chiunque sia approvato, studenti e admin compresi                             | `routes/monteOre/teacherProposals.js:63`                                        | Righe spurie nel Monte Ore; una GET con effetti collaterali. Ora 403 per gli studenti (docenti e admin ammessi, come il menu) |
 | 3   | `authenticate` e `requireRole('admin')` eseguiti due volte su 15 rotte admin del Monte Ore (`router.use('/:id', …)` più la rotta)                                  | `routes/monteOre/adminProposals.js:127`                                         | Una `User.findByPk` in più per richiesta                                                                                      |
+
+Altri difetti della 1.x emersi durante la fase 1 (agenti auth e apierror):
+
+| #   | Difetto                                                                                                                                                                      | Stato                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 4   | Il token temporaneo dopo la password (`tfa:'pre'`) era accettato come sessione da `authenticate` e dall'export iCal: la sola password aggirava il 2FA                        | **Corretto su `main`** (`7af5cb8`) |
+| 5   | L'eccezione al blocco "admin senza 2FA" confronta `req.path` relativo al router: `/me` vale anche per `/api/monte-ore/me` e simili, non solo `/api/auth/me`                  | Da correggere                      |
+| 6   | 25 codici d'errore arrivano al frontend senza traduzione (`RECURRENCE_*`, `TWO_FA_*`, `LOAN_QUOTA_EXCEEDED_*`, …) e 18 chiavi `errors.code.*` dei locale non sono più emesse | Da correggere                      |
+| 7   | Gli errori 500 non previsti restituiscono `err.message` anche in produzione                                                                                                  | Da correggere                      |
 
 Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
 

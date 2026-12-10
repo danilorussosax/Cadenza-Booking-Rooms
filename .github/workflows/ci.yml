@@ -193,6 +193,25 @@ jobs:
     # che il backend Go deve coprire (docs/v2/inventario-api.*).
     name: Cadenza 2.0 · Go + inventario API
     runs-on: ubuntu-latest
+    # Postgres reale per i test di integrazione di internal/platform (registro,
+    # migrazioni Goose, transizioni concorrenti, pool): senza la variabile
+    # CADENZA_TEST_DATABASE_URL quei test vengono saltati.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cadenza
+          POSTGRES_PASSWORD: cadenza
+          POSTGRES_DB: cadenza_platform_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cadenza"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CADENZA_TEST_DATABASE_URL: postgres://cadenza:cadenza@localhost:5432/cadenza_platform_test?sslmode=disable
     steps:
       - uses: actions/checkout@v7
 
