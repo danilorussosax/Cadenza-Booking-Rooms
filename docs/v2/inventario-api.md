@@ -224,8 +224,8 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 | Metodo | Percorso                            | Accesso | Middleware | Sorgente                     |
 | ------ | ----------------------------------- | ------- | ---------- | ---------------------------- |
-| GET    | `/api/admin/users-overview`         | admin   |            | `routes/usersOverview.js:14` |
-| POST   | `/api/admin/users-overview/realign` | admin   |            | `routes/usersOverview.js:65` |
+| GET    | `/api/admin/users-overview`         | admin   |            | `routes/usersOverview.js:15` |
+| POST   | `/api/admin/users-overview/realign` | admin   |            | `routes/usersOverview.js:66` |
 
 ### `/api/announcements` (1)
 
@@ -337,10 +337,10 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | Metodo | Percorso                   | Accesso  | Middleware  | Sorgente                |
 | ------ | -------------------------- | -------- | ----------- | ----------------------- |
 | GET    | `/api/courses`             | pubblico |             | `routes/courses.js:57`  |
-| POST   | `/api/courses`             | admin    | validator×3 | `routes/courses.js:211` |
-| DELETE | `/api/courses/:id`         | admin    |             | `routes/courses.js:244` |
+| POST   | `/api/courses`             | admin    | validator×3 | `routes/courses.js:217` |
+| DELETE | `/api/courses/:id`         | admin    |             | `routes/courses.js:250` |
 | GET    | `/api/courses/:id`         | pubblico |             | `routes/courses.js:204` |
-| PUT    | `/api/courses/:id`         | admin    |             | `routes/courses.js:236` |
+| PUT    | `/api/courses/:id`         | admin    |             | `routes/courses.js:242` |
 | POST   | `/api/courses/bulk-delete` | admin    |             | `routes/courses.js:179` |
 | GET    | `/api/courses/export.csv`  | admin    |             | `routes/courses.js:69`  |
 | POST   | `/api/courses/import`      | admin    |             | `routes/courses.js:94`  |
@@ -410,7 +410,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 | Metodo | Percorso                                   | Accesso                         | Middleware                                      | Sorgente                                   |
 | ------ | ------------------------------------------ | ------------------------------- | ----------------------------------------------- | ------------------------------------------ |
-| GET    | `/api/monte-ore/academic-years`            | autenticato · modulo monteOre   | requireModuleEnabled(monteOre)                  | `routes/monteOre/academicYears.js:27`      |
+| GET    | `/api/monte-ore/academic-years`            | autenticato · modulo monteOre   | requireModuleEnabled(monteOre)                  | `routes/monteOre/academicYears.js:28`      |
 | GET    | `/api/monte-ore/me`                        | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:70`   |
 | PUT    | `/api/monte-ore/me`                        | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherProposals.js:137`  |
 | GET    | `/api/monte-ore/me/amendments`             | docente,admin · modulo monteOre | requireModuleEnabled(monteOre), requireApproved | `routes/monteOre/teacherAmendments.js:344` |
@@ -463,75 +463,75 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 ### `/api/structure` (48)
 
-| Metodo | Percorso                                         | Accesso     | Middleware       | Sorgente                                     |
-| ------ | ------------------------------------------------ | ----------- | ---------------- | -------------------------------------------- |
-| GET    | `/api/structure/buildings`                       | autenticato |                  | `routes/structure/buildings.js:45`           |
-| POST   | `/api/structure/buildings`                       | admin       | validator×3      | `routes/structure/buildings.js:156`          |
-| DELETE | `/api/structure/buildings/:id`                   | admin       |                  | `routes/structure/buildings.js:190`          |
-| GET    | `/api/structure/buildings/:id`                   | autenticato |                  | `routes/structure/buildings.js:145`          |
-| PUT    | `/api/structure/buildings/:id`                   | admin       |                  | `routes/structure/buildings.js:183`          |
-| PATCH  | `/api/structure/buildings/:id/checkin-default`   | admin       |                  | `routes/structure/buildings.js:109`          |
-| POST   | `/api/structure/buildings/bulk-delete`           | admin       |                  | `routes/structure/buildings.js:174`          |
-| GET    | `/api/structure/buildings/checkin-defaults`      | admin       |                  | `routes/structure/buildings.js:67`           |
-| GET    | `/api/structure/checkin-settings`                | admin       |                  | `routes/structure/checkInSettings.js:18`     |
-| PUT    | `/api/structure/checkin-settings`                | admin       |                  | `routes/structure/checkInSettings.js:36`     |
-| GET    | `/api/structure/equipment`                       | autenticato |                  | `routes/structure/equipment.js:30`           |
-| POST   | `/api/structure/equipment`                       | admin       | validator×2      | `routes/structure/equipment.js:41`           |
-| GET    | `/api/structure/equipment-templates`             | autenticato |                  | `routes/structure/equipmentTemplates.js:23`  |
-| POST   | `/api/structure/equipment-templates`             | admin       | validator        | `routes/structure/equipmentTemplates.js:122` |
-| DELETE | `/api/structure/equipment-templates/:id`         | admin       |                  | `routes/structure/equipmentTemplates.js:155` |
-| PUT    | `/api/structure/equipment-templates/:id`         | admin       |                  | `routes/structure/equipmentTemplates.js:145` |
-| POST   | `/api/structure/equipment-templates/bulk-delete` | admin       |                  | `routes/structure/equipmentTemplates.js:29`  |
-| GET    | `/api/structure/equipment-templates/export.csv`  | admin       |                  | `routes/structure/equipmentTemplates.js:49`  |
-| POST   | `/api/structure/equipment-templates/import`      | admin       |                  | `routes/structure/equipmentTemplates.js:71`  |
-| DELETE | `/api/structure/equipment/:id`                   | admin       |                  | `routes/structure/equipment.js:61`           |
-| PUT    | `/api/structure/equipment/:id`                   | admin       |                  | `routes/structure/equipment.js:54`           |
-| GET    | `/api/structure/export.csv`                      | admin       |                  | `routes/structure/importExport.js:27`        |
-| POST   | `/api/structure/import`                          | admin       |                  | `routes/structure/importExport.js:141`       |
-| GET    | `/api/structure/institutes`                      | autenticato |                  | `routes/structure/institutes.js:72`          |
-| POST   | `/api/structure/institutes`                      | admin       | validator        | `routes/structure/institutes.js:113`         |
-| DELETE | `/api/structure/institutes/:id`                  | admin       |                  | `routes/structure/instituteAdmin.js:37`      |
-| GET    | `/api/structure/institutes/:id`                  | autenticato |                  | `routes/structure/institutes.js:93`          |
-| PUT    | `/api/structure/institutes/:id`                  | admin       |                  | `routes/structure/institutes.js:126`         |
-| DELETE | `/api/structure/institutes/:id/logo`             | admin       |                  | `routes/structure/instituteAdmin.js:71`      |
-| POST   | `/api/structure/institutes/:id/logo`             | admin       | multerMiddleware | `routes/structure/instituteAdmin.js:53`      |
-| GET    | `/api/structure/institutes/public`               | pubblico    |                  | `routes/structure/institutes.js:23`          |
-| GET    | `/api/structure/module-settings`                 | admin       |                  | `routes/structure/moduleSettings.js:28`      |
-| PUT    | `/api/structure/module-settings`                 | admin       |                  | `routes/structure/moduleSettings.js:42`      |
-| GET    | `/api/structure/module-settings/registry`        | admin       |                  | `routes/structure/moduleSettings.js:24`      |
-| GET    | `/api/structure/rooms`                           | autenticato |                  | `routes/structure/rooms.js:55`               |
-| POST   | `/api/structure/rooms`                           | admin       | validator×3      | `routes/structure/rooms.js:244`              |
-| DELETE | `/api/structure/rooms/:id`                       | admin       |                  | `routes/structure/roomsAdmin.js:92`          |
-| GET    | `/api/structure/rooms/:id`                       | autenticato |                  | `routes/structure/rooms.js:233`              |
-| PUT    | `/api/structure/rooms/:id`                       | admin       |                  | `routes/structure/rooms.js:257`              |
-| DELETE | `/api/structure/rooms/:id/photo`                 | admin       |                  | `routes/structure/roomsAdmin.js:84`          |
-| POST   | `/api/structure/rooms/:id/photo`                 | admin       | multerMiddleware | `routes/structure/roomsAdmin.js:47`          |
-| GET    | `/api/structure/rooms/:id/qr`                    | admin       |                  | `routes/structure/roomQr.js:49`              |
-| POST   | `/api/structure/rooms/:id/qr/regenerate`         | admin       |                  | `routes/structure/roomQr.js:138`             |
-| POST   | `/api/structure/rooms/bulk-delete`               | admin       |                  | `routes/structure/rooms.js:48`               |
-| GET    | `/api/structure/rooms/qr-overview`               | admin       |                  | `routes/structure/rooms.js:200`              |
-| POST   | `/api/structure/rooms/qr/bulk-regenerate`        | admin       |                  | `routes/structure/roomQr.js:161`             |
-| GET    | `/api/structure/rooms/qr/download-all`           | admin       |                  | `routes/structure/roomQr.js:84`              |
-| GET    | `/api/structure/rooms/search`                    | autenticato |                  | `routes/structure/rooms.js:99`               |
+| Metodo | Percorso                                         | Accesso     | Middleware                | Sorgente                                     |
+| ------ | ------------------------------------------------ | ----------- | ------------------------- | -------------------------------------------- |
+| GET    | `/api/structure/buildings`                       | autenticato |                           | `routes/structure/buildings.js:45`           |
+| POST   | `/api/structure/buildings`                       | admin       | validator×3               | `routes/structure/buildings.js:156`          |
+| DELETE | `/api/structure/buildings/:id`                   | admin       |                           | `routes/structure/buildings.js:190`          |
+| GET    | `/api/structure/buildings/:id`                   | autenticato |                           | `routes/structure/buildings.js:145`          |
+| PUT    | `/api/structure/buildings/:id`                   | admin       |                           | `routes/structure/buildings.js:183`          |
+| PATCH  | `/api/structure/buildings/:id/checkin-default`   | admin       |                           | `routes/structure/buildings.js:109`          |
+| POST   | `/api/structure/buildings/bulk-delete`           | admin       |                           | `routes/structure/buildings.js:174`          |
+| GET    | `/api/structure/buildings/checkin-defaults`      | admin       |                           | `routes/structure/buildings.js:67`           |
+| GET    | `/api/structure/checkin-settings`                | admin       |                           | `routes/structure/checkInSettings.js:18`     |
+| PUT    | `/api/structure/checkin-settings`                | admin       |                           | `routes/structure/checkInSettings.js:36`     |
+| GET    | `/api/structure/equipment`                       | autenticato |                           | `routes/structure/equipment.js:31`           |
+| POST   | `/api/structure/equipment`                       | admin       | validator×2               | `routes/structure/equipment.js:42`           |
+| GET    | `/api/structure/equipment-templates`             | autenticato |                           | `routes/structure/equipmentTemplates.js:24`  |
+| POST   | `/api/structure/equipment-templates`             | admin       | validator                 | `routes/structure/equipmentTemplates.js:137` |
+| DELETE | `/api/structure/equipment-templates/:id`         | admin       |                           | `routes/structure/equipmentTemplates.js:172` |
+| PUT    | `/api/structure/equipment-templates/:id`         | admin       |                           | `routes/structure/equipmentTemplates.js:161` |
+| POST   | `/api/structure/equipment-templates/bulk-delete` | admin       |                           | `routes/structure/equipmentTemplates.js:30`  |
+| GET    | `/api/structure/equipment-templates/export.csv`  | admin       |                           | `routes/structure/equipmentTemplates.js:50`  |
+| POST   | `/api/structure/equipment-templates/import`      | admin       |                           | `routes/structure/equipmentTemplates.js:72`  |
+| DELETE | `/api/structure/equipment/:id`                   | admin       |                           | `routes/structure/equipment.js:62`           |
+| PUT    | `/api/structure/equipment/:id`                   | admin       |                           | `routes/structure/equipment.js:55`           |
+| GET    | `/api/structure/export.csv`                      | admin       |                           | `routes/structure/importExport.js:27`        |
+| POST   | `/api/structure/import`                          | admin       |                           | `routes/structure/importExport.js:141`       |
+| GET    | `/api/structure/institutes`                      | autenticato |                           | `routes/structure/institutes.js:72`          |
+| POST   | `/api/structure/institutes`                      | admin       | validator                 | `routes/structure/institutes.js:113`         |
+| DELETE | `/api/structure/institutes/:id`                  | admin       |                           | `routes/structure/instituteAdmin.js:37`      |
+| GET    | `/api/structure/institutes/:id`                  | autenticato |                           | `routes/structure/institutes.js:93`          |
+| PUT    | `/api/structure/institutes/:id`                  | admin       |                           | `routes/structure/institutes.js:126`         |
+| DELETE | `/api/structure/institutes/:id/logo`             | admin       |                           | `routes/structure/instituteAdmin.js:92`      |
+| POST   | `/api/structure/institutes/:id/logo`             | admin       | loadInstitute, uploadLogo | `routes/structure/instituteAdmin.js:74`      |
+| GET    | `/api/structure/institutes/public`               | pubblico    |                           | `routes/structure/institutes.js:23`          |
+| GET    | `/api/structure/module-settings`                 | admin       |                           | `routes/structure/moduleSettings.js:28`      |
+| PUT    | `/api/structure/module-settings`                 | admin       |                           | `routes/structure/moduleSettings.js:42`      |
+| GET    | `/api/structure/module-settings/registry`        | admin       |                           | `routes/structure/moduleSettings.js:24`      |
+| GET    | `/api/structure/rooms`                           | autenticato |                           | `routes/structure/rooms.js:55`               |
+| POST   | `/api/structure/rooms`                           | admin       | validator×3               | `routes/structure/rooms.js:244`              |
+| DELETE | `/api/structure/rooms/:id`                       | admin       |                           | `routes/structure/roomsAdmin.js:92`          |
+| GET    | `/api/structure/rooms/:id`                       | autenticato |                           | `routes/structure/rooms.js:233`              |
+| PUT    | `/api/structure/rooms/:id`                       | admin       |                           | `routes/structure/rooms.js:257`              |
+| DELETE | `/api/structure/rooms/:id/photo`                 | admin       |                           | `routes/structure/roomsAdmin.js:84`          |
+| POST   | `/api/structure/rooms/:id/photo`                 | admin       | multerMiddleware          | `routes/structure/roomsAdmin.js:47`          |
+| GET    | `/api/structure/rooms/:id/qr`                    | admin       |                           | `routes/structure/roomQr.js:49`              |
+| POST   | `/api/structure/rooms/:id/qr/regenerate`         | admin       |                           | `routes/structure/roomQr.js:138`             |
+| POST   | `/api/structure/rooms/bulk-delete`               | admin       |                           | `routes/structure/rooms.js:48`               |
+| GET    | `/api/structure/rooms/qr-overview`               | admin       |                           | `routes/structure/rooms.js:200`              |
+| POST   | `/api/structure/rooms/qr/bulk-regenerate`        | admin       |                           | `routes/structure/roomQr.js:161`             |
+| GET    | `/api/structure/rooms/qr/download-all`           | admin       |                           | `routes/structure/roomQr.js:84`              |
+| GET    | `/api/structure/rooms/search`                    | autenticato |                           | `routes/structure/rooms.js:99`               |
 
 ### `/api/users` (24)
 
 | Metodo | Percorso                             | Accesso     | Middleware                   | Sorgente                   |
 | ------ | ------------------------------------ | ----------- | ---------------------------- | -------------------------- |
-| GET    | `/api/users`                         | admin       |                              | `routes/users.js:228`      |
-| POST   | `/api/users`                         | admin       |                              | `routes/users.js:175`      |
-| DELETE | `/api/users/:id`                     | admin       |                              | `routes/users.js:519`      |
-| GET    | `/api/users/:id`                     | admin       |                              | `routes/users.js:285`      |
-| PUT    | `/api/users/:id`                     | admin       |                              | `routes/users.js:446`      |
-| POST   | `/api/users/:id/approve`             | admin       |                              | `routes/users.js:256`      |
-| PUT    | `/api/users/:id/monte-ore-override`  | admin       |                              | `routes/users.js:306`      |
-| POST   | `/api/users/:id/reject`              | admin       |                              | `routes/users.js:265`      |
-| POST   | `/api/users/:id/reset-bounce`        | admin       |                              | `routes/users.js:275`      |
-| POST   | `/api/users/:id/send-setup-link`     | admin       |                              | `routes/users.js:630`      |
-| POST   | `/api/users/bulk-approve`            | admin       |                              | `routes/users.js:545`      |
-| POST   | `/api/users/bulk-delete`             | admin       |                              | `routes/users.js:565`      |
-| GET    | `/api/users/export.csv`              | admin       |                              | `routes/users.js:77`       |
-| POST   | `/api/users/import`                  | admin       | multerMiddleware             | `routes/users.js:145`      |
+| GET    | `/api/users`                         | admin       |                              | `routes/users.js:200`      |
+| POST   | `/api/users`                         | admin       |                              | `routes/users.js:147`      |
+| DELETE | `/api/users/:id`                     | admin       |                              | `routes/users.js:491`      |
+| GET    | `/api/users/:id`                     | admin       |                              | `routes/users.js:257`      |
+| PUT    | `/api/users/:id`                     | admin       |                              | `routes/users.js:418`      |
+| POST   | `/api/users/:id/approve`             | admin       |                              | `routes/users.js:228`      |
+| PUT    | `/api/users/:id/monte-ore-override`  | admin       |                              | `routes/users.js:278`      |
+| POST   | `/api/users/:id/reject`              | admin       |                              | `routes/users.js:237`      |
+| POST   | `/api/users/:id/reset-bounce`        | admin       |                              | `routes/users.js:247`      |
+| POST   | `/api/users/:id/send-setup-link`     | admin       |                              | `routes/users.js:592`      |
+| POST   | `/api/users/bulk-approve`            | admin       |                              | `routes/users.js:519`      |
+| POST   | `/api/users/bulk-delete`             | admin       |                              | `routes/users.js:539`      |
+| GET    | `/api/users/export.csv`              | admin       |                              | `routes/users.js:49`       |
+| POST   | `/api/users/import`                  | admin       | multerMiddleware             | `routes/users.js:117`      |
 | GET    | `/api/users/me/bot-bindings`         | autenticato |                              | `routes/botBindings.js:28` |
 | DELETE | `/api/users/me/bot-bindings/:id`     | autenticato |                              | `routes/botBindings.js:76` |
 | POST   | `/api/users/me/bot-bindings/confirm` | autenticato |                              | `routes/botBindings.js:68` |
@@ -540,8 +540,8 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | POST   | `/api/users/me/gdpr/consent`         | autenticato |                              | `routes/gdpr.js:290`       |
 | POST   | `/api/users/me/gdpr/delete-request`  | autenticato | gdprLimiter                  | `routes/gdpr.js:188`       |
 | GET    | `/api/users/me/gdpr/export`          | autenticato | requireApproved, gdprLimiter | `routes/gdpr.js:75`        |
-| GET    | `/api/users/pending/count`           | admin       |                              | `routes/users.js:250`      |
-| POST   | `/api/users/send-setup-links-bulk`   | admin       |                              | `routes/users.js:669`      |
+| GET    | `/api/users/pending/count`           | admin       |                              | `routes/users.js:222`      |
+| POST   | `/api/users/send-setup-links-bulk`   | admin       |                              | `routes/users.js:631`      |
 
 ## Dipendenze per file di route
 
@@ -585,7 +585,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/mailTemplates.js`                | emailService, mailTemplateDefaults, templateRenderer                                                                       | MailTemplate                                                                             | domainError                                                 |
 | `routes/messagingSettings.js`            | messaging, messaging/telegramSetup                                                                                         | MessagingSettings                                                                        | crypto, domainError                                         |
 | `routes/messagingWebhook.js`             | messaging, messaging/adapters/whatsapp_cloud                                                                               |                                                                                          |                                                             |
-| `routes/monteOre/academicYears.js`       | academicYearContext, monteOreCalendarService                                                                               | MonteOreSettings                                                                         |                                                             |
+| `routes/monteOre/academicYears.js`       | academicYearContext, monteOreCalendarService                                                                               | MonteOreSettings                                                                         | access                                                      |
 | `routes/monteOre/adminAcademicYears.js`  | academicYearBootstrap, academicYearConfig, monteOreCalendarService, monteOreCalendarUpdateService, monteOreWorkflowService | Institute, MonteOreSettings                                                              |                                                             |
 | `routes/monteOre/adminProposals.js`      | monteOreBookingGenerator, monteOreSlotService, monteOreWorkflowService                                                     | Building, MonteOreProposal, MonteOreSchedule, MonteOreSettings, MonteOreSlot, Room, User | pagination                                                  |
 | `routes/monteOre/amendmentDecisions.js`  | monteOreWorkflowService                                                                                                    | MonteOreAmendment, MonteOreSlot, User                                                    |                                                             |
@@ -606,7 +606,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/structure/buildings.js`          | removal                                                                                                                    | Building, Equipment, Institute, Room                                                     | domainError, sanitize                                       |
 | `routes/structure/checkInSettings.js`    |                                                                                                                            | Institute                                                                                | domainError, network                                        |
 | `routes/structure/equipment.js`          |                                                                                                                            | Equipment, Room                                                                          | domainError, sanitize                                       |
-| `routes/structure/equipmentTemplates.js` |                                                                                                                            | EquipmentTemplate                                                                        | domainError                                                 |
+| `routes/structure/equipmentTemplates.js` |                                                                                                                            | EquipmentTemplate                                                                        | domainError, sanitize                                       |
 | `routes/structure/importExport.js`       | structureImporter                                                                                                          | Building, Institute                                                                      | domainError                                                 |
 | `routes/structure/instituteAdmin.js`     | removal, storage                                                                                                           | Institute                                                                                | domainError                                                 |
 | `routes/structure/institutes.js`         |                                                                                                                            | Building, Equipment, Institute, Room                                                     | domainError, institutionTimeBoot, logger                    |
@@ -614,6 +614,6 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/structure/roomQr.js`             | roomQrCard, zipStore                                                                                                       | Building, Institute, Room                                                                | domainError                                                 |
 | `routes/structure/rooms.js`              | removal                                                                                                                    | Booking, Building, Equipment, Institute, Room                                            | checkInPolicy, domainError, sanitize                        |
 | `routes/structure/roomsAdmin.js`         | removal, storage                                                                                                           | Room                                                                                     | domainError                                                 |
-| `routes/users.js`                        | auth/sendSetupLink, integrations/isidata/csvImporter, removal, teacherContractService, users/csvImport                     | ContractType, Course, User                                                               | domainError, logger, pagination, sanitize                   |
-| `routes/usersOverview.js`                |                                                                                                                            | OAuthSettings, User                                                                      | domainError, group-role-map                                 |
+| `routes/users.js`                        | adminLockout, auth/sendSetupLink, integrations/isidata/csvImporter, removal, teacherContractService, users/csvImport       | ContractType, Course, User                                                               | domainError, logger, pagination, sanitize                   |
+| `routes/usersOverview.js`                | adminLockout                                                                                                               | OAuthSettings, User                                                                      | domainError, group-role-map                                 |
 | `routes/waitlist.js`                     | bookingLifecycle, bookingValidator, waitlistService                                                                        | BookingWaitlist, Building, Room                                                          | access                                                      |

@@ -1024,7 +1024,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/usersOverview.js",
-      "line": 14
+      "line": 15
     },
     {
       "method": "POST",
@@ -1033,7 +1033,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/usersOverview.js",
-      "line": 65
+      "line": 66
     },
     {
       "method": "GET",
@@ -1688,7 +1688,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)", "validator×3"],
       "file": "backend/routes/courses.js",
-      "line": 211
+      "line": 217
     },
     {
       "method": "DELETE",
@@ -1697,7 +1697,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/courses.js",
-      "line": 244
+      "line": 250
     },
     {
       "method": "GET",
@@ -1715,7 +1715,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/courses.js",
-      "line": 236
+      "line": 242
     },
     {
       "method": "POST",
@@ -2045,7 +2045,7 @@
       "module": "monteOre",
       "middleware": ["requireModuleEnabled(monteOre)", "authenticate"],
       "file": "backend/routes/monteOre/academicYears.js",
-      "line": 27
+      "line": 28
     },
     {
       "method": "GET",
@@ -2540,7 +2540,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/structure/equipment.js",
-      "line": 30
+      "line": 31
     },
     {
       "method": "POST",
@@ -2549,7 +2549,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)", "validator×2"],
       "file": "backend/routes/structure/equipment.js",
-      "line": 41
+      "line": 42
     },
     {
       "method": "GET",
@@ -2558,7 +2558,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 23
+      "line": 24
     },
     {
       "method": "POST",
@@ -2567,7 +2567,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)", "validator"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 122
+      "line": 137
     },
     {
       "method": "DELETE",
@@ -2576,7 +2576,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 155
+      "line": 172
     },
     {
       "method": "PUT",
@@ -2585,7 +2585,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 145
+      "line": 161
     },
     {
       "method": "POST",
@@ -2594,7 +2594,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 29
+      "line": 30
     },
     {
       "method": "GET",
@@ -2603,7 +2603,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 49
+      "line": 50
     },
     {
       "method": "POST",
@@ -2612,7 +2612,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipmentTemplates.js",
-      "line": 71
+      "line": 72
     },
     {
       "method": "DELETE",
@@ -2621,7 +2621,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipment.js",
-      "line": 61
+      "line": 62
     },
     {
       "method": "PUT",
@@ -2630,7 +2630,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/equipment.js",
-      "line": 54
+      "line": 55
     },
     {
       "method": "GET",
@@ -2702,16 +2702,16 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/structure/instituteAdmin.js",
-      "line": 71
+      "line": 92
     },
     {
       "method": "POST",
       "path": "/api/structure/institutes/:id/logo",
       "access": "admin",
       "module": null,
-      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "middleware": ["authenticate", "requireRole(admin)", "loadInstitute", "uploadLogo"],
       "file": "backend/routes/structure/instituteAdmin.js",
-      "line": 53
+      "line": 74
     },
     {
       "method": "GET",
@@ -2882,7 +2882,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 228
+      "line": 200
     },
     {
       "method": "POST",
@@ -2891,7 +2891,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 175
+      "line": 147
     },
     {
       "method": "DELETE",
@@ -2900,7 +2900,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 519
+      "line": 491
     },
     {
       "method": "GET",
@@ -2909,7 +2909,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 285
+      "line": 257
     },
     {
       "method": "PUT",
@@ -2918,7 +2918,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 446
+      "line": 418
     },
     {
       "method": "POST",
@@ -2927,7 +2927,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 256
+      "line": 228
     },
     {
       "method": "PUT",
@@ -2936,7 +2936,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 306
+      "line": 278
     },
     {
       "method": "POST",
@@ -2945,7 +2945,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 265
+      "line": 237
     },
     {
       "method": "POST",
@@ -2954,7 +2954,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 275
+      "line": 247
     },
     {
       "method": "POST",
@@ -2963,7 +2963,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 630
+      "line": 592
     },
     {
       "method": "POST",
@@ -2972,7 +2972,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 545
+      "line": 519
     },
     {
       "method": "POST",
@@ -2981,7 +2981,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 565
+      "line": 539
     },
     {
       "method": "GET",
@@ -2990,7 +2990,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 77
+      "line": 49
     },
     {
       "method": "POST",
@@ -2999,7 +2999,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
       "file": "backend/routes/users.js",
-      "line": 145
+      "line": 117
     },
     {
       "method": "GET",
@@ -3080,7 +3080,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 250
+      "line": 222
     },
     {
       "method": "POST",
@@ -3089,7 +3089,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/users.js",
-      "line": 669
+      "line": 631
     }
   ],
   "files": {
@@ -3290,7 +3290,7 @@
     "backend/routes/monteOre/academicYears.js": {
       "services": ["academicYearContext", "monteOreCalendarService"],
       "models": ["MonteOreSettings"],
-      "lib": []
+      "lib": ["access"]
     },
     "backend/routes/monteOre/adminAcademicYears.js": {
       "services": [
@@ -3449,7 +3449,7 @@
     "backend/routes/structure/equipmentTemplates.js": {
       "services": [],
       "models": ["EquipmentTemplate"],
-      "lib": ["domainError"]
+      "lib": ["domainError", "sanitize"]
     },
     "backend/routes/structure/importExport.js": {
       "services": ["structureImporter"],
@@ -3488,6 +3488,7 @@
     },
     "backend/routes/users.js": {
       "services": [
+        "adminLockout",
         "auth/sendSetupLink",
         "integrations/isidata/csvImporter",
         "removal",
@@ -3498,7 +3499,7 @@
       "lib": ["domainError", "logger", "pagination", "sanitize"]
     },
     "backend/routes/usersOverview.js": {
-      "services": [],
+      "services": ["adminLockout"],
       "models": ["OAuthSettings", "User"],
       "lib": ["domainError", "group-role-map"]
     },
