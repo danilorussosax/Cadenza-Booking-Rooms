@@ -115,7 +115,7 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 ## Decisioni aperte
 
 1. ~~**Toolchain**~~: risolta. Go 1.27.5 installato via Homebrew sul Mac di sviluppo; la versione va fissata in `go.mod` (`go 1.27`).
-2. **Posizione del modulo Go**: `go.mod` nella root (come nello studio) accanto al meta-package npm, oppure sottocartella `server/` durante la coesistenza con `backend/`.
+2. ~~**Posizione del modulo Go**~~: risolta. `go.mod` nella root; la direttiva `ignore` esclude `backend/`, `frontend/`, `e2e/` e `node_modules/` da `./...`.
 3. **Sessioni**: cookie host-only con CSRF esplicito, oppure Bearer mantenuto con origin guard.
 4. **Dominio**: `cadenza.it` è un esempio dello studio; la produzione attuale è `aule.prenotazioneaule.it`.
 5. **Infrastruttura pilota**: una VM 4 vCPU / 8 GB / 200 GB, separata dal VPS attuale che ospita anche altre applicazioni.
