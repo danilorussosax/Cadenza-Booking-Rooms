@@ -229,20 +229,19 @@
       "email_institutional": "Institutional email",
       "email_placeholder": "name.surname@conservatory.edu",
       "password": "Password",
-      "password_placeholder_min": "At least 8 characters",
       "role": "Role",
       "matricola": "Student ID",
       "matricola_placeholder": "e.g. 12345",
       "course": "Course of study",
       "course_placeholder": "Select a course",
       "course_placeholder_optional": "Select (optional)",
-      "course_loading": "Loading courses…"
+      "course_loading": "Loading courses…",
+      "password_hint": "At least 10 characters, with an uppercase letter and a number"
     },
     "validation": {
       "email_invalid": "Invalid email",
       "email_required": "Enter a valid email address",
       "password_required": "Password is required",
-      "password_min": "Password must be at least 8 characters",
       "password_min_length": "Password must be at least 10 characters long",
       "password_complexity": "Password must contain at least one uppercase letter and one number",
       "password_mismatch": "Passwords don't match",
@@ -251,7 +250,8 @@
       "matricola_required_student": "Student ID is required for students",
       "course_required": "Select your course of study",
       "passwords_mismatch": "Passwords do not match",
-      "confirm_password_required": "Confirm the new password"
+      "confirm_password_required": "Confirm the new password",
+      "password_policy": "The password must be at least 10 characters long, with at least one uppercase letter and one number"
     },
     "auth_layout": {
       "tagline": "Study, rehearse, perform.",
@@ -716,6 +716,16 @@
         "disabled": "2FA disabled",
         "recovery_regenerated": "New recovery codes generated"
       }
+    },
+    "password": {
+      "title": "Security · Change password",
+      "oauth_notice": "You signed in with an external provider (Google/Microsoft). Set a password if you also want to sign in with email and password — leave the current password empty if you have never set one.",
+      "current": "Current password",
+      "current_placeholder_oauth": "Leave empty if you have never set one",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "confirm_placeholder": "Repeat the new password",
+      "submit": "Update password"
     }
   },
   "admin": {
@@ -892,7 +902,9 @@
         "new_password": "New password",
         "active": "Account active",
         "submit_create": "Create user",
-        "submit_update": "Save changes"
+        "submit_update": "Save changes",
+        "password_initial": "Initial password",
+        "password_new": "New password (leave empty to keep it)"
       }
     },
     "backups": {

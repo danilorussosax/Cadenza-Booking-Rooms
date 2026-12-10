@@ -37,6 +37,7 @@ import type { Role, User } from '@/types';
 import { qk } from '@/lib/queryKeys';
 import { invalidateUsers } from '@/lib/invalidation';
 import { useTranslation } from 'react-i18next';
+import { isValidPassword } from '@/lib/passwordPolicy';
 
 const baseSchema = z.object({
   firstName: z.string().min(1, 'Inserisci il nome'),
@@ -87,10 +88,15 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
   });
   const contractTypes = contractTypesQuery.data?.contractTypes ?? [];
 
-  const schema = baseSchema.refine((v) => isEdit || (v.password && v.password.length >= 8), {
-    path: ['password'],
-    message: 'La password deve avere almeno 8 caratteri.',
-  });
+  // Stessa regola del server: obbligatoria alla creazione, facoltativa in
+  // modifica (vuota = invariata), ma se presente deve rispettare la policy.
+  const schema = baseSchema.refine(
+    (v) => {
+      const pw = v.password?.trim() ?? '';
+      return isEdit && pw === '' ? true : isValidPassword(pw);
+    },
+    { path: ['password'], message: t('auth.validation.password_policy') },
+  );
 
   const {
     register,
@@ -193,7 +199,8 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
         ? await usersApi.update(user.id, {
             ...payload,
             ...contract,
-            newPassword: values.password?.trim() ?? undefined,
+            // Vuota = non cambiarla: il server rifiuta una stringa vuota (PASSWORD_POLICY).
+            newPassword: values.password?.trim() || undefined,
           })
         : await usersApi.create({ ...payload, ...contract, password: values.password ?? '' });
       return result;
@@ -390,13 +397,13 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="password">
-              {isEdit ? 'Nuova password (lascia vuoto per non cambiarla)' : 'Password iniziale'}
+              {isEdit ? t('admin.users.form.password_new') : t('admin.users.form.password_initial')}
             </Label>
             <Input
               id="password"
               type="password"
               autoComplete="new-password"
-              placeholder={isEdit ? '••••••••' : 'Almeno 8 caratteri'}
+              placeholder={t('auth.fields.password_hint')}
               aria-invalid={!!errors.password}
               aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}

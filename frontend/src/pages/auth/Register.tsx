@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/select';
 import { qk } from '@/lib/queryKeys';
 import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
+import { newPasswordField } from '@/lib/passwordPolicy';
 
 // Le validazioni usano "chiavi" (es. 'first_name_required') che vengono
 // tradotte runtime via i18n in `auth.validation.<key>`.
@@ -36,7 +37,7 @@ const schema = z.object({
   firstName: z.string().min(1, 'first_name_required'),
   lastName: z.string().min(1, 'last_name_required'),
   email: z.email('email_invalid'),
-  password: z.string().min(8, 'password_min'),
+  password: newPasswordField(),
   role: z.enum(['studente', 'docente']),
   matricola: z.string().optional(),
   courseId: z.string().optional(),
@@ -234,7 +235,7 @@ export default function Register() {
             id="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder={t('auth.fields.password_placeholder_min')}
+            placeholder={t('auth.fields.password_hint')}
             aria-invalid={!!errors.password}
             aria-describedby={errors.password ? 'password-error' : undefined}
             {...register('password')}

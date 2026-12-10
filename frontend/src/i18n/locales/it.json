@@ -229,20 +229,19 @@
       "email_institutional": "Email istituzionale",
       "email_placeholder": "nome.cognome@conservatorio.it",
       "password": "Password",
-      "password_placeholder_min": "Almeno 8 caratteri",
       "role": "Ruolo",
       "matricola": "Matricola",
       "matricola_placeholder": "es. 12345",
       "course": "Corso di studio",
       "course_placeholder": "Seleziona un corso",
       "course_placeholder_optional": "Seleziona (opzionale)",
-      "course_loading": "Caricamento corsi…"
+      "course_loading": "Caricamento corsi…",
+      "password_hint": "Almeno 10 caratteri, con una maiuscola e un numero"
     },
     "validation": {
       "email_invalid": "Email non valida",
       "email_required": "Inserisci un indirizzo email valido",
       "password_required": "La password è obbligatoria",
-      "password_min": "La password deve avere almeno 8 caratteri",
       "password_min_length": "La password deve essere lunga almeno 10 caratteri",
       "password_complexity": "La password deve contenere almeno una maiuscola e un numero",
       "password_mismatch": "Le password non coincidono",
@@ -251,7 +250,8 @@
       "matricola_required_student": "La matricola è obbligatoria per gli studenti",
       "course_required": "Seleziona il tuo corso di studi",
       "passwords_mismatch": "Le password non coincidono",
-      "confirm_password_required": "Conferma la nuova password"
+      "confirm_password_required": "Conferma la nuova password",
+      "password_policy": "La password deve avere almeno 10 caratteri, con almeno una maiuscola e un numero"
     },
     "auth_layout": {
       "tagline": "Studia, prova, esibisciti.",
@@ -716,6 +716,16 @@
         "disabled": "2FA disattivato",
         "recovery_regenerated": "Nuovi recovery codes generati"
       }
+    },
+    "password": {
+      "title": "Sicurezza · Cambio password",
+      "oauth_notice": "Hai effettuato l’accesso tramite un provider esterno (Google/Microsoft). Imposta una password se vuoi accedere anche con email e password — la password attuale può essere lasciata vuota se non ne hai mai impostata una.",
+      "current": "Password attuale",
+      "current_placeholder_oauth": "Lascia vuoto se non ne hai mai impostata una",
+      "new": "Nuova password",
+      "confirm": "Conferma nuova password",
+      "confirm_placeholder": "Ripeti la nuova password",
+      "submit": "Aggiorna password"
     }
   },
   "admin": {
@@ -892,7 +902,9 @@
         "new_password": "Nuova password",
         "active": "Account attivo",
         "submit_create": "Crea utente",
-        "submit_update": "Salva modifiche"
+        "submit_update": "Salva modifiche",
+        "password_initial": "Password iniziale",
+        "password_new": "Nuova password (lascia vuoto per non cambiarla)"
       }
     },
     "backups": {

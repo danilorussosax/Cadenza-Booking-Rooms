@@ -229,20 +229,19 @@
       "email_institutional": "Email institucional",
       "email_placeholder": "nombre.apellido@conservatorio.es",
       "password": "Contraseña",
-      "password_placeholder_min": "Al menos 8 caracteres",
       "role": "Rol",
       "matricola": "Matrícula",
       "matricola_placeholder": "ej. 12345",
       "course": "Curso",
       "course_placeholder": "Selecciona un curso",
       "course_placeholder_optional": "Selecciona (opcional)",
-      "course_loading": "Cargando cursos…"
+      "course_loading": "Cargando cursos…",
+      "password_hint": "Al menos 10 caracteres, con una mayúscula y un número"
     },
     "validation": {
       "email_invalid": "Email no válido",
       "email_required": "Introduce un email válido",
       "password_required": "La contraseña es obligatoria",
-      "password_min": "La contraseña debe tener al menos 8 caracteres",
       "password_min_length": "La contraseña debe tener al menos 10 caracteres",
       "password_complexity": "La contraseña debe contener al menos una mayúscula y un número",
       "password_mismatch": "Las contraseñas no coinciden",
@@ -251,7 +250,8 @@
       "matricola_required_student": "La matrícula es obligatoria para los estudiantes",
       "course_required": "Selecciona tu curso",
       "passwords_mismatch": "Las contraseñas no coinciden",
-      "confirm_password_required": "Confirma la nueva contraseña"
+      "confirm_password_required": "Confirma la nueva contraseña",
+      "password_policy": "La contraseña debe tener al menos 10 caracteres, con al menos una mayúscula y un número"
     },
     "auth_layout": {
       "tagline": "Estudia, ensaya, actúa.",
@@ -716,6 +716,16 @@
         "disabled": "2FA desactivado",
         "recovery_regenerated": "Nuevos códigos de recuperación generados"
       }
+    },
+    "password": {
+      "title": "Seguridad · Cambio de contraseña",
+      "oauth_notice": "Has iniciado sesión con un proveedor externo (Google/Microsoft). Establece una contraseña si quieres acceder también con email y contraseña: deja vacía la contraseña actual si nunca has establecido una.",
+      "current": "Contraseña actual",
+      "current_placeholder_oauth": "Déjalo vacío si nunca has establecido una",
+      "new": "Nueva contraseña",
+      "confirm": "Confirma la nueva contraseña",
+      "confirm_placeholder": "Repite la nueva contraseña",
+      "submit": "Actualizar contraseña"
     }
   },
   "admin": {
@@ -824,7 +834,9 @@
         "new_password": "Nueva contraseña",
         "active": "Cuenta activa",
         "submit_create": "Crear usuario",
-        "submit_update": "Guardar cambios"
+        "submit_update": "Guardar cambios",
+        "password_initial": "Contraseña inicial",
+        "password_new": "Nueva contraseña (déjala vacía para no cambiarla)"
       }
     },
     "messaging": {

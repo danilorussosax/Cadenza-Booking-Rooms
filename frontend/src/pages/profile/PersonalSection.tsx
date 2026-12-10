@@ -24,6 +24,7 @@ import {
 import { personalSchema, type PersonalValues } from './schemas';
 import type { ProfileUser, UpdateUserFn } from './types';
 import { useTranslation } from 'react-i18next';
+import { translateValidation } from '@/lib/passwordPolicy';
 
 // =====================================================
 // Personal section
@@ -128,7 +129,9 @@ export function PersonalSection({
                 aria-describedby={errors.firstName ? 'p-firstName-error' : undefined}
                 {...register('firstName')}
               />
-              <FieldError id="p-firstName-error">{errors.firstName?.message}</FieldError>
+              <FieldError id="p-firstName-error">
+                {translateValidation(t, errors.firstName?.message)}
+              </FieldError>
             </div>
             <div className="space-y-2">
               <Label htmlFor="p-lastName">Cognome</Label>
@@ -139,7 +142,9 @@ export function PersonalSection({
                 aria-describedby={errors.lastName ? 'p-lastName-error' : undefined}
                 {...register('lastName')}
               />
-              <FieldError id="p-lastName-error">{errors.lastName?.message}</FieldError>
+              <FieldError id="p-lastName-error">
+                {translateValidation(t, errors.lastName?.message)}
+              </FieldError>
             </div>
           </div>
 
