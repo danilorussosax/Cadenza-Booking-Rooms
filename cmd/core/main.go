@@ -36,6 +36,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/docsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/gdprapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/icalapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/importapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loanconfigapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/loansapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/mailadminapi"
@@ -58,6 +59,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/health"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/importer"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/loan"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/messaging"
@@ -195,6 +197,13 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		return nil, err
 	}
 
+	// Export Excel delle prenotazioni (EXCEL_EXPORT_*): la rotta «esporta ora»
+	// del core e il job periodico del processor scrivono nella stessa cartella.
+	exportCfg, err := config.LoadExcelExport(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+
 	stack, err := httpx.NewStack(httpx.Options{
 		Registry: registry,
 		Tenancy: tenancy.Options{
@@ -221,6 +230,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			Security: sec, BcryptCost: cfg.BcryptCost,
 			JWTSecret: cfg.JWTSecret, SettingsSecret: settingsSecret,
 			DocsDir: absDir("DOCS_DIR", "docs"), AppIconsDir: absDir("APP_ICONS_DIR", "frontend/public/logo-app"),
+			ExcelExport: exportCfg,
 		}, extra...),
 	}, nil
 }
@@ -284,6 +294,8 @@ type routeDeps struct {
 	// DocsDir e AppIconsDir: manuali (con gli screenshot) e icone dell'app
 	// serviti da docsapi; percorsi assoluti.
 	DocsDir, AppIconsDir string
+	// ExcelExport configura l'export Excel delle prenotazioni.
+	ExcelExport config.ExcelExport
 }
 
 // routes compone l'handler HTTP del core.
@@ -378,6 +390,14 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	monteoreadminapi.Register(tenant, monteoreadminapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 		MonteOre:     mo,
+	})
+	// Import di file (Monte Ore da Excel, corsi, Isidata/ESSE3) ed export
+	// Excel: rispondono nella richiesta, come nella 1.x. Con più istanze del
+	// core la cartella dei file temporanei deve essere condivisa.
+	importapi.Register(tenant, importapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+		MonteOre:     mo,
+		Exporter:     &importer.Exporter{Config: d.ExcelExport},
 	})
 
 	// Configurazione degli admin: regole ed eccezioni, quote, tipi, posta.
