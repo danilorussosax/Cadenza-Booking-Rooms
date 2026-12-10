@@ -1,10 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { Info } from 'lucide-react';
-import { rulesApi } from '@/api/rules';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { Role } from '@/types';
-import { qk } from '@/lib/queryKeys';
 import { isAdminRole } from '@/lib/roles';
+import { useRoleRule } from './useRoleRule';
 
 /**
  * Hint compatto che mostra all'utente i vincoli di prenotazione del proprio
@@ -17,14 +15,7 @@ import { isAdminRole } from '@/lib/roles';
  *   l'hint è ausiliario, non blocca il flow.
  */
 export function BookingRuleHint({ role }: { role: Role }) {
-  const query = useQuery({
-    queryKey: qk.rules.forRole(role),
-    queryFn: () => rulesApi.get(role),
-    // Le BookingRule cambiano raramente (solo l'admin le edita): cache
-    // generosa così non rifaccio la fetch ogni volta che si riapre il dialog.
-    staleTime: 5 * 60 * 1000,
-    enabled: !isAdminRole(role),
-  });
+  const query = useRoleRule(role, !isAdminRole(role));
 
   if (isAdminRole(role)) return null;
   if (!query.data?.rule) return null;
