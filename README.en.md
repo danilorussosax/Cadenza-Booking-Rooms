@@ -10,12 +10,77 @@
 
 ## Repository branches
 
-| Branch          | Content                                                                                                                                                                                                         | Status                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `main`          | **Cadenza 1.x**: Node.js/Express backend, React/PWA frontend, one installation per institute. This page describes this branch.                                                                                  | In production; `./deploy.sh` deploys only from here                             |
-| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend rewritten in Go, multi-institute (one database per conservatory, one subdomain per institute), unchanged frontend. Its README describes the 2.0 architecture, startup and tests. | In development, not in production; merged into `main` only at the final cutover |
+> **You are on the `rewrite/go-v2` branch — Cadenza Cloud 2.0, in development.** The rest of this page (from § 1) still describes 1.x, which stays here as the reference for comparisons; what is specific to 2.0 is in this section and in the [plan](docs/v2/PIANO_V2.md) (Italian).
 
-Fixes to 1.x are made on `main` and regularly brought into `rewrite/go-v2`. The `v2/*` branches are short-lived (work of individual agents) and are merged into `rewrite/go-v2`.
+| Branch          | Content                                                                                       | Status                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x**: Node.js/Express backend, React/PWA frontend, one installation per institute. | In production; `./deploy.sh` deploys only from `main`                                                               |
+| `rewrite/go-v2` | **Cadenza Cloud 2.0**: Go backend, multi-institute, unchanged frontend.                       | In development, never deployed from this branch; merged into `main` only at the final cutover (phase 6 of the plan) |
+| `v2/*`          | Short-lived work of individual agents on one package.                                         | Merged into `rewrite/go-v2`, then deleted                                                                           |
+
+### What changes in 2.0
+
+- **One database per conservatory** (`cadenza_<id>`) plus a central registry `cadenza_platform`; the institute is recognised by its subdomain (`<slug>.cadenza.it`, `e2e.localhost` in development) and an unknown host never falls back to a default institute.
+- **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Only `core` is operational today.
+- **Same API as 1.x**: same paths, statuses, error codes and JSON; the React/PWA frontend does not change. 1.x tokens and passwords remain valid.
+- **Tenant schema identical to 1.x**: `migrations/tenant/00001` is generated from the PostgreSQL schema that 1.x creates (`scripts/v2/schema-tenant-da-1x.sh`), not written by hand.
+
+### Go layout
+
+```
+cmd/core, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
+internal/
+  tenancy, platform      institute from host, registry, provisioning, per-institute pools
+  httpx, reqctx, config  middleware chains, DB connection in the request context, configuration
+  auth, authstore        JWT and bcrypt compatible with 1.x, role middleware
+  api/<area>api          HTTP handlers per area (authapi, structureapi, …)
+  booking/…, mail        booking domain and notifications (in progress)
+  store/tenantdb         sqlc code generated from queries/tenant/*.sql
+  apierror, jsonx        error envelope and JSON dates as in 1.x
+migrations/{platform,tenant}  Goose migrations
+queries/tenant                SQL queries for sqlc
+e2e/contract                  HTTP contract tests, run against 1.x and against Go
+docs/v2                       plan, inventory of the 323 1.x endpoints
+```
+
+### Running in development
+
+You need Go (version in `go.mod`) and a PostgreSQL where you can `CREATE DATABASE`.
+
+```bash
+export PLATFORM_DATABASE_URL='postgres://postgres@127.0.0.1:5432/cadenza_platform?sslmode=disable'
+export TENANT_DSN_TEMPLATE='postgres://postgres@127.0.0.1:5432/{db}?sslmode=disable'
+export JWT_SECRET='a-development-secret-at-least-32-characters-long'
+go run ./cmd/cadenza-dev bootstrap     # registry + e2e.localhost institute with the E2E seed
+go run ./cmd/core                      # :3100
+curl http://e2e.localhost:3100/api/structure/rooms   # 401: login required
+```
+
+Variables and options: [`cmd/cadenza-dev/README.md`](cmd/cadenza-dev/README.md) (Italian) and `internal/config`.
+
+### Tests and checks
+
+| Command                                                                             | What it checks                                                        |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `go test -race ./...`                                                               | unit tests (`TestIntegrazione*` tests are skipped without a database) |
+| `CADENZA_TEST_DATABASE_URL=postgres://… go test -race ./...`                        | integration on a real PostgreSQL as well                              |
+| `CADENZA_CONFRONTO_1X=1 go test -run Confronto1x ./internal/...`                    | 1.x Node code on the same schema, compared with Go                    |
+| `npm --prefix e2e run test:contract`                                                | HTTP contracts against 1.x                                            |
+| `CONTRACT_BASE_URL=http://e2e.localhost:3100 npm --prefix e2e run test:contract:go` | contracts of the areas already ported, against the Go core            |
+| `go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff`                             | sqlc code in sync with the queries                                    |
+| `node scripts/v2/inventory-api.cjs --check`                                         | 1.x API inventory up to date                                          |
+
+CI runs all of this on every push to `rewrite/go-v2` (job “Cadenza 2.0”), in addition to the 1.x suites.
+
+### Branch rules
+
+- 1.x fixes are made on `main` and merged in here; after a change to the 1.x models the tenant schema is regenerated.
+- A route counts as “ported” only when its contract passes against Go and the comparison with 1.x shows no unintended difference; intended differences are listed in the plan.
+- Go dependencies published at least ~3 weeks ago; versions pinned in `go.mod`.
+
+### Status
+
+Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute (13 of 33 contracts pass against Go). In progress: bookings. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
 
 ---
 

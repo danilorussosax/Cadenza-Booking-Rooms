@@ -10,12 +10,77 @@
 
 ## Rami del repository
 
-| Ramo            | Contenuto                                                                                                                                                                                                   | Stato                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `main`          | **Cadenza 1.x**: backend Node.js/Express, frontend React/PWA, un'installazione per istituto. Questa pagina descrive questo ramo.                                                                            | In produzione; `./deploy.sh` pubblica solo da qui                           |
-| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend riscritto in Go, multi-istituto (un database per conservatorio, sottodominio per istituto), frontend invariato. Il suo README descrive architettura, avvio e test della 2.0. | In sviluppo, non in produzione; si unisce a `main` solo al passaggio finale |
+> **Sei sul ramo `rewrite/go-v2` — Cadenza Cloud 2.0, in sviluppo.** Il resto di questa pagina (dal § 1) descrive ancora la 1.x, che qui resta come riferimento per i confronti; le specificità della 2.0 sono in questa sezione e nel [piano](docs/v2/PIANO_V2.md).
 
-Le correzioni della 1.x si fanno su `main` e vengono portate regolarmente in `rewrite/go-v2`. I rami `v2/*` sono temporanei (lavoro dei singoli agenti) e confluiscono in `rewrite/go-v2`.
+| Ramo            | Contenuto                                                                                    | Stato                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x**: backend Node.js/Express, frontend React/PWA, un'installazione per istituto. | In produzione; `./deploy.sh` pubblica solo da `main`                                                          |
+| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend in Go, multi-istituto, frontend invariato.                    | In sviluppo, mai in produzione da questo ramo; si unisce a `main` solo al passaggio finale (fase 6 del piano) |
+| `v2/*`          | Lavoro temporaneo dei singoli agenti su un pacchetto.                                        | Confluiscono in `rewrite/go-v2` e si eliminano                                                                |
+
+### Cosa cambia nella 2.0
+
+- **Un database per conservatorio** (`cadenza_<id>`) più un registro centrale `cadenza_platform`; l'istituto si riconosce dal sottodominio (`<slug>.cadenza.it`, in sviluppo `e2e.localhost`) e nessun host sconosciuto ricade su un istituto di default.
+- **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Oggi è operativo solo `core`.
+- **Stesse API della 1.x**: stessi percorsi, stati, codici d'errore e JSON; il frontend React/PWA non cambia. Gli stessi token e le stesse password della 1.x sono validi.
+- **Schema dei tenant identico a quello della 1.x**: `migrations/tenant/00001` è generato dallo schema PostgreSQL che crea la 1.x (`scripts/v2/schema-tenant-da-1x.sh`), non scritto a mano.
+
+### Struttura della parte Go
+
+```
+cmd/core, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
+internal/
+  tenancy, platform      istituto dall'host, registro, provisioning, pool per istituto
+  httpx, reqctx, config  catene di middleware, connessione al DB nel contesto, configurazione
+  auth, authstore        JWT e bcrypt compatibili con la 1.x, middleware dei ruoli
+  api/<area>api          handler HTTP per area (authapi, structureapi, …)
+  booking/…, mail        dominio delle prenotazioni e notifiche (in corso)
+  store/tenantdb         codice sqlc generato da queries/tenant/*.sql
+  apierror, jsonx        busta d'errore e date in JSON come la 1.x
+migrations/{platform,tenant}  migrazioni Goose
+queries/tenant                query SQL per sqlc
+e2e/contract                  test di contratto HTTP, eseguiti contro la 1.x e contro Go
+docs/v2                       piano, inventario delle 323 API della 1.x
+```
+
+### Avvio in sviluppo
+
+Serve Go (versione in `go.mod`) e un PostgreSQL su cui si possa fare `CREATE DATABASE`.
+
+```bash
+export PLATFORM_DATABASE_URL='postgres://postgres@127.0.0.1:5432/cadenza_platform?sslmode=disable'
+export TENANT_DSN_TEMPLATE='postgres://postgres@127.0.0.1:5432/{db}?sslmode=disable'
+export JWT_SECRET='un-segreto-di-sviluppo-lungo-almeno-32-caratteri'
+go run ./cmd/cadenza-dev bootstrap     # registro + istituto e2e.localhost con il seed degli E2E
+go run ./cmd/core                      # :3100
+curl http://e2e.localhost:3100/api/structure/rooms   # 401: serve il login
+```
+
+Variabili e opzioni: [`cmd/cadenza-dev/README.md`](cmd/cadenza-dev/README.md) e `internal/config`.
+
+### Test e verifiche
+
+| Comando                                                                             | Cosa verifica                                                       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `go test -race ./...`                                                               | unit test (i test `TestIntegrazione*` si saltano senza database)    |
+| `CADENZA_TEST_DATABASE_URL=postgres://… go test -race ./...`                        | anche l'integrazione su PostgreSQL reale                            |
+| `CADENZA_CONFRONTO_1X=1 go test -run Confronto1x ./internal/...`                    | il codice Node della 1.x sullo stesso schema, confrontato con il Go |
+| `npm --prefix e2e run test:contract`                                                | contratti HTTP contro la 1.x                                        |
+| `CONTRACT_BASE_URL=http://e2e.localhost:3100 npm --prefix e2e run test:contract:go` | contratti delle aree già portate, contro il core Go                 |
+| `go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff`                             | codice sqlc allineato alle query                                    |
+| `node scripts/v2/inventory-api.cjs --check`                                         | inventario delle API 1.x aggiornato                                 |
+
+La CI esegue tutto questo a ogni push su `rewrite/go-v2` (job «Cadenza 2.0»), oltre alle suite della 1.x.
+
+### Regole del ramo
+
+- Le correzioni della 1.x si fanno su `main` e si portano qui con un merge; dopo un cambio ai modelli della 1.x si rigenera lo schema dei tenant.
+- Una rotta è «portata» solo quando il suo contratto passa contro Go e il confronto con la 1.x non mostra differenze non volute; le differenze volute sono elencate nel piano.
+- Dipendenze Go pubblicate da almeno ~3 settimane; versioni fissate in `go.mod`.
+
+### Stato
+
+Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico (13 dei 33 contratti passano contro Go). In corso: prenotazioni. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
 
 ---
 
