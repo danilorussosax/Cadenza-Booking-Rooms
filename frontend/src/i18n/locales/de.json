@@ -550,6 +550,20 @@
       "cancelled": "Storniert",
       "completed": "Abgeschlossen",
       "no_show": "Nicht erschienen"
+    },
+    "untitled": "Buchung",
+    "action_cancel": "Stornieren",
+    "action_withdraw": "Zurückziehen",
+    "cancel_dialog": {
+      "title": "Buchung stornieren?",
+      "title_pending": "Anfrage zurückziehen?",
+      "description": "Der Raum wird für andere Nutzer wieder verfügbar. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "description_pending": "Die Anfrage wurde noch nicht genehmigt: Wenn Sie sie zurückziehen, muss die Verwaltung sie nicht mehr prüfen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "reason_label": "Begründung (optional)",
+      "reason_placeholder": "Z. B. kurzfristiger Termin",
+      "keep": "Behalten",
+      "confirm": "Buchung stornieren",
+      "confirm_pending": "Anfrage zurückziehen"
     }
   },
   "rooms": {

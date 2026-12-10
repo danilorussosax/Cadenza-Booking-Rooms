@@ -550,6 +550,20 @@
       "cancelled": "Cancelada",
       "completed": "Completada",
       "no_show": "No asistió"
+    },
+    "untitled": "Reserva",
+    "action_cancel": "Cancelar",
+    "action_withdraw": "Retirar",
+    "cancel_dialog": {
+      "title": "¿Cancelar la reserva?",
+      "title_pending": "¿Retirar la solicitud?",
+      "description": "El aula volverá a estar disponible para los demás usuarios. La operación es irreversible.",
+      "description_pending": "La solicitud aún no ha sido aprobada: al retirarla, la administración ya no tendrá que evaluarla. La operación es irreversible.",
+      "reason_label": "Motivo (opcional)",
+      "reason_placeholder": "Ej. imprevisto",
+      "keep": "Mantener",
+      "confirm": "Cancelar reserva",
+      "confirm_pending": "Retirar solicitud"
     }
   },
   "rooms": {

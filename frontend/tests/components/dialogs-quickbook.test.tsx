@@ -60,20 +60,31 @@ describe('<CancelBookingDialog />', () => {
     const { container } = renderWithProviders(
       <CancelBookingDialog booking={null} onClose={vi.fn()} />,
     );
-    expect(container.textContent ?? '').not.toMatch(/Annullare la prenotazione/i);
+    expect(container.textContent ?? '').not.toMatch(/booking.cancel_dialog.title/);
   });
 
   it('renderizza titolo e bottoni quando booking è settato', () => {
     renderWithProviders(<CancelBookingDialog booking={mkBooking()} onClose={vi.fn()} />);
-    expect(screen.getByText(/Annullare la prenotazione/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Mantieni/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Annulla prenotazione/i })).toBeInTheDocument();
+    expect(screen.getByText(/booking.cancel_dialog.title/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'booking.cancel_dialog.keep' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'booking.cancel_dialog.confirm' }),
+    ).toBeInTheDocument();
+  });
+
+  it('per una richiesta in attesa parla di ritiro', () => {
+    const pending = { ...(mkBooking() as object), status: 'pending_approval' } as never;
+    renderWithProviders(<CancelBookingDialog booking={pending} onClose={vi.fn()} />);
+    expect(screen.getByText('booking.cancel_dialog.title_pending')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'booking.cancel_dialog.confirm_pending' }),
+    ).toBeInTheDocument();
   });
 
   it('click su Mantieni chiama onClose', async () => {
     const onClose = vi.fn();
     renderWithProviders(<CancelBookingDialog booking={mkBooking()} onClose={onClose} />);
-    const btn = screen.getByRole('button', { name: /Mantieni/i });
+    const btn = screen.getByRole('button', { name: 'booking.cancel_dialog.keep' });
     btn.click();
     expect(onClose).toHaveBeenCalled();
   });

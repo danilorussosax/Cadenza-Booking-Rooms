@@ -550,6 +550,20 @@
       "cancelled": "Annullata",
       "completed": "Completata",
       "no_show": "Assente"
+    },
+    "untitled": "Prenotazione",
+    "action_cancel": "Annulla",
+    "action_withdraw": "Ritira",
+    "cancel_dialog": {
+      "title": "Annullare la prenotazione?",
+      "title_pending": "Ritirare la richiesta?",
+      "description": "L’aula tornerà disponibile per gli altri utenti. L’operazione è irreversibile.",
+      "description_pending": "La richiesta non è ancora stata approvata: ritirandola, l’amministrazione non dovrà più valutarla. L’operazione è irreversibile.",
+      "reason_label": "Motivazione (opzionale)",
+      "reason_placeholder": "Es. impegno sopraggiunto",
+      "keep": "Mantieni",
+      "confirm": "Annulla prenotazione",
+      "confirm_pending": "Ritira richiesta"
     }
   },
   "rooms": {

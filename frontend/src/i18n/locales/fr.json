@@ -550,6 +550,20 @@
       "cancelled": "Annulée",
       "completed": "Terminée",
       "no_show": "Absent"
+    },
+    "untitled": "Réservation",
+    "action_cancel": "Annuler",
+    "action_withdraw": "Retirer",
+    "cancel_dialog": {
+      "title": "Annuler la réservation ?",
+      "title_pending": "Retirer la demande ?",
+      "description": "La salle redeviendra disponible pour les autres utilisateurs. L’opération est irréversible.",
+      "description_pending": "La demande n’a pas encore été approuvée : une fois retirée, l’administration n’aura plus à l’examiner. L’opération est irréversible.",
+      "reason_label": "Motif (facultatif)",
+      "reason_placeholder": "Ex. : empêchement",
+      "keep": "Conserver",
+      "confirm": "Annuler la réservation",
+      "confirm_pending": "Retirer la demande"
     }
   },
   "rooms": {

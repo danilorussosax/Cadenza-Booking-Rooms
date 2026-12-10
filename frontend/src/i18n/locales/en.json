@@ -550,6 +550,20 @@
       "cancelled": "Cancelled",
       "completed": "Completed",
       "no_show": "No-show"
+    },
+    "untitled": "Booking",
+    "action_cancel": "Cancel",
+    "action_withdraw": "Withdraw",
+    "cancel_dialog": {
+      "title": "Cancel this booking?",
+      "title_pending": "Withdraw this request?",
+      "description": "The room will become available to other users again. This cannot be undone.",
+      "description_pending": "The request has not been approved yet: once withdrawn, the administration will no longer need to review it. This cannot be undone.",
+      "reason_label": "Reason (optional)",
+      "reason_placeholder": "E.g. something came up",
+      "keep": "Keep",
+      "confirm": "Cancel booking",
+      "confirm_pending": "Withdraw request"
     }
   },
   "rooms": {
