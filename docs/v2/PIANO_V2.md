@@ -99,6 +99,8 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
   - mail (`internal/mail`): righe di `mail_outbox` identiche in 74/74 casi.
 - [x] Deciso (10/12): l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`), come la 1.x che non ordina
 - [ ] Link nelle mail per istituto (host del tenant) e worker di invio; mail `claim_waitlist` (`waitlist.Notifier`) e promemoria
+- [x] Nucleo del Monte Ore (`internal/monteore`, senza HTTP): anno accademico, calendario, slot, regole del piano, workflow con `ready`/`blockers`/`actions`, soglie, vincoli Z2/Z3, contratti, rivalidazione, generazione delle prenotazioni tramite `bookingadapter` (savepoint nella transazione del Monte Ore); 8.322 casi confrontati con i servizi Node, 0 differenze
+- [ ] Rotte del Monte Ore (docente e admin) sopra il nucleo; `Notifier` per le mail `monte_ore_*`; aggiornamento del calendario con conferma d'impatto, import Excel, template, sessioni d'esame, inbox delle variazioni
 - [ ] Rotte prenotazioni non ancora portate: `pending`, `checkin-candidates`, `ical`, ricorrenze, concerti, check-in, azioni admin
 
 - [ ] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap`
