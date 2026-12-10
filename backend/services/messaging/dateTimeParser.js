@@ -14,28 +14,30 @@ const institutionTime = require('../../lib/institutionTime');
 //   "14:00-15:00", "14-15", "14:00", "9-10:30"
 const TIME_RANGE_RE = /(\d{1,2})(?::(\d{2}))?\s*[-–]\s*(\d{1,2})(?::(\d{2}))?/;
 
-// Mappa giorni IT → isoWeekday
-const DAY_NAMES = {
-  lun: 1,
-  lunedì: 1,
-  lunedi: 1,
-  mar: 2,
-  martedì: 2,
-  martedi: 2,
-  mer: 3,
-  mercoledì: 3,
-  mercoledi: 3,
-  gio: 4,
-  giovedì: 4,
-  giovedi: 4,
-  ven: 5,
-  venerdì: 5,
-  venerdi: 5,
-  sab: 6,
-  sabato: 6,
-  dom: 7,
-  domenica: 7,
-};
+// Mappa giorni IT → isoWeekday. È una Map, non un oggetto: il termine arriva
+// dall'utente e su un oggetto JS nomi come `constructor` o `__proto__`
+// troverebbero le proprietà ereditate da Object.prototype.
+const DAY_NAMES = new Map([
+  ['lun', 1],
+  ['lunedì', 1],
+  ['lunedi', 1],
+  ['mar', 2],
+  ['martedì', 2],
+  ['martedi', 2],
+  ['mer', 3],
+  ['mercoledì', 3],
+  ['mercoledi', 3],
+  ['gio', 4],
+  ['giovedì', 4],
+  ['giovedi', 4],
+  ['ven', 5],
+  ['venerdì', 5],
+  ['venerdi', 5],
+  ['sab', 6],
+  ['sabato', 6],
+  ['dom', 7],
+  ['domenica', 7],
+]);
 
 const DATE_FORMATS = [
   { re: /^(\d{4})-(\d{2})-(\d{2})$/, order: [1, 2, 3] },
@@ -83,11 +85,14 @@ function parseDayQuery(s, todayIso = institutionTime.todayIso()) {
   if (!term) return null;
   if (term === 'oggi') return todayIso;
   if (term === 'domani') return addDaysIso(todayIso, 1);
-  if (DAY_NAMES[term]) {
-    const target = DAY_NAMES[term];
-    let d = todayIso;
-    while (isoWeekdayOf(d) !== target) d = addDaysIso(d, 1);
-    return d;
+  const target = DAY_NAMES.get(term);
+  if (target !== undefined) {
+    // Prossima occorrenza entro 7 giorni (oggi incluso).
+    for (let i = 0; i < 7; i++) {
+      const d = addDaysIso(todayIso, i);
+      if (isoWeekdayOf(d) === target) return d;
+    }
+    return null;
   }
   for (const { re, order } of DATE_FORMATS) {
     const m = term.match(re);
