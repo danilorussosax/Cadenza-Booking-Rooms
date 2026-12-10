@@ -2051,6 +2051,7 @@
       "INVALID_TTL": "Durée de validité non valide : hors des limites autorisées.",
       "INVALID_YEAR": "Année académique manquante ou non valide (format AAAA/AAAA, second année = première + 1).",
       "IN_USE": "Élément utilisé par des enseignants : réaffectez-les avant de le supprimer.",
+      "IMPORT_ADMIN_SKIPPED": "Un administrateur correspond à une ligne du fichier : l’import ne le modifie pas.",
       "LABEL_REQUIRED": "Le libellé est obligatoire.",
       "LABEL_TOO_LONG": "Le libellé est trop long.",
       "NOT_BLOCK_KIND": "Opération disponible uniquement pour les règles de type blocage.",

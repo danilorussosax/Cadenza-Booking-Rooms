@@ -2051,6 +2051,7 @@
       "INVALID_TTL": "Invalid validity period: outside the allowed limits.",
       "INVALID_YEAR": "Academic year missing or invalid (expected YYYY/YYYY with second year = first + 1).",
       "IN_USE": "Item in use by some teachers: reassign them before deleting.",
+      "IMPORT_ADMIN_SKIPPED": "An administrator matches a row in the file: the import leaves them unchanged.",
       "LABEL_REQUIRED": "The label is required.",
       "LABEL_TOO_LONG": "The label is too long.",
       "NOT_BLOCK_KIND": "Operation available only for block-type rules.",

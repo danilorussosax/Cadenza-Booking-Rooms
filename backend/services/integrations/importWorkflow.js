@@ -669,6 +669,7 @@ async function apply(
         externalId: u.externalId ?? null,
       })),
       warnings,
+      softWarnings: diff.warnings ?? [],
     };
     await run.update({
       finishedAt: new Date(),
@@ -719,6 +720,8 @@ async function apply(
       summary: { fetched: externals.length, created, updated, orphaned, errors, warnings },
       // Errori per riga: utenti scartati (gli altri sono stati salvati).
       rowErrors: errorPayload,
+      // Avvisi non bloccanti (es. admin presenti nel file, lasciati invariati).
+      softWarnings: diff.warnings ?? [],
       // Solo utenti davvero salvati: il frontend li passa a
       // POST /api/users/send-setup-links-bulk.
       createdUserIds,

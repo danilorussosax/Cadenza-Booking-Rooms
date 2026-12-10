@@ -124,6 +124,22 @@ describe('diffEngine.computeDiff', () => {
     expect(out.toOrphan).toHaveLength(0);
   });
 
+  // Prima l'esclusione degli admin valeva solo per gli orfani: una riga con
+  // email o matricola di un admin lo declassava a docente/studente.
+  it.each([
+    ['email', ext({ matricola: 'X1', externalId: 'X1', role: 'docente' })],
+    ['matricola', ext({ email: 'altro@x.test', role: 'studente', status: 'inactive' })],
+  ])('un admin che corrisponde per %s non viene mai modificato: avviso', (_by, external) => {
+    const admin = loc({ id: 5, role: 'admin' });
+    const out = computeDiff([external], [admin], 'matricola', 'isidata');
+    expect(out.toUpdate).toEqual([]);
+    expect(out.toCreate).toEqual([]);
+    expect(out.toOrphan).toEqual([]);
+    expect(out.warnings).toEqual([
+      expect.objectContaining({ code: 'IMPORT_ADMIN_SKIPPED', userId: 5 }),
+    ]);
+  });
+
   it('cambio status active→inactive viene proposto come fieldsChanged.isActive', () => {
     const local = loc({ externalSource: 'isidata', externalId: '12345', isActive: true });
     const ex = ext({ status: 'inactive' });

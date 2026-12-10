@@ -595,4 +595,45 @@ describe('POST /api/admin/integrations/isidata-csv', () => {
       D004: 'titolare',
     });
   });
+
+  it('apply: un admin con email o matricola del file non viene declassato e compare negli avvisi', async () => {
+    const { token: adminTok, user: admin } = await createAdmin({
+      email: 'segreteria@x.test',
+      matricola: 'ADM1',
+    });
+    const other = await createUser({
+      email: 'altro.admin@x.test',
+      role: 'admin',
+      matricola: 'ADM2',
+    });
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Stato'],
+      ['D900', 'Segreteria', 'Uno', 'segreteria@x.test', 'docente', 'attivo'],
+      ['ADM2', 'Altro', 'Admin', 'diverso@x.test', 'studente', 'cessato'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    expect(preview.status).toBe(200);
+    expect(preview.body.summary).toMatchObject({ toCreate: 0, toUpdate: 0 });
+    expect(preview.body.softWarnings.map((w) => [w.code, w.userId])).toEqual([
+      ['IMPORT_ADMIN_SKIPPED', admin.id],
+      ['IMPORT_ADMIN_SKIPPED', other.id],
+    ]);
+
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+    expect(res.status).toBe(201);
+    expect(res.body.softWarnings).toHaveLength(2);
+
+    for (const u of [admin, other]) {
+      const fresh = await User.findByPk(u.id);
+      expect(fresh.role).toBe('admin');
+      expect(fresh.isActive).toBe(true);
+      expect(fresh.externalSource).toBeNull();
+    }
+  });
 });

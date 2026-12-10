@@ -2051,6 +2051,7 @@
       "INVALID_TTL": "Ungültige Gültigkeitsdauer: außerhalb der erlaubten Grenzen.",
       "INVALID_YEAR": "Studienjahr fehlt oder ist ungültig (erwartet JJJJ/JJJJ, zweites Jahr = erstes + 1).",
       "IN_USE": "Eintrag wird von Lehrkräften verwendet: Weise sie vor dem Löschen neu zu.",
+      "IMPORT_ADMIN_SKIPPED": "Ein Administrator entspricht einer Zeile der Datei: Der Import ändert ihn nicht.",
       "LABEL_REQUIRED": "Die Bezeichnung ist erforderlich.",
       "LABEL_TOO_LONG": "Die Bezeichnung ist zu lang.",
       "NOT_BLOCK_KIND": "Aktion nur für Regeln vom Typ Sperre verfügbar.",
