@@ -12,7 +12,7 @@
 
 const request = require('supertest');
 const { buildApp } = require('../../app');
-const { Booking, MonteOreProposal } = require('../../models');
+const { Booking, Institute, MonteOreProposal, User } = require('../../models');
 const { createAuthedUser, createAdmin, createRoom, createBookingRule } = require('../factories');
 
 describe('Monte Ore — flusso completo', () => {
@@ -215,6 +215,95 @@ describe('Monte Ore — flusso completo', () => {
     const { authHeader } = await createAuthedUser({ role: 'docente' });
     const r = await request(app).get('/api/admin/monte-ore').set('Authorization', authHeader);
     expect(r.status).toBe(403);
+  });
+
+  it('rotte docente /me*: studente 403 e nessuna proposta creata; docente e admin ammessi', async () => {
+    const { authHeader: studHeader } = await createAuthedUser({ role: 'studente' });
+    // Una rotta per ciascuno dei tre file lato docente, più la GET che creava la bozza.
+    const studentCalls = [
+      ['get', '/api/monte-ore/me'],
+      ['get', '/api/monte-ore/me/threshold'],
+      ['put', '/api/monte-ore/me'],
+      ['post', '/api/monte-ore/me/schedules'],
+      ['post', '/api/monte-ore/me/submit'],
+      ['get', '/api/monte-ore/me/calendar'],
+      ['get', '/api/monte-ore/me/slots'],
+      ['get', '/api/monte-ore/me/amendments'],
+      ['post', '/api/monte-ore/me/amendments'],
+    ];
+    for (const [method, path] of studentCalls) {
+      const r = await request(app)[method](path).set('Authorization', studHeader).send({});
+      expect(`${method.toUpperCase()} ${path} → ${r.status}`).toBe(
+        `${method.toUpperCase()} ${path} → 403`,
+      );
+    }
+    expect(await MonteOreProposal.count()).toBe(0);
+
+    for (const role of ['docente', 'admin']) {
+      const { authHeader } = await createAuthedUser({ role });
+      const r = await request(app).get('/api/monte-ore/me').set('Authorization', authHeader);
+      expect(r.status, role).toBe(200);
+    }
+  });
+
+  describe('rotte admin /:id', () => {
+    async function archivedProposal() {
+      await Institute.create({ name: 'Test', code: 'AA', city: 'Roma', country: 'Italia' });
+      const admin = await createAdmin();
+      const post = (url, body) =>
+        request(app)
+          .post(`/api/admin/monte-ore/${url}`)
+          .set('Authorization', admin.authHeader)
+          .send(body);
+      await post('academic-years', { academicYear: '2020/2021', publish: true }).expect(201);
+      await post('academic-years/2020%2F2021/status', { status: 'archived' }).expect(200);
+      const { user: doc } = await createAuthedUser({ role: 'docente' });
+      const proposal = await MonteOreProposal.create({
+        userId: doc.id,
+        academicYear: '2020/2021',
+        validFrom: '2020-11-02',
+        validTo: '2021-06-30',
+        status: 'submitted',
+      });
+      return { admin, proposal };
+    }
+
+    it('anno archiviato: modifiche 409 ACADEMIC_YEAR_ARCHIVED, lettura consentita', async () => {
+      const { admin, proposal } = await archivedProposal();
+      for (const path of [`${proposal.id}/approve`, `${proposal.id}/amendments/1/approve`]) {
+        const r = await request(app)
+          .post(`/api/admin/monte-ore/${path}`)
+          .set('Authorization', admin.authHeader)
+          .send({});
+        expect(r.status, path).toBe(409);
+        expect(r.body.code, path).toBe('ACADEMIC_YEAR_ARCHIVED');
+      }
+      const read = await request(app)
+        .get(`/api/admin/monte-ore/${proposal.id}`)
+        .set('Authorization', admin.authHeader);
+      expect(read.status).toBe(200);
+    });
+
+    it('senza token: 401 prima di qualsiasi controllo sull’anno', async () => {
+      const { proposal } = await archivedProposal();
+      const r = await request(app).post(`/api/admin/monte-ore/${proposal.id}/approve`).send({});
+      expect(r.status).toBe(401);
+    });
+
+    it('l’autenticazione legge l’utente una sola volta per richiesta', async () => {
+      const { admin, proposal } = await archivedProposal();
+      const spy = vi.spyOn(User, 'findByPk');
+      try {
+        await request(app)
+          .get(`/api/admin/monte-ore/${proposal.id}`)
+          .set('Authorization', admin.authHeader)
+          .expect(200);
+        const adminLookups = spy.mock.calls.filter(([id]) => Number(id) === admin.user.id);
+        expect(adminLookups).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   it('proposal in stato approved/generated NON è modificabile dal docente', async () => {

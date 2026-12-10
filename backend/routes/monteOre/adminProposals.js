@@ -67,7 +67,7 @@ async function editAdminSchedule(req, action) {
   });
 }
 
-const { serializeProposal, sanitizeSchedule } = require('./shared');
+const { serializeProposal, sanitizeSchedule, rejectArchivedYear } = require('./shared');
 
 module.exports = function registerAdminProposals(adminRouter) {
   adminRouter.get('/', authenticate, requireRole('admin'), async (req, res, next) => {
@@ -119,26 +119,6 @@ module.exports = function registerAdminProposals(adminRouter) {
       });
       setPaginationHeaders(res, count, limit, offset);
       res.json({ proposals: rows.map(serializeProposal) });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  adminRouter.use('/:id', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      if (req.method !== 'GET' && /^\d+$/.test(req.params.id)) {
-        const proposal = await MonteOreProposal.findByPk(req.params.id);
-        const settings =
-          proposal &&
-          (await MonteOreSettings.findOne({ where: { academicYear: proposal.academicYear } }));
-        if (settings?.status === 'archived')
-          workflow.fail(
-            'Anno archiviato: ripubblicalo prima di modificarlo',
-            'ACADEMIC_YEAR_ARCHIVED',
-            409,
-          );
-      }
-      next();
     } catch (err) {
       next(err);
     }
@@ -196,6 +176,7 @@ module.exports = function registerAdminProposals(adminRouter) {
     '/:id/schedules/:sid',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         const schedule = await editAdminSchedule(req, 'update');
@@ -206,19 +187,26 @@ module.exports = function registerAdminProposals(adminRouter) {
     },
   );
 
-  adminRouter.post('/:id/schedules', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      const schedule = await editAdminSchedule(req, 'create');
-      res.status(201).json({ schedule: schedule.toJSON() });
-    } catch (err) {
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/schedules',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        const schedule = await editAdminSchedule(req, 'create');
+        res.status(201).json({ schedule: schedule.toJSON() });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   adminRouter.delete(
     '/:id/schedules/:sid',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         await editAdminSchedule(req, 'delete');
@@ -237,73 +225,107 @@ module.exports = function registerAdminProposals(adminRouter) {
     }
   });
 
-  adminRouter.post('/:id/preview', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      res.json(await workflow.preview(Number(req.params.id), req.body.assignments || []));
-    } catch (err) {
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/preview',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        res.json(await workflow.preview(Number(req.params.id), req.body.assignments || []));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  adminRouter.post('/:id/approve', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      const proposal = await workflow.approvePlan(
-        Number(req.params.id),
-        req.user,
-        req.body.assignments || [],
-      );
-      res.json({ proposal });
-    } catch (err) {
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/approve',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        const proposal = await workflow.approvePlan(
+          Number(req.params.id),
+          req.user,
+          req.body.assignments || [],
+        );
+        res.json({ proposal });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  adminRouter.post('/:id/reject', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      const proposal = await workflow.rejectPlan(Number(req.params.id), req.user, req.body.reason);
-      res.json({ proposal: proposal.toJSON() });
-    } catch (err) {
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/reject',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        const proposal = await workflow.rejectPlan(
+          Number(req.params.id),
+          req.user,
+          req.body.reason,
+        );
+        res.json({ proposal: proposal.toJSON() });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  adminRouter.post('/:id/generate', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      // includePast (opzionale, body): se true il generator materializza anche
-      // le occorrenze già trascorse — usato per AA arretrati o ricostruzione
-      // storico contabile. Default false: si genera solo dal momento in poi.
-      const includePast = req.body?.includePast === true;
-      const existing = await MonteOreProposal.findByPk(req.params.id);
-      const settings =
-        existing &&
-        (await MonteOreSettings.findOne({ where: { academicYear: existing.academicYear } }));
-      const result = settings
-        ? await workflow
-            .approvePlan(Number(req.params.id), req.user)
-            .then((p) => ({ created: p.generationSummary.created, skipped: [], errors: [] }))
-        : await generator.generateForProposal(Number(req.params.id), {
-            actorUser: req.user,
-            includePast,
-          });
-      // Reload proposta aggiornata per la risposta
-      const fresh = await MonteOreProposal.findByPk(req.params.id);
-      res.status(201).json({ result, proposal: fresh.toJSON() });
-    } catch (err) {
-      if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/generate',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        // includePast (opzionale, body): se true il generator materializza anche
+        // le occorrenze già trascorse — usato per AA arretrati o ricostruzione
+        // storico contabile. Default false: si genera solo dal momento in poi.
+        const includePast = req.body?.includePast === true;
+        const existing = await MonteOreProposal.findByPk(req.params.id);
+        const settings =
+          existing &&
+          (await MonteOreSettings.findOne({ where: { academicYear: existing.academicYear } }));
+        const result = settings
+          ? await workflow
+              .approvePlan(Number(req.params.id), req.user)
+              .then((p) => ({ created: p.generationSummary.created, skipped: [], errors: [] }))
+          : await generator.generateForProposal(Number(req.params.id), {
+              actorUser: req.user,
+              includePast,
+            });
+        // Reload proposta aggiornata per la risposta
+        const fresh = await MonteOreProposal.findByPk(req.params.id);
+        res.status(201).json({ result, proposal: fresh.toJSON() });
+      } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
+        next(err);
+      }
+    },
+  );
 
-  adminRouter.post('/:id/unlock', authenticate, requireRole('admin'), async (req, res, next) => {
-    try {
-      // Atomico: clear booking + status update (vedi workflow.unlockPlan).
-      const result = await workflow.unlockPlan(Number(req.params.id));
-      res.json({ proposal: result.proposal.toJSON(), cleared: result.cleared });
-    } catch (err) {
-      if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
-      next(err);
-    }
-  });
+  adminRouter.post(
+    '/:id/unlock',
+    authenticate,
+    requireRole('admin'),
+    rejectArchivedYear,
+    async (req, res, next) => {
+      try {
+        // Atomico: clear booking + status update (vedi workflow.unlockPlan).
+        const result = await workflow.unlockPlan(Number(req.params.id));
+        res.json({ proposal: result.proposal.toJSON(), cleared: result.cleared });
+      } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
+        next(err);
+      }
+    },
+  );
 
   /**
    * Fase 6.4 — l'admin riporta una proposta in 'draft' per chiedere al docente
@@ -318,6 +340,7 @@ module.exports = function registerAdminProposals(adminRouter) {
     '/:id/revert-to-draft',
     authenticate,
     requireRole('admin'),
+    rejectArchivedYear,
     async (req, res, next) => {
       try {
         const proposal = await workflow.revertToDraft(Number(req.params.id), req.body?.reason);

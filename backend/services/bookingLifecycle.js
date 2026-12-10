@@ -560,7 +560,8 @@ async function approve({ bookingId }) {
  * @param {string|null} [p.mail]  kind mail all'utente ('cancellation' | 'booking_rejected' | 'ghost_cancellation')
  * @param {boolean} [p.promote=true] promuove la lista d'attesa dopo il commit
  * @param {object}  [p.transaction] tx esterna (effetti su afterCommit)
- * @returns {Promise<{ cancelled: boolean, booking }>}
+ * @returns {Promise<{ cancelled: boolean, booking }>} cancelled:false anche se era
+ *          già annullata: nessuna scrittura e nessuna mail (idempotente)
  */
 async function cancel(p) {
   const work = async (t) => {
@@ -570,7 +571,10 @@ async function cancel(p) {
       const check = await canCancel(p.actor, b);
       if (!check.ok) throw new BookingError(check.reason, { status: 403, code: null });
     }
-    const wasCancelled = b.status === 'cancelled';
+    // Già annullata (doppio clic, retry del client): nessuna riscrittura di
+    // cancelledAt/cancelReason e nessuna seconda mail. Il chiamante riceve
+    // cancelled:false e la prenotazione così com'è.
+    if (b.status === 'cancelled') return { cancelled: false, booking: b };
     const fields = {
       status: 'cancelled',
       cancelledAt: new Date(),
@@ -588,8 +592,7 @@ async function cancel(p) {
     } else {
       await b.update(fields, { transaction: t, hooks: false });
     }
-    // Come l'hook afterUpdate storico: niente promozione se era gia' annullata.
-    return { cancelled: true, booking: b, wasCancelled };
+    return { cancelled: true, booking: b };
   };
 
   const result = p.transaction ? await work(p.transaction) : await sequelize.transaction(work);
@@ -602,7 +605,7 @@ async function cancel(p) {
       if (full?.user)
         await emailService.sendBookingEmail({ user: full.user, booking: full, kind: p.mail });
     }
-    if (p.promote !== false && !result.wasCancelled) await promoteWaitlist(b);
+    if (p.promote !== false) await promoteWaitlist(b);
   });
   return result;
 }
@@ -630,21 +633,21 @@ async function cancelMany({
         promote: false,
         transaction: t,
       });
-      if (r.cancelled) done.push({ booking: r.booking, wasCancelled: r.wasCancelled });
+      if (r.cancelled) done.push(r.booking);
     }
     return done;
   };
   const done = transaction ? await work(transaction) : await sequelize.transaction(work);
 
   await runAfterCommit(transaction, async () => {
-    for (const { booking: b, wasCancelled } of done) {
+    for (const b of done) {
       try {
         if (mail) {
           const full = await loadFull(b.id);
           if (full?.user)
             await emailService.sendBookingEmail({ user: full.user, booking: full, kind: mail });
         }
-        if (promote && !wasCancelled) await promoteWaitlist(b);
+        if (promote) await promoteWaitlist(b);
       } catch (err) {
         logger.warn(
           { err: err.message, bookingId: b.id, scope: 'bookingLifecycle' },
@@ -653,7 +656,7 @@ async function cancelMany({
       }
     }
   });
-  return done.map((d) => d.booking);
+  return done;
 }
 
 module.exports = {

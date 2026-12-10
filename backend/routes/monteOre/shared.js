@@ -1,8 +1,43 @@
 'use strict';
 
-const { sequelize, MonteOreSuspension, Institute } = require('../../models');
+const {
+  sequelize,
+  MonteOreSuspension,
+  Institute,
+  MonteOreProposal,
+  MonteOreSettings,
+} = require('../../models');
 const workflow = require('../../services/monteOreWorkflowService');
 const calendarService = require('../../services/monteOreCalendarService');
+const { requireRole } = require('../../middleware/auth');
+
+// Le rotte docente /me* (proposta, calendario, emendamenti) sono per docenti e
+// admin, come la voce di menu: uno studente riceve 403 e non si crea nessuna
+// proposta. Va dopo `authenticate` (serve req.user).
+const requireTeacher = requireRole('docente', 'admin');
+
+// Rotte admin di modifica su una proposta (/:id/...): un anno archiviato non
+// si modifica più (409 ACADEMIC_YEAR_ARCHIVED). Va dopo authenticate e
+// requireRole('admin'), così un anonimo riceve 401 senza toccare il database.
+async function rejectArchivedYear(req, _res, next) {
+  try {
+    if (/^\d+$/.test(req.params.id)) {
+      const proposal = await MonteOreProposal.findByPk(req.params.id);
+      const settings =
+        proposal &&
+        (await MonteOreSettings.findOne({ where: { academicYear: proposal.academicYear } }));
+      if (settings?.status === 'archived')
+        workflow.fail(
+          'Anno archiviato: ripubblicalo prima di modificarlo',
+          'ACADEMIC_YEAR_ARCHIVED',
+          409,
+        );
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
 
 // ============================================================
 // Helpers
@@ -102,6 +137,8 @@ async function findExistingSuspension({ instituteId, academicYear, name, dateFro
 }
 
 module.exports = {
+  requireTeacher,
+  rejectArchivedYear,
   currentAcademicYearLabel,
   defaultRangeForYear,
   sanitizeSchedule,
