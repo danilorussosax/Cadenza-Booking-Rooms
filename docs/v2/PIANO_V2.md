@@ -85,6 +85,8 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] Contratti contro Go in CI (`npm --prefix e2e run test:contract:go`): **24/33** passano, tutti quelli delle aree portate (mancano Monte Ore e rotte admin)
 - [ ] Rotte admin (audit log, quote, outbox, panoramica utenti), registrazione, OAuth, 2FA verify/resend, reset password
 
+- [ ] Middleware trasversali della 1.x mancanti nel core Go: audit con hash-chain per le richieste che modificano, origin guard (CSRF), rate limiting, header di sicurezza (in corso)
+
 ### Fase 3 — Prenotazioni e Monte Ore
 
 - [x] Prenotazioni in Go, con parità verificata contro il codice Node sullo stesso database:
@@ -92,7 +94,7 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
   - ciclo di vita (`internal/booking/lifecycle`, `internal/booking/waitlist`, `internal/api/bookingsapi`): creazione, modifica, annullo idempotente, approvazione e rifiuto in SERIALIZABLE con retry, mail e lista d'attesa nella stessa transazione; 32/32 casi identici; una sola prenotazione su 12-16 richieste parallele, anche col solo vincolo EXCLUDE;
   - letture (`internal/api/bookingsreadapi`): lista, dettaglio, disponibilità, utilizzo; 164/164 risposte identiche;
   - mail (`internal/mail`): righe di `mail_outbox` identiche in 74/74 casi.
-- [ ] Da decidere: l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`) per riprodurre la 1.x, che non ordina; un ordine stabile per id sarebbe preferibile come differenza voluta
+- [x] Deciso (10/12): l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`), come la 1.x che non ordina
 - [ ] Link nelle mail per istituto (host del tenant) e worker di invio; mail `claim_waitlist` (`waitlist.Notifier`) e promemoria
 - [ ] Rotte prenotazioni non ancora portate: `pending`, `checkin-candidates`, `ical`, ricorrenze, concerti, check-in, azioni admin
 
@@ -145,7 +147,7 @@ Altri difetti della 1.x emersi durante la fase 1 (agenti auth e apierror):
 
 Da correggere anche: il seed E2E della 1.x crea la «Sala concerti» con `type: 'concerto'`, che non è un valore dell'enum PostgreSQL (SQLite non lo controlla); il seed Go usa `aula_concerti`.
 
-Privacy da decidere (ereditata dalla 1.x, replicata nella 2.0): la lista `GET /api/bookings` mostra a ogni utente loggato le prenotazioni altrui con email e matricola.
+Privacy (ereditata dalla 1.x, replicata nella 2.0): la lista `GET /api/bookings` mostra a ogni utente loggato le prenotazioni altrui con email e matricola. Deciso il 10/12: per ora resta così.
 
 Incoerenze da decidere nella 2.0 (il contratto oggi fissa il comportamento della 1.x):
 
