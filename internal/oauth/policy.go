@@ -161,3 +161,27 @@ func GroupSnapshot(groups []string) []string {
 	}
 	return out
 }
+
+// IsMultiTenantAuthority è isMultiTenantAuthority di services/users/
+// findOrCreate.js: true se il tenant Microsoft configurato (common,
+// organizations, consumers) ammette account di qualunque tenant. In quel
+// caso l'email del profilo la decide l'amministratore di un altro tenant
+// ("nOAuth") e non basta per collegare o creare un account.
+func IsMultiTenantAuthority(tenant string) bool {
+	switch strings.ToLower(jsTrim(tenant)) {
+	case "common", "organizations", "consumers":
+		return true
+	}
+	return false
+}
+
+// EmailTrusted dice se l'email del profilo identifica l'utente: no per
+// Microsoft con un'authority multi-tenant e per Google con un'email
+// dichiarata non verificata. Senza fiducia vale solo il match per ID del
+// provider (OAuthEmailUntrustedError della 1.x).
+func EmailTrusted(app App, p Profile) bool {
+	if app.Provider == Microsoft {
+		return !IsMultiTenantAuthority(app.Tenant)
+	}
+	return p.EmailVerified == nil || *p.EmailVerified
+}

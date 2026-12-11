@@ -770,7 +770,9 @@ func TestIntegrazioneOAuthGoogle(t *testing.T) {
 
 func TestIntegrazioneOAuthMicrosoftGruppi(t *testing.T) {
 	f := newFlowEnv(t)
-	f.enableOAuth(`UPDATE oauth_settings SET "groupGateEnabled" = true, "groupDocenti" = 'Corpo Docente'`)
+	// Tenant dell'istituto (GUID): l'email del profilo è affidabile.
+	f.enableOAuth(`UPDATE oauth_settings SET "groupGateEnabled" = true, "groupDocenti" = 'Corpo Docente',
+		"microsoftTenant" = '` + f.idp.tid + `'`)
 
 	// Primo accesso con gruppo noto: docente approvato, istantanea dei gruppi.
 	f.idp.next = idpUser{sub: "ms-sub-1"}
@@ -819,6 +821,136 @@ func TestIntegrazioneOAuthMicrosoftGruppi(t *testing.T) {
 	f.idp.next = idpUser{sub: "ms-sub-1"}
 	if loc := f.oauthLogin("microsoft"); loc != f.srv.URL+"/login?error=oauth_failed" {
 		t.Errorf("tenant diverso: %s", loc)
+	}
+}
+
+// TestIntegrazioneOAuthEmailNonAffidabile: nOAuth (9b5728a della 1.x). Con
+// un'authority Microsoft multi-tenant o un'email Google dichiarata non
+// verificata l'email non collega né crea account: entra solo chi è già
+// collegato all'ID del provider.
+func TestIntegrazioneOAuthEmailNonAffidabile(t *testing.T) {
+	f := newFlowEnv(t)
+	f.enableOAuth("") // microsoftTenant assente → common
+	untrusted := f.srv.URL + "/login?error=oauth_email_untrusted"
+	users := f.count(`SELECT count(*)::int FROM users`)
+
+	// Google, email non verificata: niente collegamento né creazione.
+	for _, v := range []any{false, "false"} {
+		f.idp.next = idpUser{sub: "g-docente", email: "docente@test.local", verified: v}
+		if loc := f.oauthLogin("google"); loc != untrusted {
+			t.Errorf("Google non verificata (%v): %s", v, loc)
+		}
+	}
+	f.idp.next = idpUser{sub: "g-nuovo", email: "nuovo@test.local", verified: false}
+	if loc := f.oauthLogin("google"); loc != untrusted {
+		t.Errorf("Google non verificata, utente nuovo: %s", loc)
+	}
+	if f.user("docente").GoogleId != nil || f.count(`SELECT count(*)::int FROM users`) != users {
+		t.Error("email non verificata: account collegato o creato")
+	}
+	// Già collegato per ID: entra anche con l'email non verificata.
+	f.idp.next = idpUser{sub: "g-1", email: "altra@test.local", verified: false}
+	if c, _ := f.oauthToken(f.oauthLogin("google")); c.UserID != int64(f.ids["oauth"]) {
+		t.Errorf("collegato per ID: utente %d", c.UserID)
+	}
+	// Verificata: collegamento per email.
+	f.idp.next = idpUser{sub: "g-docente", email: "docente@test.local", verified: true}
+	if c, _ := f.oauthToken(f.oauthLogin("google")); c.UserID != int64(f.ids["docente"]) {
+		t.Errorf("Google verificata: utente %d", c.UserID)
+	}
+
+	// Microsoft multi-tenant (common, organizations, consumers).
+	for _, tenant := range []string{"", "organizations"} {
+		if tenant != "" {
+			f.exec(`UPDATE oauth_settings SET "microsoftTenant" = $1`, tenant)
+		}
+		f.idp.next = idpUser{sub: "ms-x"}
+		f.graph.users["at-ms-x"] = oauth.GraphUser{ID: "oid-x", Mail: "studente@test.local"}
+		if loc := f.oauthLogin("microsoft"); loc != untrusted {
+			t.Errorf("Microsoft %q, collegamento per email: %s", tenant, loc)
+		}
+	}
+	f.exec(`UPDATE oauth_settings SET "microsoftTenant" = NULL`)
+	f.idp.next = idpUser{sub: "ms-y"}
+	f.graph.users["at-ms-y"] = oauth.GraphUser{ID: "oid-y", Mail: "sconosciuto@test.local"}
+	if loc := f.oauthLogin("microsoft"); loc != untrusted {
+		t.Errorf("Microsoft multi-tenant, utente nuovo: %s", loc)
+	}
+	if f.user("studente").MicrosoftId != nil || f.count(`SELECT count(*)::int FROM users`) != users {
+		t.Error("multi-tenant: account collegato o creato")
+	}
+	// Già collegato all'ID Microsoft: entra.
+	f.exec(`UPDATE users SET "microsoftId" = 'oid-x' WHERE id = $1`, f.ids["studente"])
+	f.idp.next = idpUser{sub: "ms-x"}
+	if c, _ := f.oauthToken(f.oauthLogin("microsoft")); c.UserID != int64(f.ids["studente"]) {
+		t.Errorf("Microsoft collegato per ID: utente %d", c.UserID)
+	}
+}
+
+// TestIntegrazioneOAuthDueFattori: chi ha la 2FA attiva la completa anche
+// dopo Google/Microsoft (9b5728a della 1.x).
+func TestIntegrazioneOAuthDueFattori(t *testing.T) {
+	f := newFlowEnv(t)
+	f.enableOAuth("")
+	f.exec(`UPDATE users SET "googleId" = 'g-twofa' WHERE id = $1`, f.ids["twofa"])
+	f.idp.next = idpUser{sub: "g-twofa", email: "mario.rossi@test.local"}
+	lastLogin := f.user("twofa").LastLogin
+
+	loc := f.oauthLogin("google")
+	prefix := f.srv.URL + "/oauth-callback.html#"
+	if !strings.HasPrefix(loc, prefix) {
+		t.Fatalf("redirect: %s", loc)
+	}
+	frag, err := url.ParseQuery(strings.TrimPrefix(loc, prefix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if frag.Get("twoFa") != "1" || frag.Get("sentTo") != "mar********@test.local" || frag.Get("expiresInMinutes") != "10" || frag.Has("token") {
+		t.Errorf("frammento: %v", frag)
+	}
+	if !strings.Contains(loc, "sentTo=mar********%40test.local&expiresInMinutes=10") || !strings.Contains(loc, "#twoFa=1&tempToken=") {
+		t.Errorf("codifica come URLSearchParams: %s", loc)
+	}
+	c, err := f.auth.VerifyPre2FA(frag.Get("tempToken"))
+	if err != nil || c.UserID != int64(f.ids["twofa"]) {
+		t.Errorf("tempToken: %+v %v", c, err)
+	}
+	if f.lastMail().To != "mario.rossi@test.local" || f.user("twofa").TwoFaChallenge == nil {
+		t.Error("codice non inviato")
+	}
+	if l := f.user("twofa").LastLogin; (l == nil) != (lastLogin == nil) || (l != nil && !l.Equal(*lastLogin)) {
+		t.Error("sessione avviata prima della 2FA")
+	}
+
+	// Mail del codice non partita: nessun tempToken.
+	f.sender.fail = true
+	if loc := f.oauthLogin("google"); loc != f.srv.URL+"/login?error=twofa_send_failed" {
+		t.Errorf("invio fallito: %s", loc)
+	}
+}
+
+// TestIntegrazioneOAuthUltimoAdmin: il riallineamento del ruolo dai gruppi
+// M365 non toglie l'ultimo admin attivo e approvato (1d995a2 della 1.x).
+func TestIntegrazioneOAuthUltimoAdmin(t *testing.T) {
+	f := newFlowEnv(t)
+	f.enableOAuth(`UPDATE oauth_settings SET "groupGateEnabled" = true, "groupDocenti" = 'Corpo Docente',
+		"microsoftTenant" = '` + f.idp.tid + `'`)
+	f.exec(`UPDATE users SET "microsoftId" = 'oid-admin' WHERE id = $1`, f.ids["admin"])
+	f.idp.next = idpUser{sub: "ms-admin"}
+	f.graph.users["at-ms-admin"] = oauth.GraphUser{ID: "oid-admin", Mail: "admin@test.local"}
+	f.graph.groups["at-ms-admin"] = []string{"Corpo Docente"}
+
+	c, _ := f.oauthToken(f.oauthLogin("microsoft"))
+	u := f.user("admin")
+	if c.UserID != int64(f.ids["admin"]) || u.Role != "admin" || string(u.M365Groups) != `["corpo docente"]` {
+		t.Errorf("ultimo admin: ruolo %s, gruppi %s", u.Role, u.M365Groups)
+	}
+
+	// Con un altro admin attivo e approvato il ruolo si allinea.
+	f.exec(`UPDATE users SET role = 'admin' WHERE id = $1`, f.ids["docente"])
+	f.oauthToken(f.oauthLogin("microsoft"))
+	if u := f.user("admin"); u.Role != "docente" {
+		t.Errorf("con un altro admin: ruolo %s", u.Role)
 	}
 }
 

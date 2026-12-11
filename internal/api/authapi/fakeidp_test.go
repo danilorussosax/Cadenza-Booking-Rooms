@@ -48,6 +48,8 @@ type fakeIdP struct {
 
 type idpUser struct {
 	sub, email, given, family string
+	// verified è il claim email_verified (nil: assente).
+	verified any
 }
 
 type idpGrant struct {
@@ -159,6 +161,9 @@ func (p *fakeIdP) token(w http.ResponseWriter, r *http.Request) {
 	}
 	if g.issuer != p.srv.URL {
 		claims["tid"] = p.tid
+	}
+	if g.user.verified != nil {
+		claims["email_verified"] = g.user.verified
 	}
 	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: p.key},
 		(&jose.SignerOptions{}).WithHeader("kid", "k1").WithType("JWT"))
