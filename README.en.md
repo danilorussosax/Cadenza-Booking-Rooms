@@ -21,14 +21,14 @@
 ### What changes in 2.0
 
 - **One database per conservatory** (`cadenza_<id>`) plus a central registry `cadenza_platform`; the institute is recognised by its subdomain (`<slug>.cadenza.it`, `e2e.localhost` in development) and an unknown host never falls back to a default institute.
-- **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Operational: `core` and `worker` (email delivery).
+- **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Operational: `core`, `worker` (emails, periodic jobs, backups), `processor` (Excel export) and `control-plane` (provisioning and modules, API only).
 
-### Status on 10 December 2026
+### Status on 11 December 2026
 
-- **190 of the 323 1.x APIs** are served by the Go backend; **33/33 contract tests** pass against the Go server.
-- Done: full authentication (2FA, registration, passwords, iCal, OAuth redirecting to the institute), users, audit, structure, courses, bookings (validation, lifecycle, reads), Monte Ore (teacher and admin), rules, quotas, types, admin mail, email worker.
+- **All 323 1.x endpoints** are served by the Go backend; **33/33 contract tests** pass against the Go server.
+- Done: full authentication, users, audit, structure (with photos, QR codes and CSV import/export), courses, bookings (series, concerts, check-in, waitlist, iCal), Monte Ore with Excel import, instrument loans, kiosk and announcements, rules, quotas, admin mail, GDPR, messaging bots, analytics, operations panel, backups; per-institute uploaded files and email links; modules reachable only when purchased (entitlement).
 - Every area is compared with the 1.x Node code on the same PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differences, apart from the intended differences documented in the packages.
-- In progress: instrument loans, check-in, concerts and public kiosk, remaining structure and admin settings, messaging bots, file imports. Then phases 5 (SaaS console, subdomains) and 6 (cutover).
+- Still to do: control-plane web console, wildcard DNS and ACME certificates, per-host branding, per-institute secret store, migration of 1.x data and cutover (phases 5 and 6).
 - **Same API as 1.x**: same paths, statuses, error codes and JSON; the React/PWA frontend does not change. 1.x tokens and passwords remain valid.
 - **Tenant schema identical to 1.x**: `migrations/tenant/00001` is generated from the PostgreSQL schema that 1.x creates (`scripts/v2/schema-tenant-da-1x.sh`), not written by hand.
 
@@ -87,7 +87,7 @@ CI runs all of this on every push to `rewrite/go-v2` (job “Cadenza 2.0”), in
 
 ### Status
 
-Phases 0 and 1 almost complete. Ported to Go: login, profile and logout, rooms, buildings, courses, public institute, bookings (create, update, cancel, approval, reads, outbox emails): users, structure and course writes, audit, security middleware: 26 of 33 contracts pass against Go. In progress: Monte Ore. Details and checklists in the [plan](docs/v2/PIANO_V2.md).
+All 323 1.x endpoints are served by the Go core and the 33 contracts pass against Go. Operational processes: `core` (API), `worker` (emails, periodic jobs, scheduled backups), `processor` (Excel export), `control-plane` (provisioning, modules, restore; API only). Still to do: web console, DNS/ACME, per-host branding, per-institute secret store, data migration and cutover. Details and checklists in the [plan](docs/v2/PIANO_V2.md) (Italian).
 
 ---
 

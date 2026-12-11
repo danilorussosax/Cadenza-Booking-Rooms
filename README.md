@@ -21,14 +21,14 @@
 ### Cosa cambia nella 2.0
 
 - **Un database per conservatorio** (`cadenza_<id>`) più un registro centrale `cadenza_platform`; l'istituto si riconosce dal sottodominio (`<slug>.cadenza.it`, in sviluppo `e2e.localhost`) e nessun host sconosciuto ricade su un istituto di default.
-- **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Operativi: `core` e `worker` (invio delle mail).
+- **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Operativi: `core`, `worker` (mail, job periodici, backup), `processor` (export Excel) e `control-plane` (provisioning e moduli, solo API).
 
-### Stato al 10 dicembre 2026
+### Stato all'11 dicembre 2026
 
-- **190 delle 323 API** della 1.x servite dal backend Go; **33/33 test di contratto** passano contro il server Go.
-- Fatti: autenticazione completa (2FA, registrazione, password, iCal, OAuth con redirect sull'istituto), utenti, audit, strutture, corsi, prenotazioni (validazione, ciclo di vita, letture), Monte Ore (docente e admin), regole, quote, tipi, posta admin, worker delle mail.
+- **Tutti i 323 endpoint** della 1.x serviti dal backend Go; **33/33 test di contratto** passano contro il server Go.
+- Fatti: autenticazione completa, utenti, audit, strutture (con foto, QR e import/export CSV), corsi, prenotazioni (serie, concerti, check-in, lista d'attesa, iCal), Monte Ore con import Excel, prestito strumenti, kiosk e annunci, regole, quote, posta admin, GDPR, bot di messaggistica, statistiche, pannello operativo, backup; file caricati e link delle mail per istituto; moduli raggiungibili solo se acquistati (entitlement).
 - Ogni area è confrontata con il codice Node della 1.x sullo stesso PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differenze, salvo le differenze volute documentate nei pacchetti.
-- In corso: prestito strumenti, check-in, concerti e kiosk pubblico, strutture rimanenti e impostazioni admin, bot di messaggistica, import di file. Poi fasi 5 (console SaaS, sottodomini) e 6 (passaggio).
+- Restano: console web del control-plane, wildcard DNS e certificati ACME, branding per host, archivio dei segreti per istituto, migrazione dei dati della 1.x e passaggio (fasi 5 e 6).
 - **Stesse API della 1.x**: stessi percorsi, stati, codici d'errore e JSON; il frontend React/PWA non cambia. Gli stessi token e le stesse password della 1.x sono validi.
 - **Schema dei tenant identico a quello della 1.x**: `migrations/tenant/00001` è generato dallo schema PostgreSQL che crea la 1.x (`scripts/v2/schema-tenant-da-1x.sh`), non scritto a mano.
 
@@ -87,7 +87,7 @@ La CI esegue tutto questo a ogni push su `rewrite/go-v2` (job «Cadenza 2.0»), 
 
 ### Stato
 
-Fasi 0 e 1 quasi complete. Portati in Go: login, profilo e logout, aule, edifici, corsi, istituto pubblico, prenotazioni (creazione, modifica, annullo, approvazione, letture, mail in outbox): utenti, strutture e corsi in scrittura, audit, middleware di sicurezza: 26 dei 33 contratti passano contro Go. In corso: Monte Ore. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
+Tutti i 323 endpoint della 1.x sono serviti dal core Go e i 33 contratti passano contro Go. Processi operativi: `core` (API), `worker` (mail, job periodici, backup pianificati), `processor` (export Excel), `control-plane` (provisioning, moduli, ripristino; solo API). Restano: console web, DNS/ACME, branding per host, archivio dei segreti per istituto, migrazione dei dati e passaggio. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
 
 ---
 

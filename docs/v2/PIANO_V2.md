@@ -50,6 +50,8 @@ Stack: Go, Chi/net/http, pgx, sqlc, Goose, PgBouncer, River, go-redis (compatibi
 
 Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei commit che le completano.
 
+**Stato all'11 dicembre 2026:** il core Go serve tutti i 323 endpoint della 1.x (33/33 contratti contro Go); worker (mail, job periodici, backup), processor (export Excel) e control-plane (provisioning, moduli) sono collegati e avviabili. Restano console web, DNS/ACME, branding per host, archivio dei segreti per istituto, migrazione e passaggio (fasi 5–6).
+
 ### Fase 0 — Analisi e baseline
 
 - [x] Inventario completo rotte → middleware → servizi → modelli ([`inventario-api.md`](inventario-api.md), generato da `scripts/v2/inventory-api.cjs`, verificato in CI con `--check`)
@@ -88,7 +90,7 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [x] Middleware trasversali come `app.js`, montati nel core: header di sicurezza e CSP, limite del body, rate limit su PostgreSQL per istituto (stesse soglie e chiavi della 1.x), origin guard per istituto (un altro istituto dello stesso dominio è rifiutato), audit con la stessa catena di hash: una catena scritta in parte dalla 1.x e in parte dal Go è valida per entrambe (`internal/audit`, `internal/ratelimit`, `internal/secheaders`, `internal/httpx`)
 - [x] Utenti (`internal/api/usersapi`, 18 rotte, 186/186 casi identici, stato del DB compreso) e registro di audit (`internal/api/auditapi`)
 - [x] Strutture e corsi in scrittura (35 rotte in `structureapi`, 125 casi identici); esclusi per ora import/export Excel, immagini dei QR e foto delle aule (WEBP richiede una dipendenza nativa: da decidere)
-- [ ] `UploadsDir` (loghi) e link delle mail per istituto non ancora configurati nel core
+- [x] File caricati per istituto (`internal/storage`, `UPLOADS_DIR`, una cartella per istituto servita da `/storage/`) e link delle mail per istituto (`internal/tenanturl`) collegati nel core
 
 ### Fase 3 — Prenotazioni e Monte Ore
 
@@ -99,29 +101,29 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
   - mail (`internal/mail`): righe di `mail_outbox` identiche in 74/74 casi.
 - [x] Deciso (10/12): l'ordine dei messaggi di quota segue la posizione fisica delle righe (`ctid`), come la 1.x che non ordina
 - [x] Worker di invio (`cmd/worker`, `internal/outbox`, go-mail): lease come la 1.x (coesiste con il worker 1.x, ogni riga inviata una volta), retry e backoff, hard bounce, equità fra istituti; 16/16 casi identici
-- [ ] Link nelle mail per istituto (host del tenant); mail `claim_waitlist` (`waitlist.Notifier`) e promemoria; invio sincrono `deliver: 'security'` dal core
+- [x] Link nelle mail per istituto (`internal/tenanturl`: origine `<schema>://<slug>.<dominio>` nel contesto del core e dei job del worker); mail `claim_waitlist` (`waitlist.MailNotifier`) e promemoria; invio sincrono `deliver: 'security'` dal core (`outbox.Immediate`, ripiego sulla coda)
 - [x] Nucleo del Monte Ore (`internal/monteore`, senza HTTP): anno accademico, calendario, slot, regole del piano, workflow con `ready`/`blockers`/`actions`, soglie, vincoli Z2/Z3, contratti, rivalidazione, generazione delle prenotazioni tramite `bookingadapter` (savepoint nella transazione del Monte Ore); 8.322 casi confrontati con i servizi Node, 0 differenze
 - [x] Rotte del Monte Ore: docente (`monteoreapi`, 19 rotte, 207/207 casi identici) e admin (`monteoreadminapi`, 33 rotte, 234/234; mail `monte_ore_*` 135/135), con calendario a conferma d'impatto, sessioni d'esame, sospensioni, inbox delle variazioni. Le prenotazioni del piano si confrontano per contenuto: gli id dipendono dall'ordine di creazione e dai ritentativi
-- [ ] Import Excel del Monte Ore e template xlsx
-- [ ] Rotte prenotazioni non ancora portate: `pending`, `checkin-candidates`, `ical`, ricorrenze, concerti, check-in, azioni admin
+- [x] Import Excel del Monte Ore e template xlsx (`internal/api/importapi`, `internal/importer`)
+- [x] Rotte prenotazioni: `pending`, `checkin-candidates`, `ical`, ricorrenze (settimana dal lunedì come la 1.x con la locale `it`), concerti con locandine, check-in, azioni admin (`bookingsextraapi`, `bookingtemplatesapi`, `waitlistapi`, `icalapi`)
 
-- [ ] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap`
-- [ ] Waitlist, ricorrenze, quote, approvazioni, variazioni
-- [ ] Workflow Monte Ore (`ready`, `blockers`, `actions`) calcolato dal server
-- [ ] Test su fusi orari e cambio dell'ora legale (`INSTITUTION_TZ`)
+- [x] Transazioni SERIALIZABLE con retry e vincolo `EXCLUDE bookings_no_overlap` (`internal/booking/lifecycle`)
+- [x] Waitlist, ricorrenze, quote, approvazioni, variazioni
+- [x] Workflow Monte Ore (`ready`, `blockers`, `actions`) calcolato dal server
+- [x] Test su fusi orari e cambio dell'ora legale (`INSTITUTION_TZ`): validazione confrontata con la 1.x in altri fusi e nelle notti del cambio d'ora (`internal/booking/validate`)
 
 ### Fase 4 — Worker e Processor
 
 - [x] Worker delle mail (vedi fase 3)
-- [ ] Reminder, retention, backup e verifica, export Excel, report PDF
-- [ ] Import Isidata con anteprima e transazione; bot di messaggistica
-- [ ] River per tenant con dispatch equo; audit con hash-chain
+- [x] Reminder, retention, backup e verifica, export Excel, report PDF: job periodici del worker per istituto con turni su `scheduler_leases` (`cmd/worker/jobs.go`), backup pianificati con rotazione e verifica (`internal/backup`, worker; rotte admin nel core, ripristino offline dal control-plane), export Excel nel processor, report CSV/PDF delle statistiche (`analyticsapi`)
+- [x] Import Isidata/ESSE3 con anteprima e transazione; bot di messaggistica (Telegram, WhatsApp, Signal)
+- [ ] River per tenant con dispatch equo (oggi scheduler proprio con turni nel database dell'istituto); audit con hash-chain fatto nel core (fase 2)
 
 ### Fase 5 — SaaS e pilota
 
-- [ ] Console `admin.cadenza.it`: registro istituti, piani, moduli, provisioning, stato migrazioni, salute DB, backup
-- [ ] Provisioning automatico (pending → provisioning → migrating → verifying → active → suspended/archived) con checkpoint e compensazioni
-- [ ] Entitlement server-side: i moduli non acquistati non sono raggiungibili via API
+- [ ] Console `admin.cadenza.it`: registro istituti, piani, moduli, provisioning, stato migrazioni, salute DB, backup (fatte le API del control-plane, `internal/api/controlapi`; manca l'interfaccia web)
+- [x] Provisioning automatico (pending → provisioning → migrating → verifying → active → suspended/archived) con checkpoint e compensazioni (`internal/provisioning`, `cmd/control-plane`)
+- [x] Entitlement server-side: i moduli non acquistati non sono raggiungibili via API (guardie di Monte Ore, import e prestiti con `tenancy.ModuleEnabledInContext`; `PUT /api/structure/module-settings` risponde 403 `MODULE_NOT_ENTITLED`)
 - [ ] Wildcard DNS + certificato ACME DNS-01; manifest PWA e branding per host
 - [ ] Test end-to-end sul tenant pilota; prova di restore e di incidente
 
