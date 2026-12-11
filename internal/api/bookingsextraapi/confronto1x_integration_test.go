@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -33,8 +34,14 @@ func startConfronto(t *testing.T) (fixture, *confronto.Node1x, *goServer) {
 }
 
 func TestIntegrazioneConfronto1xCheckIn(t *testing.T) {
-	_, node, g := startConfronto(t)
+	f, node, g := startConfronto(t)
 	const rete = `UPDATE institutes SET "checkInRequireInstituteNetwork" = true, "instituteNetworkCidrs" = '["10.0.0.0/8"]'`
+	qr := map[string]any{"qrToken": "qr-101"}
+	// Prenotazioni in corso nella Sala prove (check-in esplicito, nessun QR
+	// generato): 30 dell'admin approvato, 31 dell'admin non approvato.
+	inSalaProve := `INSERT INTO bookings (id, "userId", "roomId", "startTime", "endTime", type, status, origin, "createdAt", "updatedAt") VALUES
+	  (30, 1, 4, ` + f.rel(2*time.Minute) + `, ` + f.rel(30*time.Minute) + `, 'lezione', 'confirmed', 'manual', '2026-01-01', '2026-01-01'),
+	  (31, 4, 4, ` + f.rel(-10*time.Minute) + `, ` + f.rel(time.Minute) + `, 'lezione', 'confirmed', 'manual', '2026-01-01', '2026-01-01')`
 	runConfronto(t, node, g, []caso{
 		{name: "anonimo", method: "POST", path: "/api/bookings/1/checkin"},
 		{name: "prenotazione altrui (docente)", method: "POST", path: "/api/bookings/1/checkin", who: "docente"},
@@ -44,12 +51,19 @@ func TestIntegrazioneConfronto1xCheckIn(t *testing.T) {
 		{name: "già fatto", method: "POST", path: "/api/bookings/6/checkin", who: "studente"},
 		{name: "aula senza check-in", method: "POST", path: "/api/bookings/2/checkin", who: "studente"},
 		{name: "QR sbagliato", method: "POST", path: "/api/bookings/1/checkin", who: "studente", body: map[string]any{"qrToken": " vecchio "}},
-		{name: "fuori dalla rete", method: "POST", path: "/api/bookings/1/checkin", who: "studente", setup: rete},
+		// Senza QR solo l'admin approvato conferma (b117b49 della 1.x).
+		{name: "senza QR", method: "POST", path: "/api/bookings/1/checkin", who: "studente"},
+		{name: "QR di soli spazi", method: "POST", path: "/api/bookings/1/checkin", who: "studente", body: map[string]any{"qrToken": "   "}},
+		{name: "QR non stringa", method: "POST", path: "/api/bookings/1/checkin", who: "studente", body: map[string]any{"qrToken": 42}},
+		{name: "fuori dalla rete", method: "POST", path: "/api/bookings/1/checkin", who: "studente", setup: rete, body: qr},
 		{name: "rete con lista vuota", method: "POST", path: "/api/bookings/1/checkin", who: "studente",
-			setup: `UPDATE institutes SET "instituteNetworkCidrs" = '[]'`},
+			setup: `UPDATE institutes SET "instituteNetworkCidrs" = '[]'`, body: qr},
 		{name: "troppo presto", method: "POST", path: "/api/bookings/3/checkin", who: "docente",
-			setup: `UPDATE institutes SET "instituteNetworkCidrs" = '["127.0.0.0/8","::1/128"]'`},
-		{name: "troppo tardi", method: "POST", path: "/api/bookings/4/checkin", who: "docente"},
+			setup: `UPDATE institutes SET "instituteNetworkCidrs" = '["127.0.0.0/8","::1/128"]'`, body: qr},
+		{name: "troppo tardi", method: "POST", path: "/api/bookings/4/checkin", who: "docente", body: qr},
+		{name: "admin non approvato senza QR", method: "POST", path: "/api/bookings/31/checkin", who: "pending", setup: inSalaProve},
+		{name: "admin con QR in aula senza QR", method: "POST", path: "/api/bookings/30/checkin", who: "admin", body: qr},
+		{name: "admin senza QR", method: "POST", path: "/api/bookings/30/checkin", who: "admin"},
 		{name: "candidati senza aula", method: "GET", path: "/api/bookings/checkin-candidates", who: "studente"},
 		{name: "candidati aula non numerica", method: "GET", path: "/api/bookings/checkin-candidates?roomId=abc", who: "studente"},
 		{name: "candidati anonimo", method: "GET", path: "/api/bookings/checkin-candidates?roomId=1"},
@@ -61,7 +75,7 @@ func TestIntegrazioneConfronto1xCheckIn(t *testing.T) {
 		{name: "secondo check-in", method: "POST", path: "/api/bookings/1/checkin", who: "studente"},
 		{name: "candidati dopo il check-in", method: "GET", path: "/api/bookings/checkin-candidates?roomId=1", who: "studente",
 			setup: `UPDATE institutes SET "checkInRequireInstituteNetwork" = false`},
-		{name: "check-in senza QR", method: "POST", path: "/api/bookings/1/checkin", who: "studente",
+		{name: "check-in con QR non stringa", method: "POST", path: "/api/bookings/1/checkin", who: "studente",
 			setup: `UPDATE bookings SET "checkedInAt" = NULL WHERE id = 1`, body: map[string]any{"qrToken": 42}},
 		{name: "id non numerico", method: "POST", path: "/api/bookings/abc/checkin", who: "studente",
 			voluta: "id non numerico: 404 come un id inesistente (la 1.x risponde 500)", goStatus: 404},

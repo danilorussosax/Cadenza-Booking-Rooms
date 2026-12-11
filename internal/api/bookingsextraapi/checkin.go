@@ -29,8 +29,8 @@ func (h *handlers) checkInConfig() checkInConfigJSON {
 
 // checkIn è POST /api/bookings/{id}/checkin: solo il proprietario (anche un
 // admin riceve 403 sulle prenotazioni altrui), prenotazione confermata e
-// senza check-in, aula che lo richiede, QR (se inviato) uguale a quello
-// attuale dell'aula, rete d'istituto se richiesta, dentro la finestra. La
+// senza check-in, aula che lo richiede, QR uguale a quello attuale dell'aula
+// (obbligatorio salvo per l'admin approvato), rete d'istituto se richiesta, dentro la finestra. La
 // scrittura è un UPDATE condizionale: due check-in concorrenti non passano
 // entrambi (409 ALREADY_CHECKED_IN al secondo).
 func (h *handlers) checkIn(w http.ResponseWriter, r *http.Request) error {
@@ -75,14 +75,24 @@ func (h *handlers) checkIn(w http.ResponseWriter, r *http.Request) error {
 		return apierror.New(apierror.CodeCheckinNotRequired, "Il check-in non è richiesto per questa aula")
 	}
 
-	// QR: solo una stringa non vuota dopo il trim viene confrontata.
+	// Prova di presenza (qrProofError della 1.x): senza QR passa solo l'admin
+	// approvato; un token fornito deve coincidere con quello attuale dell'aula.
+	tok := ""
 	if s, ok := configkit.StringOf(b["qrToken"]); ok {
-		if tok := configkit.JSTrim(s); tok != "" {
-			if !hasRoom || room.QrToken == nil || *room.QrToken == "" || *room.QrToken != tok {
-				return apierror.New(apierror.CodeCheckinInvalidQRToken,
-					"QR-code non valido o scaduto: chiedere all'admin di stampare il QR aggiornato")
-			}
-		}
+		tok = configkit.JSTrim(s)
+	}
+	var roomToken *string
+	if hasRoom {
+		roomToken = room.QrToken
+	}
+	switch checkin.QRProofError(roomToken, tok, user.IsAdmin()) {
+	case checkin.QRRequired:
+		return apierror.New(apierror.CodeCheckinQRRequired,
+			"Per confermare la presenza inquadra il QR-code affisso all'aula",
+			apierror.WithStatus(http.StatusForbidden))
+	case checkin.QRInvalid:
+		return apierror.New(apierror.CodeCheckinInvalidQRToken,
+			"QR-code non valido o scaduto: chiedere all'admin di stampare il QR aggiornato")
 	}
 
 	if err := h.checkNetwork(r, q); err != nil {
