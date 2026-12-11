@@ -104,7 +104,9 @@ echo "✓ Remote raggiungibile."
 
 # Cron entry: sync giornaliero alle CRON_HOUR:00 locali.
 # Usiamo `copy` invece di `sync` per non cancellare file dal remote se
-# vengono manualmente messi lì. Per la rotazione usiamo `--max-age` con
+# vengono manualmente messi lì. `--exclude '.partial-*'`: il backup scrive
+# l'archivio su un file nascosto e lo rinomina a scrittura completata; un
+# archivio ancora in scrittura non va copiato sul remote. Per la rotazione usiamo `--max-age` con
 # `rclone delete` separato (lifecycle on remote, non sync delete).
 RCLONE_BIN="$(command -v rclone)"
 cat > "$CRON_FILE" <<EOF
@@ -114,7 +116,7 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Sync ogni notte alle ${CRON_HOUR}:00 locali (dopo backup nightly + verify)
-0 ${CRON_HOUR} * * * ${OWNER} ${RCLONE_BIN} copy ${BACKUP_DIR} ${REMOTE_NAME}:${REMOTE_FOLDER} --quiet --transfers 2 --checkers 4 --timeout 300s --log-file=${LOG_FILE}
+0 ${CRON_HOUR} * * * ${OWNER} ${RCLONE_BIN} copy ${BACKUP_DIR} ${REMOTE_NAME}:${REMOTE_FOLDER} --exclude '.partial-*' --quiet --transfers 2 --checkers 4 --timeout 300s --log-file=${LOG_FILE}
 
 # Cleanup mensile: cancella dal remote i file più vecchi di ${MAX_AGE_DAYS} giorni
 0 5 1 * * ${OWNER} ${RCLONE_BIN} delete ${REMOTE_NAME}:${REMOTE_FOLDER} --min-age ${MAX_AGE_DAYS}d --quiet --log-file=${LOG_FILE}
@@ -128,7 +130,7 @@ echo "    - cleanup: 1° del mese alle 05:00 (retention ${MAX_AGE_DAYS}gg)"
 
 # Test iniziale: un copy immediato dei backup esistenti
 echo "→ Eseguo un copy di prova..."
-if sudo -u "$OWNER" "$RCLONE_BIN" copy "$BACKUP_DIR" "${REMOTE_NAME}:${REMOTE_FOLDER}" --quiet --timeout 300s; then
+if sudo -u "$OWNER" "$RCLONE_BIN" copy "$BACKUP_DIR" "${REMOTE_NAME}:${REMOTE_FOLDER}" --exclude '.partial-*' --quiet --timeout 300s; then
   echo "✓ Copy di prova OK."
   COUNT=$(sudo -u "$OWNER" "$RCLONE_BIN" lsf "${REMOTE_NAME}:${REMOTE_FOLDER}" 2>/dev/null | wc -l | tr -d ' ')
   echo "✓ File presenti nel remote: $COUNT"
