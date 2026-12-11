@@ -10,13 +10,13 @@
 
 ## Repository branches
 
-> **You are on the `rewrite/go-v2` branch — Cadenza Cloud 2.0, in development.** The rest of this page (from § 1) still describes 1.x, which stays here as the reference for comparisons; what is specific to 2.0 is in this section and in the [plan](docs/v2/PIANO_V2.md) (Italian).
+> **You are on the `rewrite/go-v2` branch — Cadenza 2.0 (pre-release [2.0.0-beta.1](https://github.com/danilorussosax/Cadenza-Booking-Rooms/releases/tag/v2.0.0-beta.1)), in production as a trial since 11 December 2026.** The rest of this page (from § 1) still describes 1.x, which stays here as the reference for comparisons; what is specific to 2.0 is in this section, in the [self-hosted guide](docs/selfhost/README.en.md) and in the [plan](docs/v2/PIANO_V2.md) (Italian).
 
-| Branch          | Content                                                                                       | Status                                                                                                              |
-| --------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `main`          | **Cadenza 1.x**: Node.js/Express backend, React/PWA frontend, one installation per institute. | In production; `./deploy.sh` deploys only from `main`                                                               |
-| `rewrite/go-v2` | **Cadenza Cloud 2.0**: Go backend, multi-institute, unchanged frontend.                       | In development, never deployed from this branch; merged into `main` only at the final cutover (phase 6 of the plan) |
-| `v2/*`          | Short-lived work of individual agents on one package.                                         | Merged into `rewrite/go-v2`, then deleted                                                                           |
+| Branch          | Content                                                                          | Status                                                                                             |
+| --------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x** (1.23.3): Node.js/Express backend, React/PWA frontend.           | Not in production since 11/12/2026; security fixes only; `./deploy.sh` must not be used on the VPS |
+| `rewrite/go-v2` | **Cadenza 2.0**: Go backend, multi-institute or self-hosted, unchanged frontend. | In production as a trial (Docker on the VPS); becomes `main` at the stable 2.0 release             |
+| `v2/*`          | Short-lived work of individual agents on one package.                            | Merged into `rewrite/go-v2`, then deleted                                                          |
 
 ### What changes in 2.0
 
@@ -24,13 +24,17 @@
 - **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Operational: `core`, `worker` (emails, periodic jobs, backups), `processor` (Excel export) and `control-plane` (provisioning and modules, API only).
 - **Two modes from the same code** (`CADENZA_MODE`): `selfhost`, where each conservatory installs Cadenza on its own server with Docker Compose (one institute on the `PUBLIC_URL` host, all modules included, no control plane), and `saas` (many institutes on subdomains, console in phase 5). Self-hosted install guide: [`docs/selfhost/README.en.md`](docs/selfhost/README.en.md); files in `deploy/selfhost/` (single image with web UI and `pg_dump` 18, compose with PostgreSQL 18, optional Caddy, `cadenza setup`, `cadenza import-1x`).
 
-### Status on 11 December 2026
+### Status on 11 December 2026 — 2.0.0-beta.1
+
+- **In production** on `aule.prenotazioneaule.it` since 11 December, in self-hosted mode with Docker Compose: data imported from 1.x with `cadenza import-1x`; about **100 MB** of memory at rest in total, database included (1.x used about 460 MB for the Node processes alone). 2–4 week trial, then a staged retirement of 1.x.
+- **Docker image** published to `ghcr.io/danilorussosax/cadenza` (linux/amd64 and linux/arm64) on every `v2.*` tag, after the 33-contract check; the package is private for now (license to be decided).
+- **Complete backups**: database and uploaded files in one archive, in the 1.x format.
 
 - **All 323 1.x endpoints** are served by the Go backend; **33/33 contract tests** pass against the Go server.
 - Done: full authentication, users, audit, structure (with photos, QR codes and CSV import/export), courses, bookings (series, concerts, check-in, waitlist, iCal), Monte Ore with Excel import, instrument loans, kiosk and announcements, rules, quotas, admin mail, GDPR, messaging bots, analytics, operations panel, backups; per-institute uploaded files and email links; modules reachable only when purchased (entitlement).
 - Every area is compared with the 1.x Node code on the same PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differences, apart from the intended differences documented in the packages.
 - **Self-hosted mode**: the core also serves the web UI (`WEB_DIR`, same headers, CSP and SPA fallback as 1.x, long-lived cache for hashed assets), applies pending migrations on startup, and the `cadenza` command provides `setup`, `import-1x` and `restore`. CI builds the image, starts the compose stack and runs the 33 contracts against the container.
-- Still to do: control-plane web console, wildcard DNS and ACME certificates, per-host branding, per-institute secret store, image publishing to a registry, migration of the pilot and cutover (phases 5 and 6).
+- Still to do: control-plane web console, wildcard DNS and ACME certificates, per-host branding, per-institute secret store (phase 5); license; after the trial, the stable 2.0 release and the switch of `main`.
 - **Same API as 1.x**: same paths, statuses, error codes and JSON; the React/PWA frontend does not change. 1.x tokens and passwords remain valid.
 - **Tenant schema identical to 1.x**: `migrations/tenant/00001` is generated from the PostgreSQL schema that 1.x creates (`scripts/v2/schema-tenant-da-1x.sh`), not written by hand.
 
