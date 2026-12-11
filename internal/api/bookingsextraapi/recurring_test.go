@@ -30,6 +30,11 @@ func TestExpandDates(t *testing.T) {
 		{"settimanale lunedì e mercoledì, ogni 2 settimane, inizio di martedì",
 			rule{Frequency: "weekly", Interval: 2, ByWeekday: []string{"MO", "WE"}, StartDate: d("2027-03-02"), EndDate: d("2027-03-31")},
 			[]string{"2027-03-03", "2027-03-15", "2027-03-17", "2027-03-29", "2027-03-31"}},
+		// Settimana dal lunedì (locale 'it' della 1.x): la domenica d'inizio
+		// chiude la prima settimana, la successiva valida è quella del 18.
+		{"settimanale ogni 2 settimane, inizio di domenica",
+			rule{Frequency: "weekly", Interval: 2, ByWeekday: []string{"MO", "WE"}, StartDate: d("2027-01-10"), EndDate: d("2027-01-30")},
+			[]string{"2027-01-18", "2027-01-20"}},
 	}
 	for _, c := range cases {
 		if got := expandDates(c.rl); !slices.Equal(got, c.want) {

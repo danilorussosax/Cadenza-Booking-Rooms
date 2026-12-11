@@ -353,7 +353,10 @@ func expandDates(rl rule) []string {
 		for _, c := range rl.ByWeekday {
 			active[weekdayIndex[c]] = true
 		}
-		weekStart := cursor.add(-int(cursor.t().Weekday())) // domenica
+		// startOf('week') di dayjs con la locale globale 'it' (caricata da
+		// emailService nella 1.x): la settimana parte dal lunedì. Con una
+		// startDate di domenica e interval > 1 cambia quali settimane valgono.
+		weekStart := cursor.add(-((int(cursor.t().Weekday()) + 6) % 7)) // lunedì
 		for !weekStart.after(end) {
 			for d := range 7 {
 				day := weekStart.add(d)
