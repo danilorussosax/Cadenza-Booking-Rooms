@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/version"
 )
 
 // Nomi delle voci dell'archivio, come le scrive tar -C staging . nella 1.x.
@@ -20,8 +22,9 @@ const (
 	entryManifest = "manifest.json"
 )
 
-// AppVersion è la versione scritta nel manifest dei backup della 2.0.
-const AppVersion = "2.0.0-dev"
+// AppVersion è la versione scritta nel manifest dei backup della 2.0
+// (internal/version, iniettata al build).
+var AppVersion = version.Version
 
 // Manifest è manifest.json.
 type Manifest struct {

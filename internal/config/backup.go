@@ -185,12 +185,7 @@ func LoadBackupRestore(getenv func(string) string) (BackupRestore, error) {
 	}
 	c.SecretStore = r.enum("TENANT_SECRET_STORE", SecretStoreDSNTemplate, SecretStoreDSNTemplate)
 	if c.SecretStore == SecretStoreDSNTemplate {
-		c.TenantDSNTemplate = r.required("TENANT_DSN_TEMPLATE")
-		if c.TenantDSNTemplate != "" {
-			if err := ValidateDSNTemplate(c.TenantDSNTemplate); err != nil {
-				r.fail("TENANT_DSN_TEMPLATE", err.Error())
-			}
-		}
+		c.TenantDSNTemplate = r.tenantDSNTemplate(c.PlatformDatabaseURL, r.mode() == ModeSelfHost)
 	}
 	c.Backup = readBackup(&r)
 	if v := r.raw("RESTORE_DRAIN"); v == "0" {

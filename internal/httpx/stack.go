@@ -222,6 +222,9 @@ func (s *Stack) acquireFailed(w http.ResponseWriter, r *http.Request, t tenancy.
 type Router struct {
 	mux   *http.ServeMux
 	stack *Stack
+	// web e webAccepts: interfaccia web per le richieste senza rotta (Web).
+	web        http.Handler
+	webAccepts func(*http.Request) bool
 }
 
 // NewRouter crea un router con un mux nuovo.
@@ -268,9 +271,32 @@ func (t tenantRegistrar) Handle(pattern string, h http.Handler) { t.rt.Public(pa
 // Stack restituisce lo stack del router.
 func (rt *Router) Stack() *Stack { return rt.stack }
 
+// Web monta l'interfaccia web: riceve le richieste che nessuna rotta
+// riconosce e per cui accepts è vero (web.Accepts: GET e HEAD fuori da /api).
+// Tutto il resto, /api/* sconosciute comprese, resta 404/405 JSON. Passa
+// dai middleware Outer (header di sicurezza) ma non dalla risoluzione del
+// tenant: i file sono gli stessi per ogni istituto.
+func (rt *Router) Web(h http.Handler, accepts func(*http.Request) bool) {
+	rt.web, rt.webAccepts = h, accepts
+}
+
 // Handler restituisce l'handler completo: recupero dai panic, middleware
 // Outer dello Stack (header di sicurezza, limite del body) e 404/405 in JSON
-// per le rotte sconosciute (apierror.JSONFallback).
+// per le rotte sconosciute (apierror.JSONFallback), salvo quelle
+// dell'interfaccia web (Web).
 func (rt *Router) Handler() http.Handler {
-	return Recover(rt.stack.log)(rt.stack.outer(apierror.JSONFallback(rt.mux)))
+	h := apierror.JSONFallback(rt.mux)
+	if rt.web != nil {
+		api, web, accepts := h, rt.web, rt.webAccepts
+		h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if accepts(r) {
+				if _, pattern := rt.mux.Handler(r); pattern == "" {
+					web.ServeHTTP(w, r)
+					return
+				}
+			}
+			api.ServeHTTP(w, r)
+		})
+	}
+	return Recover(rt.stack.log)(rt.stack.outer(h))
 }

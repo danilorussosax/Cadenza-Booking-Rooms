@@ -110,11 +110,52 @@ func allDigits(s string) bool {
 // Domain è il dominio base sotto cui ogni istituto ha il proprio sottodominio
 // (<slug>.cadenza.it). È un valore immutabile; il valore zero non è
 // utilizzabile e si costruisce con ParseDomain.
+//
+// Esiste anche la forma a istituto singolo (SingleHostDomain, modalità
+// self-hosted): un elenco chiuso di host, tutti dello stesso istituto.
 type Domain struct {
-	base     string   // forma canonica, es. "cadenza.it"
+	base     string   // forma canonica, es. "cadenza.it"; nella forma a istituto singolo l'host principale
 	suffix   string   // "." + base, precalcolato
 	reserved []string // etichette che non risolvono un tenant, ordinate
+
+	// Forma a istituto singolo: ogni host di hosts (ordinati, senza
+	// doppioni) risolve lo slug single. Vuoti nella forma a sottodomini.
+	single string
+	hosts  []string
 }
+
+// SingleHostDomain costruisce il dominio della modalità self-hosted: un solo
+// istituto (slug) raggiungibile da primary e dagli eventuali alias, e da
+// nessun altro host. primary è l'host di PUBLIC_URL: Host(slug) lo
+// restituisce ed è l'host canonico dell'istituto nel registro e nei link.
+// Gli host passano da NormalizeHost (porta e punto finale tolti, IP rifiutati).
+func SingleHostDomain(slug, primary string, aliases ...string) (Domain, error) {
+	if err := ValidateSlug(slug); err != nil {
+		return Domain{}, err
+	}
+	p, err := NormalizeHost(primary)
+	if err != nil {
+		return Domain{}, fmt.Errorf("tenancy: host %q: %w", primary, err)
+	}
+	hosts := []string{p}
+	for _, a := range aliases {
+		h, err := NormalizeHost(a)
+		if err != nil {
+			return Domain{}, fmt.Errorf("tenancy: host %q: %w", a, err)
+		}
+		hosts = append(hosts, h)
+	}
+	slices.Sort(hosts)
+	return Domain{base: p, suffix: "." + p, reserved: slices.Clone(reservedLabels),
+		single: slug, hosts: slices.Compact(hosts)}, nil
+}
+
+// SingleHost dice se d è nella forma a istituto singolo (SingleHostDomain).
+func (d Domain) SingleHost() bool { return d.single != "" }
+
+// Hosts restituisce gli host della forma a istituto singolo (copia, ordinati);
+// nil nella forma a sottodomini.
+func (d Domain) Hosts() []string { return slices.Clone(d.hosts) }
 
 // ParseDomain valida il dominio base. extraReserved aggiunge etichette da
 // tenere fuori dalla risoluzione oltre a quelle sempre riservate (admin, www,
@@ -167,6 +208,12 @@ func (d Domain) SlugFromHost(host string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if d.SingleHost() {
+		if _, ok := slices.BinarySearch(d.hosts, h); !ok {
+			return "", fmt.Errorf("%w: %q non è un host configurato", ErrUnknownHost, h)
+		}
+		return d.single, nil
+	}
 	slug, ok := strings.CutSuffix(h, d.suffix)
 	switch {
 	case h == d.base:
@@ -185,4 +232,14 @@ func (d Domain) SlugFromHost(host string) (string, error) {
 }
 
 // Host restituisce l'host canonico dell'istituto, utile per link ed email.
-func (d Domain) Host(slug string) string { return slug + d.suffix }
+// Nella forma a istituto singolo è l'host principale per il suo slug e ""
+// per ogni altro slug.
+func (d Domain) Host(slug string) string {
+	if d.SingleHost() {
+		if slug != d.single {
+			return ""
+		}
+		return d.base
+	}
+	return slug + d.suffix
+}

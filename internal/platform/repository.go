@@ -233,6 +233,25 @@ func (r *Repository) SetDBSecretRef(ctx context.Context, id uuid.UUID, ref strin
 	return nil
 }
 
+// SetCanonicalHost cambia l'host canonico dell'istituto (modalità
+// self-hosted: PUBLIC_URL cambiata). L'host passa da NormalizeHost; un host
+// già di un altro istituto è ErrHostTaken.
+func (r *Repository) SetCanonicalHost(ctx context.Context, id uuid.UUID, host string) error {
+	h, err := NormalizeHost(host)
+	if err != nil {
+		return err
+	}
+	tag, err := r.db.Exec(ctx,
+		`UPDATE institutes SET canonical_host = $2, updated_at = now() WHERE id = $1`, pgUUID(id), h)
+	if err != nil {
+		return mapPgError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // SetSchemaVersion registra la versione Goose applicata al database del tenant.
 func (r *Repository) SetSchemaVersion(ctx context.Context, id uuid.UUID, version int64) error {
 	tag, err := r.db.Exec(ctx,

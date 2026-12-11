@@ -99,3 +99,27 @@ func ModuleEnabledInContext(ctx context.Context, module string, instituteFlag bo
 	}
 	return ModuleEnabled(t, module, instituteFlag)
 }
+
+// FullEntitlement avvolge un Registry e restituisce ogni tenant con tutti i
+// moduli del catalogo acquistati: è l'entitlement della modalità self-hosted,
+// in cui l'istituto installa Cadenza sul proprio server e non c'è un piano
+// commerciale. L'admin accende e spegne i moduli come nella 1.x (flag nel
+// database dell'istituto, ModuleEnabledInContext). Errori e host sconosciuti
+// passano invariati.
+func FullEntitlement(reg Registry) Registry {
+	if reg == nil {
+		panic("tenancy: FullEntitlement senza Registry")
+	}
+	return fullEntitlement{reg}
+}
+
+type fullEntitlement struct{ reg Registry }
+
+func (f fullEntitlement) LookupByHost(ctx context.Context, host string) (Tenant, error) {
+	t, err := f.reg.LookupByHost(ctx, host)
+	if err != nil || t.IsZero() {
+		return t, err
+	}
+	t.modules = EntitlementKeys()
+	return t, nil
+}

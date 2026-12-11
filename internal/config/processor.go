@@ -111,12 +111,7 @@ func LoadProcessor(getenv func(string) string) (Processor, error) {
 	c.PlatformMaxConns = int32(r.int("PLATFORM_DB_MAX_CONNS", DefaultPlatformMaxConns, 1, 100))
 	c.SecretStore = r.enum("TENANT_SECRET_STORE", SecretStoreDSNTemplate, SecretStoreDSNTemplate)
 	if c.SecretStore == SecretStoreDSNTemplate {
-		c.TenantDSNTemplate = r.required("TENANT_DSN_TEMPLATE")
-		if c.TenantDSNTemplate != "" {
-			if err := ValidateDSNTemplate(c.TenantDSNTemplate); err != nil {
-				r.fail("TENANT_DSN_TEMPLATE", err.Error())
-			}
-		}
+		c.TenantDSNTemplate = r.tenantDSNTemplate(c.PlatformDatabaseURL, r.mode() == ModeSelfHost)
 	}
 	p := &c.TenantPools
 	p.MaxConns = r.int("TENANT_DB_MAX_CONNS", DefaultProcessorTenantMaxConns, 1, 1000)

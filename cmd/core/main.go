@@ -14,7 +14,13 @@
 //   - TENANT_PUBLIC_SCHEME e TENANT_PUBLIC_PORT (config.LoadTenantURL):
 //     origine pubblica di ogni istituto per i link delle mail e i redirect;
 //   - SECURITY_MAIL_SYNC, SECURITY_MAIL_TIMEOUT e SMTP_*
-//     (config.LoadSecurityMail): invio immediato delle mail di sicurezza.
+//     (config.LoadSecurityMail): invio immediato delle mail di sicurezza;
+//   - CADENZA_MODE (saas o selfhost): in selfhost un solo istituto,
+//     raggiungibile dagli host di PUBLIC_URL, con tutti i moduli; all'avvio
+//     il registro si riallinea alla configurazione e il database
+//     dell'istituto riceve le migrazioni mancanti (internal/selfhost);
+//   - WEB_DIR: cartella della build del frontend (frontend/dist), servita
+//     con il fallback della SPA come la 1.x (internal/web); senza, solo API.
 //
 // Arresto ordinato su SIGTERM: prima il server HTTP smette di accettare e
 // finisce le richieste in corso, poi si chiudono i pool dei tenant (che
@@ -81,11 +87,13 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/selfhost"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/service"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/settingscrypt"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/web"
 )
 
 // closeTimeout è il tempo concesso alla chiusura dei pool dopo lo shutdown
@@ -148,7 +156,13 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 	log.Info("registro pronto", "schema_version", v)
 
 	repo := platform.NewRepository(ppool)
-	registry := tenancy.NewCachedRegistry(platform.NewTenancyRegistry(repo), tenancy.CacheOptions{
+	var src tenancy.Registry = platform.NewTenancyRegistry(repo)
+	if cfg.Mode == config.ModeSelfHost {
+		// Self-hosted: l'istituto installato ha tutti i moduli; l'admin li
+		// accende e spegne come nella 1.x.
+		src = tenancy.FullEntitlement(src)
+	}
+	registry := tenancy.NewCachedRegistry(src, tenancy.CacheOptions{
 		TTL:         cfg.RegistryCacheTTL,
 		NegativeTTL: cfg.RegistryCacheNegativeTTL,
 	})
@@ -156,6 +170,33 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 	secrets, err := newSecretStore(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if cfg.Mode == config.ModeSelfHost {
+		// Aggiornamenti automatici: host e moduli dalla configurazione,
+		// migrazioni mancanti del database dell'istituto (con lock).
+		res, err := selfhost.Reconcile(ctx, selfhost.ReconcileOptions{Repo: repo, Secrets: secrets, SelfHost: cfg.SelfHost, Log: log})
+		switch {
+		case errors.Is(err, selfhost.ErrNotSetUp):
+			log.Warn("nessun istituto configurato: eseguire «cadenza setup»; fino ad allora le API rispondono 404 TENANT_NOT_FOUND",
+				"public_url", cfg.SelfHost.PublicURL)
+		case err != nil:
+			return nil, err
+		default:
+			log.Info("istituto pronto", "public_url", cfg.SelfHost.PublicURL, "stato", res.Institute.Status,
+				"schema_version", res.SchemaVersion)
+		}
+	}
+
+	// Interfaccia web (WEB_DIR, di solito frontend/dist): facoltativa, senza
+	// il core serve solo le API (sviluppo con Vite, o un altro server
+	// davanti).
+	var webUI *web.Handler
+	if dir := os.Getenv("WEB_DIR"); dir != "" {
+		webUI, err = web.New(web.Options{Dir: dir, LogoAppDir: os.Getenv("APP_ICONS_DIR")})
+		if err != nil {
+			return nil, err
+		}
+		log.Info("interfaccia web", "dir", webUI.Dir())
 	}
 	tp := cfg.TenantPools
 	opener := platform.NewPgxOpener(tenantDSN(repo, secrets), platform.PgxPoolSettings{
@@ -306,6 +347,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			Origins:     origins.FromRequest,
 			Codes:       codes,
 			EnvSMTP:     secMail.SMTP.Host != "",
+			Web:         webUI,
 		}, extra...),
 	}, nil
 }
@@ -382,6 +424,8 @@ type routeDeps struct {
 	Codes authapi.CodeSender
 	// EnvSMTP dice se c'è un SMTP di ripiego dall'ambiente (SMTP_HOST).
 	EnvSMTP bool
+	// Web serve l'interfaccia (WEB_DIR); nil = solo API.
+	Web *web.Handler
 }
 
 // routes compone l'handler HTTP del core.
@@ -579,6 +623,11 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 
 	for _, f := range extra {
 		f(rt)
+	}
+	if d.Web != nil {
+		// Interfaccia web e fallback della SPA per le GET senza rotta fuori
+		// da /api, come app.js della 1.x.
+		rt.Web(d.Web, web.Accepts)
 	}
 	return rt.Handler()
 }

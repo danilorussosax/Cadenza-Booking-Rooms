@@ -146,6 +146,14 @@ func LoadTenantURL(getenv func(string) string) (TenantURL, error) {
 	r := reader{getenv: getenv}
 	var u TenantURL
 	prod := Env(r.enum("CADENZA_ENV", string(EnvDevelopment), string(EnvDevelopment), string(EnvProduction))) == EnvProduction
+	if r.mode() == ModeSelfHost {
+		// Un solo istituto: l'origine è PUBLIC_URL.
+		s := r.selfHost()
+		if len(r.errs) > 0 {
+			return TenantURL{}, errors.Join(r.errs...)
+		}
+		return TenantURL{Domain: s.Domain, Scheme: s.Scheme, Port: s.Port}, nil
+	}
 	domainDefault, schemeDefault, portDefault := DefaultDevBaseDomain, "http", DefaultDevPublicPort
 	if prod {
 		domainDefault, schemeDefault, portDefault = "", "https", 0

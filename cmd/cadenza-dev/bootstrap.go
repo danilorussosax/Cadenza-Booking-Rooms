@@ -8,12 +8,11 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/selfhost"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
@@ -67,14 +66,14 @@ func bootstrap(ctx context.Context, o bootstrapOptions) (bootstrapResult, error)
 	if err != nil {
 		return bootstrapResult{}, errors.New("bootstrap: DSN del registro non valida")
 	}
-	admin, err := adminConn(ctx, o.AdminURL, pcfg.ConnConfig)
+	admin, err := selfhost.AdminConn(ctx, o.AdminURL, pcfg.ConnConfig)
 	if err != nil {
 		return bootstrapResult{}, err
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
 
 	// 1. Registro: database e migrazioni.
-	if err := ensureDatabase(ctx, admin, pcfg.ConnConfig.Database, o.Log); err != nil {
+	if err := selfhost.EnsureDatabase(ctx, admin, pcfg.ConnConfig.Database, o.Log); err != nil {
 		return bootstrapResult{}, err
 	}
 	ppool, err := pgxpool.NewWithConfig(ctx, pcfg)
@@ -105,7 +104,7 @@ func bootstrap(ctx context.Context, o bootstrapOptions) (bootstrapResult, error)
 	}
 
 	// 3. Database dell'istituto, segreto e migrazioni.
-	if err := ensureDatabase(ctx, admin, inst.DBName, o.Log); err != nil {
+	if err := selfhost.EnsureDatabase(ctx, admin, inst.DBName, o.Log); err != nil {
 		return bootstrapResult{}, err
 	}
 	ref := inst.DBSecretRef
@@ -144,82 +143,8 @@ func bootstrap(ctx context.Context, o bootstrapOptions) (bootstrapResult, error)
 	}
 
 	// 5. Stato attivo, passando per la macchina a stati del registro.
-	if err := activate(ctx, repo, inst.ID, inst.Status); err != nil {
+	if err := selfhost.Activate(ctx, repo, inst.ID, inst.Status, "cadenza-dev bootstrap"); err != nil {
 		return bootstrapResult{}, err
 	}
 	return bootstrapResult{InstituteID: inst.ID, Host: host, DBName: inst.DBName, SchemaVersion: version}, nil
-}
-
-// adminConn apre la connessione di manutenzione: adminURL se indicata,
-// altrimenti la DSN del registro sul database postgres.
-func adminConn(ctx context.Context, adminURL string, platformCfg *pgx.ConnConfig) (*pgx.Conn, error) {
-	var cfg *pgx.ConnConfig
-	if adminURL != "" {
-		c, err := pgx.ParseConfig(adminURL)
-		if err != nil {
-			return nil, errors.New("bootstrap: DSN di manutenzione non valida")
-		}
-		cfg = c
-	} else {
-		cfg = platformCfg.Copy()
-		cfg.Database = "postgres"
-	}
-	conn, err := pgx.ConnectConfig(ctx, cfg)
-	if err != nil {
-		return nil, fmt.Errorf("bootstrap: connessione di manutenzione: %w", err)
-	}
-	return conn, nil
-}
-
-// sqlDuplicateDatabase è il SQLSTATE di CREATE DATABASE su un nome esistente.
-const sqlDuplicateDatabase = "42P04"
-
-// ensureDatabase crea il database se manca. Il nome arriva dal registro o
-// dalla DSN, ed è comunque quotato.
-func ensureDatabase(ctx context.Context, admin *pgx.Conn, name string, log *slog.Logger) error {
-	if name == "" {
-		return errors.New("bootstrap: nome del database mancante")
-	}
-	var exists bool
-	if err := admin.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)`, name).Scan(&exists); err != nil {
-		return fmt.Errorf("bootstrap: controllo database %s: %w", name, err)
-	}
-	if exists {
-		return nil
-	}
-	_, err := admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize())
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == sqlDuplicateDatabase {
-		return nil // creato in parallelo da un altro bootstrap
-	}
-	if err != nil {
-		return fmt.Errorf("bootstrap: creazione database %s: %w", name, err)
-	}
-	log.Info("database creato", "database", name)
-	return nil
-}
-
-// activate porta l'istituto in stato attivo seguendo le transizioni ammesse
-// (pending → provisioning → migrating → verifying → active; suspended →
-// active).
-func activate(ctx context.Context, repo *platform.Repository, id uuid.UUID, from platform.Status) error {
-	next := map[platform.Status]platform.Status{
-		platform.StatusPending:      platform.StatusProvisioning,
-		platform.StatusProvisioning: platform.StatusMigrating,
-		platform.StatusMigrating:    platform.StatusVerifying,
-		platform.StatusVerifying:    platform.StatusActive,
-		platform.StatusSuspended:    platform.StatusActive,
-	}
-	for s := from; s != platform.StatusActive; {
-		to, ok := next[s]
-		if !ok {
-			return fmt.Errorf("bootstrap: nessuna transizione da %s verso active", s)
-		}
-		inst, err := repo.Transition(ctx, id, to, "cadenza-dev bootstrap")
-		if err != nil {
-			return fmt.Errorf("bootstrap: transizione %s → %s: %w", s, to, err)
-		}
-		s = inst.Status
-	}
-	return nil
 }

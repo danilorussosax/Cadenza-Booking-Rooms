@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"uuid"
@@ -16,6 +18,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/web"
 )
 
 type fakePinger struct{ err error }
@@ -30,7 +33,7 @@ func (n noConns) Acquire(context.Context, uuid.UUID) (httpx.TenantConn, error) {
 	return nil, errors.New("nessun DB")
 }
 
-func testRoutes(t *testing.T, db pinger) http.Handler {
+func testRoutes(t *testing.T, db pinger, ui ...*web.Handler) http.Handler {
 	t.Helper()
 	d, err := tenancy.ParseDomain("localhost")
 	if err != nil {
@@ -61,6 +64,7 @@ func testRoutes(t *testing.T, db pinger) http.Handler {
 		Stack: stack, Auth: svc, DB: db, SettingsSecret: []byte("segreto-impostazioni-di-test"),
 		Files:   storage.NewFiles(fs, storage.Options{}),
 		Backups: &backup.Service{Config: config.Backup{Dir: t.TempDir()}},
+		Web:     firstOrNil(ui),
 	})
 }
 
@@ -76,8 +80,42 @@ func TestRoutes(t *testing.T) {
 		{http.MethodGet, "ignoto.localhost", "/api/ready", http.StatusOK, ""},
 		{http.MethodPost, "", "/api/health", http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED"},
 		{http.MethodGet, "", "/api/rotta-che-non-esiste", http.StatusNotFound, "NOT_FOUND"},
+		{http.MethodGet, "", "/api", http.StatusNotFound, "NOT_FOUND"},
+		{http.MethodDelete, "", "/prenotazioni", http.StatusNotFound, "NOT_FOUND"},
 	}
-	h := testRoutes(t, fakePinger{})
+	// Senza e con l'interfaccia web: le API rispondono uguali.
+	dist := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dist, "index.html"), []byte("<!doctype html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ui, err := web.New(web.Options{Dir: dist})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range []http.Handler{testRoutes(t, fakePinger{}), testRoutes(t, fakePinger{}, ui)} {
+		checkRoutes(t, h, cases)
+	}
+	// Con l'interfaccia, le GET fuori da /api ricevono la SPA.
+	rec := httptest.NewRecorder()
+	testRoutes(t, fakePinger{}, ui).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/prenotazioni/1", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "<!doctype html>" || rec.Header().Get("Cache-Control") != web.CacheIndex {
+		t.Errorf("SPA: %d %q %q", rec.Code, rec.Body, rec.Header().Get("Cache-Control"))
+	}
+}
+
+func firstOrNil(ui []*web.Handler) *web.Handler {
+	if len(ui) == 0 {
+		return nil
+	}
+	return ui[0]
+}
+
+func checkRoutes(t *testing.T, h http.Handler, cases []struct {
+	method, host, path string
+	want               int
+	code               string
+}) {
+	t.Helper()
 	for _, c := range cases {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(c.method, c.path, nil)

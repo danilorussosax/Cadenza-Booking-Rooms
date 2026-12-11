@@ -56,6 +56,12 @@ type Core struct {
 	// Addr è l'indirizzo di ascolto (CORE_ADDR, default :3100).
 	Addr string
 
+	// Mode viene da CADENZA_MODE (saas o selfhost, default della build).
+	// In selfhost BaseDomain è il dominio a istituto singolo di SelfHost
+	// (PUBLIC_URL) e TENANT_BASE_DOMAIN non si usa.
+	Mode     Mode
+	SelfHost SelfHost
+
 	// PlatformDatabaseURL è la DSN del registro cadenza_platform
 	// (PLATFORM_DATABASE_URL, obbligatoria). Contiene credenziali: mai nei log.
 	PlatformDatabaseURL string
@@ -126,10 +132,14 @@ func (c Core) Production() bool { return c.Env == EnvProduction }
 
 // String descrive la configurazione senza segreti, per il log d'avvio.
 func (c Core) String() string {
-	return fmt.Sprintf("env=%s addr=%s domain=%s trustForwardedHost=%t secretStore=%s "+
+	mode := c.Mode
+	if mode == "" {
+		mode = ModeSaaS
+	}
+	return fmt.Sprintf("env=%s mode=%s addr=%s domain=%s trustForwardedHost=%t secretStore=%s "+
 		"platformMaxConns=%d tenantMaxConns=%d tenantMaxConnsPerTenant=%d acquireTimeout=%s "+
 		"poolIdle=%s registryTTL=%s registryNegativeTTL=%s jwtTTL=%s",
-		c.Env, c.Addr, c.BaseDomain.Base(), c.TrustForwardedHost, c.SecretStore,
+		c.Env, mode, c.Addr, c.BaseDomain.Base(), c.TrustForwardedHost, c.SecretStore,
 		c.PlatformMaxConns, c.TenantPools.MaxConns, c.TenantPools.MaxConnsPerTenant,
 		c.TenantPools.AcquireTimeout, c.TenantPools.IdleTimeout,
 		c.RegistryCacheTTL, c.RegistryCacheNegativeTTL, c.JWTTTL)
@@ -165,27 +175,28 @@ func Load(getenv func(string) string) (Core, error) {
 	}
 	c.PlatformMaxConns = int32(r.int("PLATFORM_DB_MAX_CONNS", DefaultPlatformMaxConns, 1, 100))
 
-	domainDefault := DefaultDevBaseDomain
-	if c.Env == EnvProduction {
-		domainDefault = "" // in produzione un dominio di sviluppo non va bene
-	}
-	if base := r.str("TENANT_BASE_DOMAIN", domainDefault); base == "" {
-		r.fail("TENANT_BASE_DOMAIN", "obbligatoria in produzione")
-	} else if d, err := tenancy.ParseDomain(base); err != nil {
-		r.fail("TENANT_BASE_DOMAIN", err.Error())
+	c.Mode = r.mode()
+	if c.Mode == ModeSelfHost {
+		c.SelfHost = r.selfHost()
+		c.BaseDomain = c.SelfHost.Domain
 	} else {
-		c.BaseDomain = d
+		domainDefault := DefaultDevBaseDomain
+		if c.Env == EnvProduction {
+			domainDefault = "" // in produzione un dominio di sviluppo non va bene
+		}
+		if base := r.str("TENANT_BASE_DOMAIN", domainDefault); base == "" {
+			r.fail("TENANT_BASE_DOMAIN", "obbligatoria in produzione")
+		} else if d, err := tenancy.ParseDomain(base); err != nil {
+			r.fail("TENANT_BASE_DOMAIN", err.Error())
+		} else {
+			c.BaseDomain = d
+		}
 	}
 	c.TrustForwardedHost = r.bool("TRUST_FORWARDED_HOST", false)
 
 	c.SecretStore = r.enum("TENANT_SECRET_STORE", SecretStoreDSNTemplate, SecretStoreDSNTemplate)
 	if c.SecretStore == SecretStoreDSNTemplate {
-		c.TenantDSNTemplate = r.required("TENANT_DSN_TEMPLATE")
-		if c.TenantDSNTemplate != "" {
-			if err := ValidateDSNTemplate(c.TenantDSNTemplate); err != nil {
-				r.fail("TENANT_DSN_TEMPLATE", err.Error())
-			}
-		}
+		c.TenantDSNTemplate = r.tenantDSNTemplate(c.PlatformDatabaseURL, c.Mode == ModeSelfHost)
 	}
 
 	p := &c.TenantPools

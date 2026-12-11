@@ -54,7 +54,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, log *sl
 
 func runBootstrap(ctx context.Context, args []string, getenv func(string) string, log *slog.Logger) error {
 	fs := flag.NewFlagSet("bootstrap", flag.ContinueOnError)
-	slug := fs.String("slug", "e2e", "slug dell'istituto di sviluppo")
+	slug := fs.String("slug", "", "slug dell'istituto di sviluppo (default e2e; con CADENZA_MODE=selfhost quello di INSTITUTE_SLUG)")
 	adminURL := fs.String("admin-url", getenv("BOOTSTRAP_ADMIN_DATABASE_URL"),
 		"DSN di manutenzione del server, per CREATE DATABASE (default: PLATFORM_DATABASE_URL sul database postgres)")
 	if err := fs.Parse(args); err != nil {
@@ -78,7 +78,7 @@ func runBootstrap(ctx context.Context, args []string, getenv func(string) string
 		PlatformURL: cfg.PlatformDatabaseURL,
 		AdminURL:    *adminURL,
 		Domain:      cfg.BaseDomain,
-		Slug:        *slug,
+		Slug:        devSlug(*slug, cfg),
 		Secrets:     secrets,
 		BcryptCost:  cfg.BcryptCost,
 		Log:         log,
@@ -89,4 +89,18 @@ func runBootstrap(ctx context.Context, args []string, getenv func(string) string
 	log.Info("bootstrap completato", "host", res.Host, "istituto", res.InstituteID,
 		"database", res.DBName, "schema_version", res.SchemaVersion)
 	return nil
+}
+
+// devSlug sceglie lo slug: quello indicato, altrimenti e2e; in modalità
+// selfhost l'unico istituto (INSTITUTE_SLUG), così il seed E2E si carica
+// sull'istituto creato da «cadenza setup» (CI dell'immagine Docker).
+func devSlug(flagSlug string, cfg config.Core) string {
+	switch {
+	case flagSlug != "":
+		return flagSlug
+	case cfg.Mode == config.ModeSelfHost:
+		return cfg.SelfHost.Slug
+	default:
+		return "e2e"
+	}
 }
