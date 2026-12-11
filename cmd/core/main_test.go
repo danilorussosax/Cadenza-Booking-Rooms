@@ -11,7 +11,10 @@ import (
 	"uuid"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/backup"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/httpx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
@@ -50,7 +53,15 @@ func testRoutes(t *testing.T, db pinger) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return routes(routeDeps{Stack: stack, Auth: svc, DB: db, SettingsSecret: []byte("segreto-impostazioni-di-test")})
+	fs, err := storage.NewFS(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return routes(routeDeps{
+		Stack: stack, Auth: svc, DB: db, SettingsSecret: []byte("segreto-impostazioni-di-test"),
+		Files:   storage.NewFiles(fs, storage.Options{}),
+		Backups: &backup.Service{Config: config.Backup{Dir: t.TempDir()}},
+	})
 }
 
 func TestRoutes(t *testing.T) {

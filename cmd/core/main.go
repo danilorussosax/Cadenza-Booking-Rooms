@@ -5,7 +5,16 @@
 // cadenza_platform con le sue migrazioni → cache del registro → gestore dei
 // pool dei tenant → autenticazione → rotte. Variabili d'ambiente: vedi
 // internal/config (CORE_ADDR, PLATFORM_DATABASE_URL, TENANT_BASE_DOMAIN,
-// TENANT_DSN_TEMPLATE, JWT_SECRET, …) e LOG_LEVEL.
+// TENANT_DSN_TEMPLATE, JWT_SECRET, …) e LOG_LEVEL; in più:
+//
+//   - UPLOADS_DIR: cartella dei file caricati (logo, foto, locandine), una
+//     sottocartella per istituto, servita come /storage/<file>;
+//   - BACKUP_DIR e BACKUP_* (config.LoadBackup): backup per istituto,
+//     condivisi con il worker;
+//   - TENANT_PUBLIC_SCHEME e TENANT_PUBLIC_PORT (config.LoadTenantURL):
+//     origine pubblica di ogni istituto per i link delle mail e i redirect;
+//   - SECURITY_MAIL_SYNC, SECURITY_MAIL_TIMEOUT e SMTP_*
+//     (config.LoadSecurityMail): invio immediato delle mail di sicurezza.
 //
 // Arresto ordinato su SIGTERM: prima il server HTTP smette di accettare e
 // finisce le richieste in corso, poi si chiudono i pool dei tenant (che
@@ -21,14 +30,17 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/analyticsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/announcementsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/auditapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/authapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/backupsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsextraapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingsreadapi"
@@ -44,6 +56,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreadminapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/monteoreapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/oauthadminapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/opsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/publicapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/quotasapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/rulesapi"
@@ -53,6 +66,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/waitlistapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/backup"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/lifecycle"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/validate"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/waitlist"
@@ -65,10 +79,13 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/messaging"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore/bookingadapter"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/service"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/settingscrypt"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // closeTimeout è il tempo concesso alla chiusura dei pool dopo lo shutdown
@@ -204,6 +221,59 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		return nil, err
 	}
 
+	// Backup per istituto (BACKUP_*): stessa cartella del worker, che fa i
+	// backup pianificati; il core serve le rotte admin (elenco, avvio,
+	// download, ripristino).
+	backupCfg, err := config.LoadBackup(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+
+	// File caricati (UPLOADS_DIR): una sottocartella per istituto.
+	fsStore, err := storage.NewFS(absDir("UPLOADS_DIR", "uploads"))
+	if err != nil {
+		return nil, err
+	}
+	files := storage.NewFiles(fsStore, storage.Options{})
+
+	// Origine pubblica di ogni istituto (il FRONTEND_URL della 1.x): link
+	// delle mail, redirect OAuth, QR di check-in.
+	tu, err := config.LoadTenantURL(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	origins, err := tenanturl.New(cfg.BaseDomain, tu.Scheme, tu.Port)
+	if err != nil {
+		return nil, err
+	}
+
+	// Mail di sicurezza (codici 2FA, reset): accodate e, se possibile,
+	// spedite subito come sendSecurityEmail della 1.x; altrimenti le spedisce
+	// il worker.
+	secMail, err := config.LoadSecurityMail(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	var codes authapi.CodeSender
+	if secMail.Enabled {
+		key, err := outbox.DeriveKey(string(settingsSecret))
+		if err != nil {
+			return nil, err
+		}
+		codes = authapi.OutboxSender{Immediate: &outbox.Immediate{
+			Sender:  outbox.GoMailSender{Timeout: secMail.Timeout},
+			Key:     key,
+			SMTPEnv: &secMail.SMTP,
+			Timeout: secMail.Timeout,
+			Logger:  log,
+		}}
+	}
+
+	// L'origine dell'istituto entra nel contesto subito dopo la risoluzione
+	// del tenant, così Mailer e Notifier la trovano con tenanturl.Base.
+	mws := sec.Middlewares
+	mws.Tenant = append(slices.Clone(mws.Tenant), origins.Middleware)
+
 	stack, err := httpx.NewStack(httpx.Options{
 		Registry: registry,
 		Tenancy: tenancy.Options{
@@ -214,7 +284,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		Conns:       httpx.PoolConns(pools),
 		Auth:        authSvc,
 		Logger:      log,
-		Middlewares: sec.Middlewares,
+		Middlewares: mws,
 	})
 	if err != nil {
 		return nil, err
@@ -231,6 +301,11 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			JWTSecret: cfg.JWTSecret, SettingsSecret: settingsSecret,
 			DocsDir: absDir("DOCS_DIR", "docs"), AppIconsDir: absDir("APP_ICONS_DIR", "frontend/public/logo-app"),
 			ExcelExport: exportCfg,
+			Files:       files,
+			Backups:     &backup.Service{Config: backupCfg, DSN: backup.DSNFunc(tenantDSN(repo, secrets)), Log: log},
+			Origins:     origins.FromRequest,
+			Codes:       codes,
+			EnvSMTP:     secMail.SMTP.Host != "",
 		}, extra...),
 	}, nil
 }
@@ -296,6 +371,17 @@ type routeDeps struct {
 	DocsDir, AppIconsDir string
 	// ExcelExport configura l'export Excel delle prenotazioni.
 	ExcelExport config.ExcelExport
+	// Files è l'archivio dei file caricati, per istituto. Obbligatorio.
+	Files *storage.Files
+	// Backups è il servizio dei backup per istituto. Obbligatorio.
+	Backups *backup.Service
+	// Origins dà l'origine pubblica dell'istituto della richiesta
+	// (tenanturl.Origins.FromRequest); nil → host della richiesta.
+	Origins func(*http.Request) string
+	// Codes spedisce le mail di sicurezza; nil → solo coda (worker).
+	Codes authapi.CodeSender
+	// EnvSMTP dice se c'è un SMTP di ripiego dall'ambiente (SMTP_HOST).
+	EnvSMTP bool
 }
 
 // routes compone l'handler HTTP del core.
@@ -311,6 +397,9 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	// (risoluzione dall'host + connessione al DB dell'istituto); quelle che
 	// richiedono login aggiungono Stack.RequireUser.
 	tenant := rt.Tenant()
+	if d.Files == nil || d.Backups == nil {
+		panic("core: Files e Backups sono obbligatori")
+	}
 	if d.Security != nil {
 		// Limiter specifici per rotta, come in app.js (login 5/15 min, …).
 		tenant = httpx.WithRoutes(tenant, d.Security.Routes)
@@ -323,30 +412,37 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	if d.Security != nil {
 		clientIP = d.Security.ClientIP
 	}
+	// File caricati dell'istituto della richiesta: /storage/<file>.
+	tenant.Handle(storage.ServePattern, d.Files.Handler())
+
 	// Autenticazione completa: login, 2FA, registrazione, password, iCal,
-	// OAuth. Il redirect OAuth è sull'host dell'istituto (PublicOrigin nil →
-	// host della richiesta, già validato dal tenant resolver). Le foto del
-	// profilo restano spente finché non c'è lo storage per istituto.
+	// OAuth, foto del profilo. Link delle mail e redirect OAuth usano
+	// l'origine pubblica dell'istituto (tenanturl).
 	authapi.Register(tenant, authapi.Deps{
-		Auth:        d.Auth,
-		RequireAuth: d.Stack.RequireUser,
-		Config:      authapi.Config{BcryptCost: d.BcryptCost},
-		ClientIP:    clientIP,
-		OAuth:       authapi.OAuthDeps{StateKey: d.JWTSecret, SettingsKey: settingsKey},
+		Auth:         d.Auth,
+		RequireAuth:  d.Stack.RequireUser,
+		Codes:        d.Codes,
+		Config:       authapi.Config{BcryptCost: d.BcryptCost},
+		PublicOrigin: d.Origins,
+		ClientIP:     clientIP,
+		Photos:       authapi.NewPhotoStore(d.Files),
+		OAuth:        authapi.OAuthDeps{StateKey: d.JWTSecret, SettingsKey: settingsKey},
 	})
 	structureapi.Register(tenant, structureapi.Deps{
-		Authenticate: d.Stack.RequireUser,
-		ClientIP:     clientIP,
+		Authenticate:  d.Stack.RequireUser,
+		Files:         d.Files,
+		PublicBaseURL: d.Origins,
+		ClientIP:      clientIP,
 	})
 
 	// Prenotazioni: validazione e alternative identiche alla 1.x, ciclo di
 	// vita in transazione SERIALIZABLE, mail scritte in mail_outbox nella
-	// stessa transazione. Il Mailer non ha ancora un BaseURL: i link vanno
-	// costruiti dall'host dell'istituto (da fare insieme al worker di invio).
+	// stessa transazione. I link delle mail usano l'origine dell'istituto
+	// messa nel contesto da tenanturl (BaseURL dei Mailer vuoto).
 	validator := validate.New()
 	// Un solo promoter della lista d'attesa per il ciclo di vita (annulli) e
 	// per waitlistapi (iscrizioni e riscatti).
-	promoter := waitlist.New(waitlist.Config{Notifier: &waitlist.MailNotifier{}})
+	promoter := waitlist.New(waitlist.Config{Notifier: &waitlist.MailNotifier{EnvSMTP: d.EnvSMTP}})
 	bookings, err := lifecycle.New(lifecycle.Config{
 		Validator: validator,
 		Mailer:    &mail.Mailer{},
@@ -366,10 +462,11 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	})
 
 	// Utenti e registro di audit (solo admin). FrontendURL vuoto come per il
-	// Mailer: i link delle mail si costruiranno dall'host dell'istituto.
+	// Mailer: il link di primo accesso usa l'origine dell'istituto.
 	usersapi.Register(tenant, usersapi.Deps{
-		Authenticate: d.Stack.RequireUser,
-		BcryptCost:   d.BcryptCost,
+		Authenticate:       d.Stack.RequireUser,
+		BcryptCost:         d.BcryptCost,
+		RemoveProfilePhoto: d.Files.Remove,
 	})
 	auditapi.Register(tenant, auditapi.Deps{
 		Authenticate: d.Stack.RequireUser,
@@ -414,9 +511,8 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		SettingsSecret: d.SettingsSecret,
 	})
 
-	// Prenotazioni: check-in, concerti, approvazioni, serie, template, lista
-	// d'attesa, iCal. Upload delle locandine spento finché non c'è lo storage
-	// per istituto (Posters nil).
+	// Prenotazioni: check-in, concerti (con le locandine), approvazioni,
+	// serie, template, lista d'attesa, iCal.
 	var gdprLimiter, recurringLimiter func(http.Handler) http.Handler
 	if d.Security != nil {
 		gdprLimiter = d.Security.Limiters.GDPR.Middleware
@@ -427,6 +523,7 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		Lifecycle:        bookings,
 		ClientIP:         clientIP,
 		RecurringLimiter: recurringLimiter,
+		Posters:          bookingsextraapi.NewPosterStore(d.Files, nil),
 	})
 	bookingtemplatesapi.Register(tenant, bookingtemplatesapi.Deps{Authenticate: d.Stack.RequireUser, Lifecycle: bookings})
 	waitlistapi.Register(tenant, waitlistapi.Deps{
@@ -439,12 +536,13 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 
 	// Kiosk pubblico e annunci.
 	publicapi.Register(tenant, publicapi.Deps{})
-	announcementsapi.Register(tenant, announcementsapi.Deps{Authenticate: d.Stack.RequireUser})
+	announcementsapi.Register(tenant, announcementsapi.Deps{Authenticate: d.Stack.RequireUser, EnvSMTP: d.EnvSMTP})
 
-	// Prestito strumenti (foto spente finché non c'è lo storage per istituto).
+	// Prestito strumenti, con le foto.
 	loansapi.Register(tenant, loansapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 		Loans:        loan.New(loan.Config{Notifier: &loan.Mailer{}}),
+		Photos:       loansapi.NewPhotoStore(d.Files),
 	})
 	loanconfigapi.Register(tenant, loanconfigapi.Deps{Authenticate: d.Stack.RequireUser})
 
@@ -470,7 +568,14 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		Authenticate: d.Stack.RequireUser,
 		SettingsKey:  settingsKey,
 		Bot:          bot,
+		PublicOrigin: d.Origins,
 	})
+
+	// Statistiche, pannello operativo e backup (solo admin). Le metriche
+	// dell'host non si espongono agli istituti (Host nil).
+	analyticsapi.Register(tenant, analyticsapi.Deps{Authenticate: d.Stack.RequireUser})
+	opsapi.Register(tenant, opsapi.Deps{Authenticate: d.Stack.RequireUser})
+	backupsapi.Register(tenant, backupsapi.Deps{Authenticate: d.Stack.RequireUser, Service: d.Backups})
 
 	for _, f := range extra {
 		f(rt)

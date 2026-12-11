@@ -19,6 +19,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsonx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // Link di primo accesso: services/auth/sendSetupLink.js della 1.x con
@@ -341,8 +342,11 @@ func (h *handlers) renderSetupMail(ctx context.Context, q *tenantdb.Queries, use
 	}
 	at := func(t time.Time, layout string) string { return t.In(loc).Format(layout) }
 
-	base := strings.TrimSuffix(h.frontendURL, "/")
-	resetBase := h.frontendURL
+	// L'origine dell'istituto della richiesta (tenanturl) vince su
+	// FrontendURL, che resta il valore fisso dei test di confronto.
+	frontendURL := tenanturl.Base(ctx, h.frontendURL)
+	base := strings.TrimSuffix(frontendURL, "/")
+	resetBase := frontendURL
 	if resetBase == "" {
 		resetBase = defaultFrontendURL
 	}
