@@ -269,8 +269,12 @@ func normalizeModules(in []string) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
-// validModuleName ammette identificatori ASCII in camelCase come "monteOre":
-// una lettera iniziale, poi lettere e cifre, al massimo 64 caratteri.
+// validModuleName ammette identificatori ASCII come "monteOre" (chiavi della
+// 1.x) o "monte_ore" (chiavi canoniche del registro, vedi entitlement.go):
+// una lettera iniziale, poi lettere, cifre e trattini bassi, al massimo 64
+// caratteri. Il trattino basso serve perché il registro ammette
+// ^[a-z][a-z0-9_]{1,31}$: senza, un istituto con un modulo come "monte_ore"
+// non sarebbe risolvibile.
 func validModuleName(s string) bool {
 	if s == "" || len(s) > 64 {
 		return false
@@ -279,7 +283,7 @@ func validModuleName(s string) bool {
 		c := s[i]
 		switch {
 		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z':
-		case c >= '0' && c <= '9' && i > 0:
+		case (c >= '0' && c <= '9' || c == '_') && i > 0:
 		default:
 			return false
 		}
