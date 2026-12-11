@@ -34,12 +34,10 @@ import (
 // whitelist con coercizione (pickAllowed), stessi errori del modello
 // Sequelize e del database (lib/dbErrors.js), stessi stati e corpi.
 //
-// Escluse per ora (restano alla 1.x): import ed export CSV/Excel della
-// struttura, dei corsi e delle dotazioni (importExport.js, POST
-// /courses/import, POST /equipment-templates/import), immagini e ZIP dei QR
-// (GET /rooms/:id/qr, /rooms/qr/download-all) e l'upload della foto di
-// un'aula (POST /rooms/:id/photo), che ridimensiona e converte in WEBP con
-// sharp.
+// Altrove nel pacchetto: import ed export CSV della struttura e del
+// catalogo delle dotazioni (csv.go, importExport.js della 1.x), immagini e
+// ZIP dei QR e foto delle aule (images.go e qr.go, con Deps.Files). L'import
+// dei corsi (POST /api/courses/import) è in importapi.
 //
 // Differenze volute rispetto alla 1.x:
 //

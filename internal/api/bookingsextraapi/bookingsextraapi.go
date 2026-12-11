@@ -98,11 +98,10 @@ type Deps struct {
 	// RecurringLimiter è recurringBookingLimiter (5 serie l'ora per utente),
 	// montato dopo l'autenticazione come nella 1.x; nil → nessun limite.
 	RecurringLimiter func(http.Handler) http.Handler
-	// Posters è l'archivio delle locandine. nil → POST …/concert/poster non è
+	// Posters è l'archivio delle locandine: nel core NewPosterStore sopra
+	// internal/storage. nil (solo nei test) → POST …/concert/poster non è
 	// montata (405 METHOD_NOT_ALLOWED, perché la DELETE sullo stesso percorso
-	// esiste) e le DELETE aggiornano solo il database senza rimuovere file:
-	// una 2.0 senza archivio non può accettare file, e un errore esplicito è
-	// meglio di un caricamento finto (il frontend mostra l'errore).
+	// esiste) e le DELETE aggiornano solo il database senza rimuovere file.
 	Posters PosterStore
 	// Location è il fuso dell'istituto; nil → quello del tenant della
 	// richiesta (Europe/Rome di default).

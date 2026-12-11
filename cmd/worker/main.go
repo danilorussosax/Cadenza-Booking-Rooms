@@ -1,11 +1,13 @@
 // Comando worker: spedisce le mail accodate in mail_outbox dai database degli
-// istituti (internal/outbox), come services/mailOutboxScheduler.js della 1.x.
-// In seguito eseguirà anche gli altri job brevi e periodici (promemoria,
-// retention, verifica backup), senza duplicare le regole del core.
+// istituti (internal/outbox), come services/mailOutboxScheduler.js della 1.x,
+// ed esegue per ogni istituto attivo i job periodici (jobs.go: promemoria,
+// check-in mancati, prestiti, lista d'attesa, retention) e i backup
+// pianificati (backups.go), senza duplicare le regole del core.
 //
-// Composizione: configurazione (config.LoadWorker) → pool del registro
-// cadenza_platform (senza migrazioni: le applica il core) → gestore dei pool
-// dei tenant con le credenziali dall'archivio dei segreti → worker della coda.
+// Composizione: configurazione (config.LoadWorker, LoadJobs, LoadTenantURL,
+// LoadBackup) → pool del registro cadenza_platform (senza migrazioni: le
+// applica il core) → gestore dei pool dei tenant con le credenziali
+// dall'archivio dei segreti → backup, job e worker della coda.
 //
 // Variabili d'ambiente principali (elenco completo in internal/config/worker.go):
 //
@@ -15,6 +17,17 @@
 //	MAIL_OUTBOX_TICK, MAIL_OUTBOX_BATCH_SIZE, MAIL_OUTBOX_CLAIM_TTL, MAIL_OUTBOX_MAX_BACKOFF,
 //	MAIL_OUTBOX_RETENTION_DAYS, MAIL_OUTBOX_PRUNE_EVERY, MAIL_WORKER_CONCURRENCY,
 //	WORKER_REGISTRY_REFRESH, SMTP_TIMEOUT, TENANT_DB_*, CADENZA_ENV, LOG_LEVEL
+//	JOBS_ENABLED, JOBS_REMINDER_TICK, JOBS_RETENTION_HOUR, JOBS_RETENTION_MINUTE, JOBS_POLL,
+//	JOBS_LEASE_TTL, JOBS_CONCURRENCY, CHECKIN_EARLY_MINUTES, GHOST_GRACE_MINUTES,
+//	WAITLIST_CLAIM_MINUTES, GDPR_AUDIT_LOG_RETENTION_DAYS, AUDIT_ARCHIVE_DIR,
+//	AUDIT_ARCHIVE_HMAC_KEY                       job periodici (internal/config/jobs.go)
+//	TENANT_BASE_DOMAIN, TENANT_PUBLIC_SCHEME, TENANT_PUBLIC_PORT   origine degli istituti nei link delle mail
+//	BACKUP_DIR, BACKUP_WORKER_ENABLED, BACKUP_*, PG_DUMP_PATH       backup pianificati (internal/config/backup.go)
+//
+// Connessioni: TENANT_DB_MAX_CONNS deve coprire MAIL_WORKER_CONCURRENCY +
+// 2×JOBS_CONCURRENCY (ogni job in corso tiene la sua connessione e il
+// rinnovo del turno, ogni LeaseTTL/3, ne prende un'altra) più quella del
+// backup in corso: con i default 4 + 2×2 + 1 = 9 ≤ 16.
 //
 // Arresto ordinato su SIGTERM: l'invio in corso si conclude e viene
 // registrato, le righe prelevate e non tentate tornano disponibili, poi si
@@ -27,6 +40,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"sync"
 	"time"
 	"uuid"
 
@@ -54,6 +68,14 @@ func main() {
 
 func run(ctx context.Context, cfg config.Worker, log *slog.Logger) error {
 	log.Info("configurazione", "config", cfg.String())
+	jobsCfg, err := config.LoadJobs(os.Getenv)
+	if err != nil {
+		return err
+	}
+	tu, err := config.LoadTenantURL(os.Getenv)
+	if err != nil {
+		return err
+	}
 
 	pcfg, err := pgxpool.ParseConfig(cfg.PlatformDatabaseURL)
 	if err != nil {
@@ -98,6 +120,43 @@ func run(ctx context.Context, cfg config.Worker, log *slog.Logger) error {
 			log.Warn("chiusura pool dei tenant", "err", err)
 		}
 	}()
+
+	// Backup pianificati per istituto: si fermano (e si attendono) prima
+	// della chiusura dei pool.
+	stopBackups, err := startBackups(ctx, os.Getenv, log, repo, secrets, pools)
+	if err != nil {
+		return err
+	}
+	defer stopBackups()
+
+	// Job periodici: girano accanto al worker delle mail e lo spegnimento ne
+	// attende la fine prima di chiudere i pool.
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	jctx, cancelJobs := context.WithCancel(ctx)
+	defer cancelJobs() // prima di wg.Wait, anche se il worker delle mail esce con errore
+	if jobsCfg.Enabled {
+		log.Info("job periodici", "config", jobsCfg.String())
+		sched, err := NewJobsScheduler(JobsWiring{
+			Jobs:            jobsCfg,
+			TenantURL:       tu,
+			SMTP:            &cfg.SMTP,
+			Registry:        repo,
+			Pools:           pools,
+			RegistryRefresh: cfg.Outbox.RegistryRefresh,
+			Logger:          log.With("component", "jobs"),
+		})
+		if err != nil {
+			return err
+		}
+		wg.Go(func() {
+			if err := sched.Run(jctx); err != nil && !errors.Is(err, context.Canceled) {
+				log.Error("job periodici terminati", "err", err)
+			}
+		})
+	} else {
+		log.Info("job periodici disabilitati (JOBS_ENABLED=false)")
+	}
 
 	key, err := outbox.DeriveKey(cfg.SettingsEncryptionKey)
 	if err != nil {

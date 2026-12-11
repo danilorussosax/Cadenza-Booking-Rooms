@@ -21,8 +21,8 @@ import (
 // user-<id>-<millisecondi><estensione dal MIME> e servita da /storage/.
 
 // PhotoStore salva e rimuove le foto del profilo dell'istituto della
-// richiesta. Lo storage per istituto non è ancora deciso (piano, fase 2):
-// finché manca, le rotte non sono montate.
+// richiesta. Nel core è NewPhotoStore sopra internal/storage (una cartella
+// per istituto); senza PhotoStore le rotte non sono montate.
 type PhotoStore interface {
 	// Save salva data con il nome dato e restituisce l'URL pubblico
 	// (nella 1.x "/storage/<nome>").

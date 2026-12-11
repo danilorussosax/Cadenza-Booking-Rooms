@@ -17,8 +17,9 @@ import (
 
 // PhotoStore conserva le foto degli strumenti (storage.replaceImage e
 // storage.removeStored della 1.x: ridimensionamento 1200×675 in WEBP e file
-// sotto /storage). La 2.0 non ha ancora uno storage per istituto: senza
-// PhotoStore le rotte delle foto non sono montate.
+// sotto /storage). Nel core è NewPhotoStore sopra internal/storage (una
+// cartella per istituto); senza PhotoStore le rotte delle foto non sono
+// montate.
 type PhotoStore interface {
 	// Replace salva data come foto dello strumento, rimuove oldURL (se non
 	// vuoto) e restituisce l'URL pubblico della nuova foto. Un'immagine non

@@ -6,13 +6,8 @@ package main
 // rotazione e verifica d'integrità. Variabili: BACKUP_* e PG_DUMP_PATH
 // (internal/config/backup.go); BACKUP_WORKER_ENABLED=false lo spegne.
 //
-// Si collega in run (main.go), dopo pools e prima di w.Run:
-//
-//	stopBackups, err := startBackups(ctx, os.Getenv, log, repo, secrets, pools)
-//	if err != nil {
-//		return err
-//	}
-//	defer stopBackups()
+// run (main.go) lo avvia dopo i pool dei tenant e lo ferma prima di
+// chiuderli.
 
 import (
 	"context"

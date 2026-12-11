@@ -14,11 +14,13 @@ package main
 // Restano fuori, con il motivo:
 //   - pulizia di mail_outbox: la fa già il worker delle mail
 //     (MAIL_OUTBOX_PRUNE_EVERY, internal/outbox);
-//   - foto profilo degli utenti cancellati, snapshot pre-restore, file
-//     temporanei delle integrazioni: file locali della 1.x; nella 2.0 lo
-//     storage per istituto non c'è ancora e i file temporanei degli import si
-//     puliscono nel core (importer.TempStore);
-//   - backup, verifica dei backup ed export Excel: processor e piattaforma.
+//   - foto profilo degli utenti cancellati: il core le rimuove subito alla
+//     cancellazione (usersapi.Deps.RemoveProfilePhoto sopra internal/storage);
+//     snapshot pre-restore e file temporanei delle integrazioni: file locali
+//     della 1.x; i file temporanei degli import si puliscono nel core
+//     (importer.TempStore);
+//   - backup e verifica dei backup: job a parte del worker (backups.go);
+//     export Excel: processor.
 
 import (
 	"context"
@@ -261,9 +263,9 @@ type JobsWiring struct {
 	Logger          *slog.Logger
 }
 
-// NewJobsScheduler compone lo scheduler dei job per run(): vedi la proposta
-// di collegamento nel report (main.go chiama Run in una goroutine accanto
-// al worker delle mail e ne attende la fine allo spegnimento).
+// NewJobsScheduler compone lo scheduler dei job per run(): main.go chiama
+// Run in una goroutine accanto al worker delle mail e ne attende la fine
+// allo spegnimento.
 func NewJobsScheduler(w JobsWiring) (*Scheduler, error) {
 	origins, err := tenanturl.New(w.TenantURL.Domain, w.TenantURL.Scheme, w.TenantURL.Port)
 	if err != nil {
