@@ -386,10 +386,29 @@ func StartNode1x(t *testing.T, seed ...string) *Node1x {
 	}
 }
 
-// Do fa una richiesta alla 1.x come who ("" = anonimo).
+// Do fa una richiesta alla 1.x come who ("" = anonimo) e attende che le
+// scritture di audit lanciate dopo la risposta siano finite (Idle).
 func (n *Node1x) Do(t *testing.T, method, path, who string, body any) Response {
 	t.Helper()
-	return DoRequest(t, n.Client, n.Base, method, path, n.tokens[who], body)
+	res := DoRequest(t, n.Client, n.Base, method, path, n.tokens[who], body)
+	n.Idle(t)
+	return res
+}
+
+// Idle attende la fine del lavoro che la 1.x fa dopo aver risposto: il
+// middleware di audit scrive la riga sull'evento "finish", quindi senza
+// attesa il database letto subito dopo può non averla ancora (sotto carico
+// la riga compariva a volte nel confronto successivo).
+func (n *Node1x) Idle(t *testing.T) {
+	t.Helper()
+	res, err := n.Client.Get(n.Base + "/__confronto/idle")
+	if err != nil {
+		t.Fatalf("idle della 1.x: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("idle della 1.x: stato %d", res.StatusCode)
+	}
 }
 
 // TakeSent restituisce e azzera le mail inviate dal finto SMTP della 1.x.

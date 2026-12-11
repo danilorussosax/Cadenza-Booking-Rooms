@@ -435,6 +435,7 @@ func runConfronto(t *testing.T, casi []caso, checkMails bool) {
 			}
 			before := len(mailRows(t, goDB, n))
 			want := doRequest(t, node.client, node.base, c.method, c.path, g.token(t, c.who), c.body)
+			node.idle(t)
 			got := g.do(t, c.method, c.path, c.who, c.body)
 			confrontaRisposta(t, n, c, want, got, bookingRefs(t, nodeDB), bookingRefs(t, goDB))
 			nd, gd := dumpDB(t, nodeDB, n), dumpDB(t, goDB, n)
@@ -496,6 +497,21 @@ func TestIntegrazioneConfronto1xMailMonteOre(t *testing.T) {
 type node1x struct {
 	base   string
 	client *http.Client
+}
+
+// idle attende la fine del lavoro che la 1.x fa dopo la risposta (audit,
+// promozione della lista d'attesa dopo gli annulli: vedi idle1x.js), prima
+// di leggere il database.
+func (n *node1x) idle(t *testing.T) {
+	t.Helper()
+	res, err := n.client.Get(n.base + "/__confronto/idle")
+	if err != nil {
+		t.Fatalf("idle della 1.x: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("idle della 1.x: stato %d", res.StatusCode)
+	}
 }
 
 // startNode1x avvia testdata/server1x.js sul database db (porta libera, mai

@@ -103,6 +103,7 @@ func (c caso) run(t *testing.T, s *side) confronto.Response {
 			body = c.bodyFn(s)
 		}
 		res := s.api(t, c.method, c.path, c.who, body)
+		s.idle(t) // le righe di audit della 1.x arrivano dopo la risposta
 		if strings.HasSuffix(c.path, "/bot-bindings/init") && res.Status == 200 {
 			var v struct{ OTP string }
 			_ = json.Unmarshal(res.Body, &v)

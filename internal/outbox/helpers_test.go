@@ -181,8 +181,12 @@ type riga struct {
 	Attempts    int
 	MaxAttempts int
 	NextAttempt time.Time // zero = adesso
-	ReplyTo     string
-	Subject     string
+	// NextAttemptIn, se non zero, vale NextAttempt = istante
+	// dell'inserimento + NextAttemptIn: la distanza da updatedAt non dipende
+	// da quando il caso è stato preparato.
+	NextAttemptIn time.Duration
+	ReplyTo       string
+	Subject       string
 }
 
 func insertRow(t *testing.T, db *pgxpool.Pool, r riga) uuid.UUID {
@@ -192,6 +196,9 @@ func insertRow(t *testing.T, db *pgxpool.Pool, r riga) uuid.UUID {
 	}
 	if r.Priority == 0 {
 		r.Priority = 5
+	}
+	if r.NextAttemptIn != 0 {
+		r.NextAttempt = time.Now().Add(r.NextAttemptIn)
 	}
 	if r.NextAttempt.IsZero() {
 		// Già dovuta anche per l'orologio finto dei test, creato prima della

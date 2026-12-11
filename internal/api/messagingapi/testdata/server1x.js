@@ -42,22 +42,40 @@ globalThis.fetch = (input, init = {}) => {
   const sequelize = require(path.join(backend, 'config/database'));
   await sequelize.authenticate();
 
-  // Messaggi in elaborazione: il contatore scende un po' dopo la fine di
-  // handleIncoming, così l'invio della risposta (subito dopo nella rotta)
-  // è già partito e conta in pendingFetch.
+  // Lavoro in corso dopo la risposta del webhook, contato senza attese a
+  // tempo (sotto carico un margine fisso non basta):
+  // - handleIncoming: il messaggio in elaborazione;
+  // - adapter.send: la risposta, che la rotta chiama dopo handleIncoming
+  //   (il contatore sale nella stessa catena di microtask in cui scende
+  //   quello di handleIncoming, quindi l'attesa non vede mai zero in mezzo);
+  // - AuditLog.appendChained: auditChatMessage è fire-and-forget, la riga
+  //   di audit può arrivare dopo la risposta.
   const messaging = require(path.join(backend, 'services/messaging'));
   let pending = 0;
-  const original = messaging.handleIncoming;
-  messaging.handleIncoming = async (...args) => {
-    pending += 1;
-    try {
-      return await original(...args);
-    } finally {
-      setTimeout(() => {
+  const track = (fn) =>
+    async function tracked(...args) {
+      pending += 1;
+      try {
+        return await fn.apply(this, args);
+      } finally {
         pending -= 1;
-      }, 30);
-    }
+      }
+    };
+  messaging.handleIncoming = track(messaging.handleIncoming);
+  const originalGetAdapter = messaging.getAdapter;
+  const wrapped = new Map();
+  messaging.getAdapter = (channel) => {
+    const adapter = originalGetAdapter(channel);
+    if (!adapter || typeof adapter.send !== 'function') return adapter;
+    if (!wrapped.has(adapter)) wrapped.set(adapter, { ...adapter, send: track(adapter.send) });
+    return wrapped.get(adapter);
   };
+  const { AuditLog } = require(path.join(backend, 'models'));
+  AuditLog.appendChained = track(AuditLog.appendChained);
+  // Promozione della lista d'attesa dopo un annullo dal bot: lanciata in
+  // afterCommit senza attesa (models/index.js), letta dall'export.
+  const waitlist = require(path.join(backend, 'services/waitlistService'));
+  waitlist.notifyNextOnSlot = track(waitlist.notifyNextOnSlot);
 
   const express = fromBackend('express');
   const { buildApp } = require(path.join(backend, 'app'));

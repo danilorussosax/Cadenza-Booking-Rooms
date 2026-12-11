@@ -432,6 +432,7 @@ func TestIntegrazioneConfronto1xRotteDocente(t *testing.T) {
 				path, body = cs.dyn(t, goDB)
 			}
 			want := doRequest(t, node.client, node.base, cs.method, path, g.token(t, cs.who), body)
+			node.idle(t)
 			got := g.do(t, cs.method, path, cs.who, body)
 			t.Logf("%s %s → %d %.300s", cs.method, path, want.status, want.body)
 			confrontaRisposta(t, n, want, got)
@@ -453,6 +454,21 @@ func TestIntegrazioneConfronto1xRotteDocente(t *testing.T) {
 type node1x struct {
 	base   string
 	client *http.Client
+}
+
+// idle attende la fine del lavoro che la 1.x fa dopo la risposta (audit,
+// promozione della lista d'attesa dopo gli annulli: vedi idle1x.js), prima
+// di leggere il database.
+func (n *node1x) idle(t *testing.T) {
+	t.Helper()
+	res, err := n.client.Get(n.base + "/__confronto/idle")
+	if err != nil {
+		t.Fatalf("idle della 1.x: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("idle della 1.x: stato %d", res.StatusCode)
+	}
 }
 
 // startNode1x avvia testdata/server1x.js sul database db (porta libera, mai

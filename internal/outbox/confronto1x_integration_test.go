@@ -240,6 +240,25 @@ func snapshot(t *testing.T, db *pgxpool.Pool) (map[string]esitoRiga, map[string]
 	return righe, bounced
 }
 
+// allinea restituisce una copia di b in cui NextDelta prende il valore di a
+// se i due differiscono al più di 1 s. NextDelta è nextAttemptAt −
+// updatedAt: quando nextAttemptAt resta il marcatore del prelievo (riga
+// esaurita: now+5 min scritto prima dell'invio) o il backoff è calcolato
+// prima della scrittura, la distanza perde il tempo passato fra i due
+// istanti, che sotto carico supera il mezzo secondo e sposta l'arrotondamento.
+// Una differenza di regola (backoff, marcatore) vale minuti, non secondi.
+func allinea(a, b esitoCaso) esitoCaso {
+	out := b
+	out.Righe = make(map[string]esitoRiga, len(b.Righe))
+	for k, r := range b.Righe {
+		if w, ok := a.Righe[k]; ok && w.NextDelta != r.NextDelta && w.NextDelta-r.NextDelta <= 1 && r.NextDelta-w.NextDelta <= 1 {
+			r.NextDelta = w.NextDelta
+		}
+		out.Righe[k] = r
+	}
+	return out
+}
+
 func resetDB(t *testing.T, db *pgxpool.Pool) {
 	t.Helper()
 	exec(t, db, `DELETE FROM mail_outbox`)
@@ -293,7 +312,7 @@ func TestIntegrazioneConfronto1xWorker(t *testing.T) {
 		{"codice 554 ambiguo", []riga{r("ambiguo@prova.test", tentativi(1, 5))}},
 		{"errore senza codice", []riga{r("nocode@prova.test")}},
 		{"errore lungo troncato", []riga{r("lungo@prova.test")}},
-		{"riga non ancora dovuta", []riga{r("ok@prova.test", func(x *riga) { x.NextAttempt = time.Now().Add(time.Hour) })}},
+		{"riga non ancora dovuta", []riga{r("ok@prova.test", func(x *riga) { x.NextAttemptIn = time.Hour })}},
 	}
 	// Batch e priorità: 25 righe, ne partono 20 (BATCH_SIZE), nell'ordine
 	// priority ASC, nextAttemptAt ASC.
@@ -334,7 +353,7 @@ func TestIntegrazioneConfronto1xWorker(t *testing.T) {
 				}
 				return out
 			})
-			if !reflect.DeepEqual(got1x, gotGo) {
+			if !reflect.DeepEqual(got1x, allinea(got1x, gotGo)) {
 				t.Errorf("esiti diversi\n1.x: %+v\nGo:  %+v", got1x, gotGo)
 			}
 			if len(c.righe) > 0 && len(got1x.Righe) != len(c.righe) {

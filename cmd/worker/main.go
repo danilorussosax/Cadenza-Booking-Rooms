@@ -26,8 +26,9 @@
 //
 // Connessioni: TENANT_DB_MAX_CONNS deve coprire MAIL_WORKER_CONCURRENCY +
 // 2×JOBS_CONCURRENCY (ogni job in corso tiene la sua connessione e il
-// rinnovo del turno, ogni LeaseTTL/3, ne prende un'altra) più quella del
-// backup in corso: con i default 4 + 2×2 + 1 = 9 ≤ 16.
+// rinnovo del turno, ogni LeaseTTL/3, ne prende un'altra) più
+// BACKUP_CONCURRENCY per le letture dei backup (pg_dump usa una connessione
+// sua, fuori dal pool): con i default 4 + 2×2 + 1 = 9 ≤ 16.
 //
 // Arresto ordinato su SIGTERM: l'invio in corso si conclude e viene
 // registrato, le righe prelevate e non tentate tornano disponibili, poi si

@@ -33,8 +33,16 @@ nodemailer.createTransport = () => ({
   process.chdir(backend);
   const sequelize = require(path.join(backend, 'config/database'));
   await sequelize.authenticate();
+  // GET /__confronto/idle: attesa del lavoro fire-and-forget della 1.x
+  // (audit, promozione della lista d'attesa dopo gli annulli del piano).
+  const idle = require(
+    path.join(__dirname, '..', '..', 'configkit', 'confronto', 'testdata', 'idle1x.js'),
+  )(backend);
+  const express = fromBackend('express');
   const { buildApp } = require(path.join(backend, 'app'));
-  const app = buildApp({ serveFrontend: false });
+  const app = express();
+  app.get('/__confronto/idle', idle);
+  app.use(buildApp({ serveFrontend: false }));
   const port = Number(process.env.PORT);
   app.listen(port, '127.0.0.1', () => {
     console.log(`@@PRONTO ${port}`);
