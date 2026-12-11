@@ -157,6 +157,7 @@ func moduleRoot(t *testing.T) string {
 
 var (
 	reStream   = regexp.MustCompile(`(?s)<<([^<>]*(?:<<[^<>]*>>[^<>]*)*)>>\s*stream\r?\n(.*?)\r?\nendstream`)
+	reLength   = regexp.MustCompile(`/Length\s+(\d+)(\s+\d+\s+R)?`)
 	reTextShow = regexp.MustCompile(`(?s)(\[(?:[^\]\\]|\\.)*\]\s*TJ|\((?:[^()\\]|\\.)*\)\s*Tj)`)
 )
 
@@ -167,9 +168,18 @@ var (
 func pdfTexts(t *testing.T, pdf []byte) []string {
 	t.Helper()
 	var out []string
-	for _, m := range reStream.FindAllSubmatch(pdf, -1) {
-		data := m[2]
-		if bytes.Contains(m[1], []byte("FlateDecode")) {
+	for _, ix := range reStream.FindAllSubmatchIndex(pdf, -1) {
+		dict, data := pdf[ix[2]:ix[3]], pdf[ix[4]:ix[5]]
+		// Con /Length diretto si prendono esattamente quei byte: un flusso
+		// compresso che finisce con il byte \r perderebbe l'ultimo byte nel
+		// "\r?\nendstream" della regex (zlib: unexpected EOF). Il contenuto
+		// cambia a ogni minuto ("Generato il …"), quindi capitava a caso.
+		if lm := reLength.FindSubmatch(dict); lm != nil && len(lm[2]) == 0 { // non un riferimento indiretto
+			if n, err := strconv.Atoi(string(lm[1])); err == nil && ix[4]+n <= len(pdf) {
+				data = pdf[ix[4] : ix[4]+n]
+			}
+		}
+		if bytes.Contains(dict, []byte("FlateDecode")) {
 			zr, err := zlib.NewReader(bytes.NewReader(data))
 			if err != nil {
 				continue
