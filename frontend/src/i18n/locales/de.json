@@ -2117,6 +2117,7 @@
       "DUPLICATE": "Eintrag bereits vorhanden.",
       "EMPTY_LIST": "Wähle mindestens einen Eintrag aus.",
       "FAVORITE_LIMIT_REACHED": "Du hast die maximale Anzahl favorisierter Vorlagen erreicht.",
+      "BACKUP_IN_PROGRESS": "Es läuft bereits ein anderes Backup: Warte, bis es abgeschlossen ist, und versuche es erneut.",
       "BACKUP_INVALID_ARCHIVE": "Ungültiges oder unlesbares Archiv: erwartet wird ein Cadenza-Backup (.tar.gz).",
       "BACKUP_UNSAFE_SQL": "Das Backup enthält im Datenbank-Dump nicht erlaubte Befehle: Hochladen abgelehnt. Verwende ein von Cadenza erstelltes Backup.",
       "FILE_EXISTS": "Ein Backup mit diesem Namen existiert bereits: Entferne es vor dem erneuten Hochladen.",

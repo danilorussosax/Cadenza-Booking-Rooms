@@ -2117,6 +2117,7 @@
       "DUPLICATE": "Item already exists.",
       "EMPTY_LIST": "Select at least one item.",
       "FAVORITE_LIMIT_REACHED": "You have reached the maximum number of favorite templates.",
+      "BACKUP_IN_PROGRESS": "Another backup is already running: wait for it to finish and try again.",
       "BACKUP_INVALID_ARCHIVE": "Invalid or unreadable archive: a Cadenza backup (.tar.gz) is expected.",
       "BACKUP_UNSAFE_SQL": "The backup contains commands that are not allowed in the database dump: upload rejected. Use a backup created by Cadenza.",
       "FILE_EXISTS": "A backup with this name already exists: remove it before uploading again.",

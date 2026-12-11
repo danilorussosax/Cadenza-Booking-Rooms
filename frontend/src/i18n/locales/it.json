@@ -2117,6 +2117,7 @@
       "DUPLICATE": "Elemento già presente.",
       "EMPTY_LIST": "Seleziona almeno un elemento.",
       "FAVORITE_LIMIT_REACHED": "Hai raggiunto il numero massimo di template tra i preferiti.",
+      "BACKUP_IN_PROGRESS": "È già in corso un altro backup: attendi che termini e riprova.",
       "BACKUP_INVALID_ARCHIVE": "Archivio non valido o illeggibile: atteso un backup di Cadenza (.tar.gz).",
       "BACKUP_UNSAFE_SQL": "Il backup contiene comandi non ammessi nel dump del database: caricamento rifiutato. Usa un backup creato da Cadenza.",
       "FILE_EXISTS": "Esiste già un backup con questo nome: rimuovilo prima di ricaricare.",

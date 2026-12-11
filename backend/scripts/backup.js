@@ -51,7 +51,10 @@ const KEEP_DAILY = Number(process.env.BACKUP_KEEP_DAILY || 30);
 const KEEP_WEEKLY = Number(process.env.BACKUP_KEEP_WEEKLY || 12);
 const KEEP_MONTHLY = Number(process.env.BACKUP_KEEP_MONTHLY || 12);
 
-const FILENAME_REGEX = /^backup-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})\.tar\.gz$/;
+// backup-YYYY-MM-DD-HHmm.tar.gz; più backup nello stesso minuto prendono il
+// suffisso -2, -3… invece di sovrascriversi.
+const FILENAME_REGEX =
+  /^backup-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-([1-9]\d{0,2}))?\.tar\.gz$/;
 
 // ─────────────────────────────────────────────────────────────────────
 // Util
@@ -95,6 +98,16 @@ function parseFilenameDate(filename) {
   if (!m) return null;
   const [, y, mo, d, h, mi] = m;
   return new Date(`${y}-${mo}-${d}T${h}:${mi}:00`);
+}
+
+/** Progressivo nello stesso minuto (1 senza suffisso). */
+function filenameSeq(filename) {
+  return Number(FILENAME_REGEX.exec(filename)?.[6] ?? 1);
+}
+
+/** Dal più recente: data del nome, poi progressivo nello stesso minuto. */
+function newestFirst(a, b) {
+  return b.date - a.date || filenameSeq(b.name) - filenameSeq(a.name);
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -173,7 +186,7 @@ function rotate(opts = {}) {
     .filter((f) => FILENAME_REGEX.test(f))
     .map((name) => ({ name, date: parseFilenameDate(name) }))
     .filter((f) => f.date)
-    .sort((a, b) => b.date - a.date);
+    .sort(newestFirst);
 
   const keep = new Set();
   const groupBy = (items, keyFn, max) => {
@@ -206,16 +219,125 @@ function rotate(opts = {}) {
 // Main
 // ─────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────
+// Esclusività e scrittura atomica
+// ─────────────────────────────────────────────────────────────────────
+
+// Un solo backup alla volta: flag in processo (scheduler, POST /now, CLI
+// nello stesso processo) e, su PostgreSQL, advisory lock di transazione che
+// vale anche fra istanze PM2 e processi CLI. Chiave a due interi "CA" "BK",
+// la stessa del backup della 2.0.
+const PG_LOCK_CLASS = 0x4341;
+const PG_LOCK_OBJ = 0x424b;
+// Prefisso dei file in scrittura: nascosti, fuori da FILENAME_REGEX e dal
+// glob backup-*.tar.gz, quindi mai elencati, ruotati o ripristinati.
+const PARTIAL_PREFIX = '.partial-';
+const STALE_PARTIAL_MS = 6 * 60 * 60 * 1000;
+
+let backupInProgress = false;
+
+function isBackupInProgress() {
+  return backupInProgress;
+}
+
+function busyError() {
+  return Object.assign(new Error('Un altro backup è già in corso'), {
+    code: 'BACKUP_IN_PROGRESS',
+    status: 409,
+  });
+}
+
+/**
+ * Su PostgreSQL apre una transazione che tiene l'advisory lock del backup
+ * fino a `release()`. Il lock di transazione (non di sessione) funziona anche
+ * dietro PgBouncer in transaction pooling.
+ */
+async function acquireDbLock(dialect) {
+  if (dialect !== 'postgres') return async () => {};
+  const { sequelize } = require('../models');
+  const t = await sequelize.transaction();
+  try {
+    const [rows] = await sequelize.query(
+      `SELECT pg_try_advisory_xact_lock(${PG_LOCK_CLASS}, ${PG_LOCK_OBJ}) AS locked`,
+      { transaction: t },
+    );
+    if (!rows[0]?.locked) throw busyError();
+  } catch (err) {
+    await t.rollback().catch(() => {});
+    throw err;
+  }
+  return () => t.commit().catch(() => {});
+}
+
+/** Rimuove i file parziali lasciati da un backup interrotto (crash). */
+function removeStalePartials(dir) {
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.startsWith(PARTIAL_PREFIX)) continue;
+    const fp = path.join(dir, f);
+    try {
+      if (Date.now() - fs.statSync(fp).mtimeMs > STALE_PARTIAL_MS) fs.unlinkSync(fp);
+    } catch {
+      /* già rimosso */
+    }
+  }
+}
+
+/**
+ * Pubblica il file completo con un nome che non sovrascrive nulla:
+ * backup-<ts>.tar.gz, poi backup-<ts>-2.tar.gz, -3… `link` fallisce se il
+ * nome esiste (atomico); dove gli hard link non sono disponibili si ripiega
+ * su controllo + rename, comunque sotto il lock del backup.
+ */
+function publishUnique(tmpPath, dir, stamp) {
+  for (let n = 1; n < 1000; n += 1) {
+    const name = n === 1 ? `backup-${stamp}.tar.gz` : `backup-${stamp}-${n}.tar.gz`;
+    const target = path.join(dir, name);
+    try {
+      fs.linkSync(tmpPath, target);
+      fs.unlinkSync(tmpPath);
+      return { name, target };
+    } catch (err) {
+      if (err.code === 'EEXIST') continue;
+      if (!['EPERM', 'ENOTSUP', 'EXDEV', 'ENOSYS'].includes(err.code)) throw err;
+      if (fs.existsSync(target)) continue;
+      fs.renameSync(tmpPath, target);
+      return { name, target };
+    }
+  }
+  throw new Error(`Troppi backup con il timestamp ${stamp}`);
+}
+
 async function performBackup(opts = {}) {
+  // Il flag si prende prima di qualunque await: due chiamate ravvicinate
+  // non possono passare entrambe.
+  if (backupInProgress) throw busyError();
+  backupInProgress = true;
+  const dialect = (process.env.DB_DIALECT || 'sqlite').toLowerCase();
+  let releaseDbLock = async () => {};
+  try {
+    releaseDbLock = await acquireDbLock(dialect);
+    return await runBackup(opts, dialect);
+  } finally {
+    await releaseDbLock();
+    backupInProgress = false;
+  }
+}
+
+async function runBackup(opts, dialect) {
   ensureDir(BACKUP_DIR);
 
-  const dialect = (process.env.DB_DIALECT || 'sqlite').toLowerCase();
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cadenza-bkp-'));
-  const outputName = `backup-${timestamp()}.tar.gz`;
-  const outputPath = opts.outputPath
-    ? path.resolve(opts.outputPath)
-    : path.join(BACKUP_DIR, outputName);
-  ensureDir(path.dirname(outputPath));
+  const explicitPath = opts.outputPath ? path.resolve(opts.outputPath) : null;
+  const outputDir = explicitPath ? path.dirname(explicitPath) : BACKUP_DIR;
+  ensureDir(outputDir);
+  if (!explicitPath) removeStalePartials(outputDir);
+  // Il tar si scrive su un file temporaneo nella stessa cartella e diventa
+  // visibile col nome finale solo a scrittura completata: un crash o un
+  // errore non lasciano mai un archivio troncato con un nome valido.
+  const tmpPath = path.join(
+    outputDir,
+    `${PARTIAL_PREFIX}${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.tar.gz`,
+  );
 
   try {
     // 1. dump del DB nello staging
@@ -250,7 +372,16 @@ async function performBackup(opts = {}) {
     );
 
     // 4. tar.gz
-    await spawnPromise('tar', ['-czf', outputPath, '-C', stagingDir, '.']);
+    await spawnPromise('tar', ['-czf', tmpPath, '-C', stagingDir, '.']);
+    let outputName;
+    let outputPath;
+    if (explicitPath) {
+      fs.renameSync(tmpPath, explicitPath);
+      outputName = path.basename(explicitPath);
+      outputPath = explicitPath;
+    } else {
+      ({ name: outputName, target: outputPath } = publishUnique(tmpPath, outputDir, timestamp()));
+    }
 
     // 5. rotazione (override runtime di keep* dalla UI quando passati)
     const rot = opts.skipRotation
@@ -272,6 +403,7 @@ async function performBackup(opts = {}) {
     };
     return result;
   } finally {
+    fs.rmSync(tmpPath, { force: true });
     try {
       fs.rmSync(stagingDir, { recursive: true, force: true });
     } catch {
@@ -294,7 +426,11 @@ function listBackups() {
         modifiedAt: stat.mtime.toISOString(),
       };
     })
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    .sort(
+      (a, b) =>
+        (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0) ||
+        filenameSeq(b.file) - filenameSeq(a.file),
+    );
 }
 
 function deleteBackup(filename) {
@@ -311,6 +447,8 @@ module.exports = {
   listBackups,
   deleteBackup,
   rotate,
+  isBackupInProgress,
+  FILENAME_REGEX,
   BACKUP_DIR,
   KEEP_DAILY,
   KEEP_WEEKLY,

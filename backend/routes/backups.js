@@ -6,7 +6,13 @@ const fs = require('fs');
 const os = require('os');
 const multer = require('multer');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { performBackup, listBackups, deleteBackup, BACKUP_DIR } = require('../scripts/backup');
+const {
+  performBackup,
+  listBackups,
+  deleteBackup,
+  BACKUP_DIR,
+  FILENAME_REGEX,
+} = require('../scripts/backup');
 const backupScheduler = require('../services/backupScheduler');
 const { inspectArchive } = require('../services/backupRestore');
 const logger = require('../lib/logger').child({ scope: 'backups.route' });
@@ -17,7 +23,6 @@ const router = express.Router();
 
 // Multer per upload backup esterni: salva in temp e poi rinomina.
 if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
-const FILENAME_REGEX = /^backup-\d{4}-\d{2}-\d{2}-\d{4}\.tar\.gz$/;
 // Codici dei controlli d'archivio restituiti tali e quali all'upload; ogni
 // altro errore (tar illeggibile, gzip troncato…) diventa BACKUP_INVALID_ARCHIVE.
 const UPLOAD_REJECT_CODES = new Set([
@@ -130,6 +135,9 @@ router.post('/now', authenticate, requireRole('admin'), async (req, res) => {
     const result = await performBackup();
     res.status(201).json(result);
   } catch (err) {
+    if (err.code === 'BACKUP_IN_PROGRESS') {
+      return res.status(409).json({ error: err.message, code: 'BACKUP_IN_PROGRESS' });
+    }
     logger.error({ err }, '[backup endpoint] errore');
     res.status(500).json({ error: err.message || 'Errore esecuzione backup' });
   }

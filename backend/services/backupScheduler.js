@@ -42,6 +42,7 @@ const logger = require('../lib/logger').child({ scope: 'backupScheduler' });
 const {
   performBackup,
   listBackups,
+  isBackupInProgress,
   BACKUP_DIR,
   KEEP_DAILY,
   KEEP_WEEKLY,
@@ -179,6 +180,12 @@ async function tick() {
       `[backup] ✓ ${result.file} (${sizeMb} MB · ${(durationMs / 1000).toFixed(1)}s)`,
     );
   } catch (err) {
+    if (err.code === 'BACKUP_IN_PROGRESS') {
+      // Un backup manuale (POST /now, CLI o altra istanza) è in corso: il
+      // suo archivio vale per questo turno, lastRun resta quello precedente.
+      logger.warn('[backup] tick skipped — altro backup in corso');
+      return;
+    }
     lastRun = {
       status: 'error',
       error: err.message || String(err),
@@ -244,7 +251,7 @@ function getStatus() {
     nextRunAt: job.isActive() ? new Date(Date.now() + nextRunDelayMs()).toISOString() : null,
     scheduledHour: cfg.scheduledHour,
     scheduledMinute: cfg.scheduledMinute,
-    inProgress,
+    inProgress: inProgress || isBackupInProgress(),
     lastRun,
     config: {
       backupDir: BACKUP_DIR, // non modificabile da UI
