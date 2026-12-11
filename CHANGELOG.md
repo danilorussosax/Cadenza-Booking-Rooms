@@ -10,6 +10,48 @@ Le versioni seguono [Semantic Versioning](https://semver.org/lang/it/):
 - **MINOR**: nuove feature backward-compatible
 - **PATCH**: bug fix e ottimizzazioni interne
 
+## [2.0.0-beta.1] — 11 dicembre 2026
+
+Prima versione di prova di **Cadenza 2.0**: lo stesso Cadenza, con il backend riscritto in Go, multi-istituto e installabile con Docker. L'interfaccia, le funzioni e i dati sono quelli della 1.23.3. È in rodaggio in produzione dall'11 dicembre.
+
+**Cosa cambia**
+
+- **Backend in Go.** Tutte le 323 funzioni del server della 1.x sono state riscritte, con risposte identiche: oltre 40 confronti automatici sul codice della 1.x, 33 test di contratto e la prova sui dati reali danno 0 differenze.
+- **Molte meno risorse.** A riposo il servizio usa circa 165 MB di memoria in tutto, database compreso, contro circa 460 MB dei soli processi Node della 1.x.
+- **Due modalità dallo stesso codice:**
+  - **self-hosted**: ogni conservatorio installa Cadenza sul proprio server con Docker Compose, con PostgreSQL 18 incluso o esterno e HTTPS automatico opzionale (guida in `docs/selfhost/`);
+  - **servizio gestito per più istituti**: ogni istituto ha il proprio database, con creazione automatica degli istituti e moduli per istituto. Il pannello di gestione arriverà con le prossime versioni.
+- **Migrazione dalla 1.x in un comando:** `cadenza import-1x` importa un backup della 1.x, database e file caricati. Gli utenti mantengono le loro password.
+- **Backup completi:** database e file caricati in un solo archivio, nello stesso formato della 1.x. Il ripristino è sicuro e avviene a servizio fermo.
+- **Aggiornamenti semplici:** le migrazioni del database partono da sole all'avvio.
+
+**Note**
+
+- È una **pre-release**: le installazioni in produzione vanno fatte solo dopo il rodaggio.
+- La licenza per l'installazione presso terzi non è ancora definita.
+- Rispetto alla 1.x: l'icona dell'istituto che puntava a un file del vecchio marchio ora usa il marchio canonico.
+
+### English
+
+First beta of **Cadenza 2.0**: the same Cadenza, with the backend rewritten in Go, multi-institute and installable with Docker. The interface, features and data are those of 1.23.3. It has been running in production as a trial since 11 December.
+
+**What changes**
+
+- **Go backend.** All 323 server functions of 1.x have been rewritten with identical responses: 40+ automated comparisons against the 1.x code, 33 contract tests and the trial on real data show 0 differences.
+- **Far fewer resources.** At rest the service uses about 165 MB of memory in total, database included, versus about 460 MB for the 1.x Node processes alone.
+- **Two modes from the same code:**
+  - **self-hosted**: each conservatory installs Cadenza on its own server with Docker Compose, with PostgreSQL 18 included or external and optional automatic HTTPS (guide in `docs/selfhost/`);
+  - **managed multi-institute service**: each institute has its own database, with automatic institute creation and per-institute modules. The management panel will come in later versions.
+- **Migration from 1.x in one command:** `cadenza import-1x` imports a 1.x backup, database and uploaded files. Users keep their passwords.
+- **Complete backups:** database and uploaded files in one archive, in the same format as 1.x. Restore is safe and runs with the service stopped.
+- **Simple upgrades:** database migrations run automatically at startup.
+
+**Notes**
+
+- This is a **pre-release**: production installations should wait until after the trial.
+- The license for third-party installations is not yet defined.
+- Compared to 1.x: an institute icon pointing to a file of the old brand now uses the canonical brand.
+
 ## [1.23.3] — 11 dicembre 2026
 
 Correzioni di sicurezza e di affidabilità, emerse portando Cadenza alla versione 2.0 e riscrivendo i manuali, e manuali aggiornati con i PDF generati in automatico.
