@@ -3,6 +3,7 @@ package monteore
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -68,6 +69,19 @@ func (s *Service) enqueueDecision(ctx context.Context, tx pgx.Tx, plan *Plan, a 
 		return err
 	}
 	describe := func(slots []*Slot) string {
+		// Per data e ora: l'ordine delle righe nel database non è definito e la
+		// mail non deve dipenderne.
+		slots = append([]*Slot(nil), slots...)
+		sort.SliceStable(slots, func(i, j int) bool {
+			a, b := slots[i], slots[j]
+			if a.Date != b.Date {
+				return a.Date < b.Date
+			}
+			if a.StartTime != b.StartTime {
+				return a.StartTime < b.StartTime
+			}
+			return a.ID < b.ID
+		})
 		var lines []string
 		for _, sl := range slots {
 			if !sl.IsActive {
