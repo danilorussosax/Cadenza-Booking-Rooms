@@ -22,20 +22,22 @@
 
 - **One database per conservatory** (`cadenza_<id>`) plus a central registry `cadenza_platform`; the institute is recognised by its subdomain (`<slug>.cadenza.it`, `e2e.localhost` in development) and an unknown host never falls back to a default institute.
 - **Go backend** with roles that can run separately: `cmd/core` (API, the only writer of domain data), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (SaaS console). Operational: `core`, `worker` (emails, periodic jobs, backups), `processor` (Excel export) and `control-plane` (provisioning and modules, API only).
+- **Two modes from the same code** (`CADENZA_MODE`): `selfhost`, where each conservatory installs Cadenza on its own server with Docker Compose (one institute on the `PUBLIC_URL` host, all modules included, no control plane), and `saas` (many institutes on subdomains, console in phase 5). Self-hosted install guide: [`docs/selfhost/README.en.md`](docs/selfhost/README.en.md); files in `deploy/selfhost/` (single image with web UI and `pg_dump` 18, compose with PostgreSQL 18, optional Caddy, `cadenza setup`, `cadenza import-1x`).
 
 ### Status on 11 December 2026
 
 - **All 323 1.x endpoints** are served by the Go backend; **33/33 contract tests** pass against the Go server.
 - Done: full authentication, users, audit, structure (with photos, QR codes and CSV import/export), courses, bookings (series, concerts, check-in, waitlist, iCal), Monte Ore with Excel import, instrument loans, kiosk and announcements, rules, quotas, admin mail, GDPR, messaging bots, analytics, operations panel, backups; per-institute uploaded files and email links; modules reachable only when purchased (entitlement).
 - Every area is compared with the 1.x Node code on the same PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differences, apart from the intended differences documented in the packages.
-- Still to do: control-plane web console, wildcard DNS and ACME certificates, per-host branding, per-institute secret store, migration of 1.x data and cutover (phases 5 and 6).
+- **Self-hosted mode**: the core also serves the web UI (`WEB_DIR`, same headers, CSP and SPA fallback as 1.x, long-lived cache for hashed assets), applies pending migrations on startup, and the `cadenza` command provides `setup`, `import-1x` and `restore`. CI builds the image, starts the compose stack and runs the 33 contracts against the container.
+- Still to do: control-plane web console, wildcard DNS and ACME certificates, per-host branding, per-institute secret store, image publishing to a registry, migration of the pilot and cutover (phases 5 and 6).
 - **Same API as 1.x**: same paths, statuses, error codes and JSON; the React/PWA frontend does not change. 1.x tokens and passwords remain valid.
 - **Tenant schema identical to 1.x**: `migrations/tenant/00001` is generated from the PostgreSQL schema that 1.x creates (`scripts/v2/schema-tenant-da-1x.sh`), not written by hand.
 
 ### Go layout
 
 ```
-cmd/core, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
+cmd/core, cmd/cadenza, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
 internal/
   tenancy, platform      institute from host, registry, provisioning, per-institute pools
   httpx, reqctx, config  middleware chains, DB connection in the request context, configuration
@@ -44,10 +46,12 @@ internal/
   booking/…, mail        bookings (validation, lifecycle) and notifications
   store/tenantdb         sqlc code generated from queries/tenant/*.sql
   apierror, jsonx        error envelope and JSON dates as in 1.x
+  selfhost, web          self-hosted mode (setup, migrations on startup, 1.x import), web UI
 migrations/{platform,tenant}  Goose migrations
 queries/tenant                SQL queries for sqlc
 e2e/contract                  HTTP contract tests, run against 1.x and against Go
 docs/v2                       plan, inventory of the 323 1.x endpoints
+deploy/selfhost, docs/selfhost  Docker image, compose and self-hosted install guide
 ```
 
 ### Running in development
@@ -87,7 +91,7 @@ CI runs all of this on every push to `rewrite/go-v2` (job “Cadenza 2.0”), in
 
 ### Status
 
-All 323 1.x endpoints are served by the Go core and the 33 contracts pass against Go. Operational processes: `core` (API), `worker` (emails, periodic jobs, scheduled backups), `processor` (Excel export), `control-plane` (provisioning, modules, restore; API only). Still to do: web console, DNS/ACME, per-host branding, per-institute secret store, data migration and cutover. Details and checklists in the [plan](docs/v2/PIANO_V2.md) (Italian).
+All 323 1.x endpoints are served by the Go core and the 33 contracts pass against Go, in self-hosted mode too. Operational processes: `core` (API and web UI), `worker` (emails, periodic jobs, scheduled backups), `processor` (Excel export), `control-plane` (provisioning, modules, restore; API only), `cadenza` (self-hosted setup, 1.x import and restore). Still to do: web console, DNS/ACME, per-host branding, per-institute secret store, data migration and cutover. Details and checklists in the [plan](docs/v2/PIANO_V2.md) (Italian).
 
 ---
 

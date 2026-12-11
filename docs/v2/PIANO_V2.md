@@ -124,6 +124,8 @@ Ogni fase si chiude con un risultato verificabile. Le caselle si spuntano nei co
 - [ ] Console `admin.cadenza.it`: registro istituti, piani, moduli, provisioning, stato migrazioni, salute DB, backup (fatte le API del control-plane, `internal/api/controlapi`; manca l'interfaccia web)
 - [x] Provisioning automatico (pending → provisioning → migrating → verifying → active → suspended/archived) con checkpoint e compensazioni (`internal/provisioning`, `cmd/control-plane`)
 - [x] Entitlement server-side: i moduli non acquistati non sono raggiungibili via API (guardie di Monte Ore, import e prestiti con `tenancy.ModuleEnabledInContext`; `PUT /api/structure/module-settings` risponde 403 `MODULE_NOT_ENTITLED`)
+- [x] Modalità self-hosted dallo stesso codice (`CADENZA_MODE=selfhost`): un istituto sull'host di `PUBLIC_URL` (`tenancy.SingleHostDomain`), tutti i moduli (`tenancy.FullEntitlement`), registro e database sullo stesso PostgreSQL, migrazioni all'avvio del core (`internal/selfhost`), interfaccia web servita dal core (`internal/web`), comando `cadenza` (`setup`, `import-1x`, `restore`), immagine Docker unica e compose (`deploy/selfhost`, guida in `docs/selfhost`), job CI con i 33 contratti contro il container
+- [ ] Pubblicazione dell'immagine self-hosted in un registro (tag di rilascio, multi-arch amd64/arm64)
 - [ ] Wildcard DNS + certificato ACME DNS-01; manifest PWA e branding per host
 - [ ] Test end-to-end sul tenant pilota; prova di restore e di incidente
 

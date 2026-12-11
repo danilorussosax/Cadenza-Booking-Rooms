@@ -22,20 +22,22 @@
 
 - **Un database per conservatorio** (`cadenza_<id>`) più un registro centrale `cadenza_platform`; l'istituto si riconosce dal sottodominio (`<slug>.cadenza.it`, in sviluppo `e2e.localhost`) e nessun host sconosciuto ricade su un istituto di default.
 - **Backend Go** con ruoli avviabili separatamente: `cmd/core` (API, unico che scrive nel dominio), `cmd/worker`, `cmd/processor`, `cmd/gateway`, `cmd/control-plane` (console SaaS). Operativi: `core`, `worker` (mail, job periodici, backup), `processor` (export Excel) e `control-plane` (provisioning e moduli, solo API).
+- **Due modalità dallo stesso codice** (`CADENZA_MODE`): `selfhost`, in cui ogni conservatorio installa Cadenza sul proprio server con Docker Compose (un istituto sull'host di `PUBLIC_URL`, tutti i moduli, niente control-plane), e `saas` (più istituti sui sottodomini, console nella fase 5). Guida all'installazione self-hosted: [`docs/selfhost/README.md`](docs/selfhost/README.md); file in `deploy/selfhost/` (immagine unica con interfaccia web e `pg_dump` 18, compose con PostgreSQL 18, Caddy facoltativo, `cadenza setup`, `cadenza import-1x`).
 
 ### Stato all'11 dicembre 2026
 
 - **Tutti i 323 endpoint** della 1.x serviti dal backend Go; **33/33 test di contratto** passano contro il server Go.
 - Fatti: autenticazione completa, utenti, audit, strutture (con foto, QR e import/export CSV), corsi, prenotazioni (serie, concerti, check-in, lista d'attesa, iCal), Monte Ore con import Excel, prestito strumenti, kiosk e annunci, regole, quote, posta admin, GDPR, bot di messaggistica, statistiche, pannello operativo, backup; file caricati e link delle mail per istituto; moduli raggiungibili solo se acquistati (entitlement).
 - Ogni area è confrontata con il codice Node della 1.x sullo stesso PostgreSQL (`TestIntegrazioneConfronto1x*`, `CADENZA_CONFRONTO_1X=1`): 0 differenze, salvo le differenze volute documentate nei pacchetti.
-- Restano: console web del control-plane, wildcard DNS e certificati ACME, branding per host, archivio dei segreti per istituto, migrazione dei dati della 1.x e passaggio (fasi 5 e 6).
+- **Modalità self-hosted**: il core serve anche l'interfaccia web (`WEB_DIR`, stessi header, CSP e fallback della SPA della 1.x, cache lunga per gli asset con hash), applica all'avvio le migrazioni mancanti, e il comando `cadenza` offre `setup`, `import-1x` e `restore`. La CI costruisce l'immagine, avvia il compose e lancia i 33 contratti contro il container.
+- Restano: console web del control-plane, wildcard DNS e certificati ACME, branding per host, archivio dei segreti per istituto, pubblicazione dell'immagine in un registro, migrazione del pilota e passaggio (fasi 5 e 6).
 - **Stesse API della 1.x**: stessi percorsi, stati, codici d'errore e JSON; il frontend React/PWA non cambia. Gli stessi token e le stesse password della 1.x sono validi.
 - **Schema dei tenant identico a quello della 1.x**: `migrations/tenant/00001` è generato dallo schema PostgreSQL che crea la 1.x (`scripts/v2/schema-tenant-da-1x.sh`), non scritto a mano.
 
 ### Struttura della parte Go
 
 ```
-cmd/core, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
+cmd/core, cmd/cadenza, cmd/cadenza-dev, cmd/{worker,processor,gateway,control-plane}
 internal/
   tenancy, platform      istituto dall'host, registro, provisioning, pool per istituto
   httpx, reqctx, config  catene di middleware, connessione al DB nel contesto, configurazione
@@ -44,10 +46,12 @@ internal/
   booking/…, mail        prenotazioni (validazione, ciclo di vita) e notifiche
   store/tenantdb         codice sqlc generato da queries/tenant/*.sql
   apierror, jsonx        busta d'errore e date in JSON come la 1.x
+  selfhost, web          modalità self-hosted (setup, migrazioni all'avvio, import 1.x), interfaccia web
 migrations/{platform,tenant}  migrazioni Goose
 queries/tenant                query SQL per sqlc
 e2e/contract                  test di contratto HTTP, eseguiti contro la 1.x e contro Go
 docs/v2                       piano, inventario delle 323 API della 1.x
+deploy/selfhost, docs/selfhost  immagine Docker, compose e guida all'installazione self-hosted
 ```
 
 ### Avvio in sviluppo
@@ -87,7 +91,7 @@ La CI esegue tutto questo a ogni push su `rewrite/go-v2` (job «Cadenza 2.0»), 
 
 ### Stato
 
-Tutti i 323 endpoint della 1.x sono serviti dal core Go e i 33 contratti passano contro Go. Processi operativi: `core` (API), `worker` (mail, job periodici, backup pianificati), `processor` (export Excel), `control-plane` (provisioning, moduli, ripristino; solo API). Restano: console web, DNS/ACME, branding per host, archivio dei segreti per istituto, migrazione dei dati e passaggio. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
+Tutti i 323 endpoint della 1.x sono serviti dal core Go e i 33 contratti passano contro Go, anche in modalità self-hosted. Processi operativi: `core` (API e interfaccia web), `worker` (mail, job periodici, backup pianificati), `processor` (export Excel), `control-plane` (provisioning, moduli, ripristino; solo API), `cadenza` (setup self-hosted, import dalla 1.x, ripristino). Restano: console web, DNS/ACME, branding per host, archivio dei segreti per istituto, migrazione dei dati e passaggio. Dettaglio e caselle nel [piano](docs/v2/PIANO_V2.md).
 
 ---
 
