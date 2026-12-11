@@ -8,8 +8,6 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -419,7 +417,7 @@ func (wr *writer) uploadInstituteLogo(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
-	if wr.uploads == "" {
+	if wr.uploads == "" && wr.files == nil {
 		return errNoUploadsDir
 	}
 	file, err := readLogo(w, r)
@@ -436,20 +434,16 @@ func (wr *writer) uploadInstituteLogo(w http.ResponseWriter, r *http.Request) er
 		if file == nil {
 			return apierror.HTTP(http.StatusBadRequest, "Nessun file caricato")
 		}
-		if err := os.MkdirAll(wr.uploads, 0o755); err != nil {
-			return err
-		}
 		name := fmt.Sprintf("institute-%d-%s%s", id, strconv.FormatInt(time.Now().UnixMilli(), 10), logoExt(file.name))
-		if err := os.WriteFile(filepath.Join(wr.uploads, name), file.data, 0o644); err != nil {
+		if url, err = wr.saveFile(r.Context(), name, file.data); err != nil {
 			return err
 		}
-		url = storagePrefix + name
 		wr.removeStored(r.Context(), old.LogoUrl)
 		row := old
 		row.LogoUrl = &url
 		saved, err = q.UpdateInstitute(r.Context(), updateInstituteParams(row))
 		if err != nil {
-			_ = os.Remove(filepath.Join(wr.uploads, name))
+			wr.removeStored(r.Context(), &url)
 		}
 		return err
 	})

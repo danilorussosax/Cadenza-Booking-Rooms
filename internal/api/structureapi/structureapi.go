@@ -35,7 +35,9 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/checkin"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
 
@@ -58,7 +60,18 @@ type Deps struct {
 	// UploadsDir è la cartella dei file caricati, servita come /storage/<file>
 	// (backend/uploads della 1.x): logo dell'istituto e foto delle aule. Vuota:
 	// l'upload del logo risponde 500 e le cancellazioni non toccano il disco.
+	// Ignorata se c'è Files.
 	UploadsDir string
+
+	// Files è l'archivio dei file dell'istituto della richiesta
+	// (internal/storage): logo, foto delle aule e logo nei cartelli QR. Se
+	// impostato sostituisce UploadsDir e monta le rotte di images.go (foto
+	// delle aule, cartelli QR); nil → quelle rotte non esistono.
+	Files *storage.Files
+
+	// CheckIn sono le soglie di check-in stampate nel cartello QR (minuti di
+	// tolleranza); nil → checkin.Default.
+	CheckIn *checkin.Thresholds
 
 	// PublicBaseURL dà la base degli URL stampati nei QR di check-in
 	// (FRONTEND_URL della 1.x). Nil o vuota: protocollo e host della richiesta.
@@ -120,7 +133,8 @@ func Register(mux Mux, deps Deps) {
 	private("GET /api/structure/buildings/{id}", getBuilding)
 
 	registerWrites(mux, deps)
-	registerExtra(mux, deps) // reads_extra.go: le altre rotte di /api/structure
+	registerExtra(mux, deps)  // reads_extra.go: le altre rotte di /api/structure
+	registerImages(mux, deps) // images.go: foto delle aule e cartelli QR (con Deps.Files)
 }
 
 // requireIdentity è una seconda difesa dietro Authenticate: una rotta

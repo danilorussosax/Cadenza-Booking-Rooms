@@ -357,6 +357,25 @@ type Querier interface {
 	// bookings, rooms e buildings sono paranoid.
 	// User.findOne({ where: { icalTokenHash } }).
 	IcalUserByTokenHash(ctx context.Context, icaltokenhash *string) (IcalUserByTokenHashRow, error)
+	// POST /rooms/:id/photo: l'aula (findByPk, paranoid).
+	ImgRoomForPhoto(ctx context.Context, id int32) (Room, error)
+	// Foto delle aule e cartelli QR (internal/api/structureapi, images*.go).
+	//
+	// Le aule del cartello hanno l'edificio e il suo istituto come include
+	// facoltativi della 1.x (LEFT JOIN con il filtro paranoid nella ON): un
+	// edificio o un istituto cancellati danno NULL e il cartello usa "Sede" e
+	// "Conservatorio".
+	ImgRoomForQr(ctx context.Context, id int32) (ImgRoomForQrRow, error)
+	// GET /rooms/qr/download-all: ordine per nome dell'edificio e dell'aula
+	// (NULL in fondo, come ORDER BY ASC di PostgreSQL nella 1.x); l'id rende
+	// stabile l'ordine dei nomi uguali, che la 1.x lascia al piano di
+	// esecuzione.
+	ImgRoomsForQr(ctx context.Context) ([]ImgRoomsForQrRow, error)
+	// ensureRoomQrToken della 1.x per un lotto di aule: ids[i] riceve
+	// tokens[i] solo se non ha già un token di almeno 16 caratteri (una
+	// richiesta concorrente che l'ha appena creato vince). Restituisce i token
+	// effettivi delle aule indicate.
+	ImgSetMissingQrTokens(ctx context.Context, arg ImgSetMissingQrTokensParams) ([]ImgSetMissingQrTokensRow, error)
 	// loadCourseCodeToIdMap: i corsi attivi (l'ultimo con lo stesso codice
 	// vince nella Map, come nella 1.x).
 	ImpActiveCourseCodes(ctx context.Context) ([]ImpActiveCourseCodesRow, error)

@@ -17,6 +17,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
 
@@ -79,7 +80,7 @@ const (
 // ServeMux sceglie il pattern più specifico, come l'ordine di registrazione
 // della 1.x.
 func registerWrites(mux Mux, deps Deps) {
-	w := &writer{uploads: deps.UploadsDir, log: deps.Logger, baseURL: deps.PublicBaseURL}
+	w := newWriter(deps)
 	if w.log == nil {
 		w.log = slog.Default()
 	}
@@ -134,6 +135,7 @@ func registerWrites(mux Mux, deps Deps) {
 // writer porta le dipendenze delle scritture.
 type writer struct {
 	uploads string
+	files   *storage.Files // se impostato sostituisce uploads (images.go)
 	log     *slog.Logger
 	baseURL func(*http.Request) string
 }
