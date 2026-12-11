@@ -1,0 +1,212 @@
+# Cadenza 2.0 self-hosted: pubblicazione dell'immagine Docker su GHCR.
+#
+# - push di un tag v2.* (es. v2.0.0-beta.1, v2.0.0): verifica e pubblica;
+# - avvio manuale (workflow_dispatch) con push=false (default): solo build e
+#   verifica, per prova, da qualunque ramo; con push=true pubblica, ma solo
+#   se il workflow è avviato su un tag v2.*.
+#
+# Tag dell'immagine ghcr.io/<owner>/cadenza: la versione senza «v»
+# (2.0.0-beta.1, 2.0.1) sempre; «2.0» e «latest» solo per le versioni stabili
+# (senza suffisso di pre-release). Si pubblica solo se l'immagine amd64 passa
+# la stessa prova di fumo del job «Cadenza 2.0 · immagine self-hosted» di
+# ci.yml (deploy/selfhost/ci/smoke.sh: setup, avvio, 33 contratti HTTP).
+name: Immagine self-hosted
+
+on:
+  push:
+    tags:
+      - "v2.*"
+  workflow_dispatch:
+    inputs:
+      push:
+        description: "Pubblica su GHCR (solo se avviato su un tag v2.*)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: selfhost-image-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    name: Build amd64 e prova di fumo
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      commit: ${{ steps.meta.outputs.commit }}
+      created: ${{ steps.meta.outputs.created }}
+      licenses: ${{ steps.meta.outputs.licenses }}
+      tags: ${{ steps.meta.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Versione e tag
+        id: meta
+        env:
+          PUBLISH: ${{ github.event_name == 'push' || inputs.push }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if ! [[ "$GITHUB_REF_NAME" =~ ^v(2\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$ ]]; then
+              echo "::error::tag $GITHUB_REF_NAME non valido: atteso v2.X.Y o v2.X.Y-<pre-release>"
+              exit 1
+            fi
+            version="${BASH_REMATCH[1]}"
+          else
+            if [ "$PUBLISH" = true ]; then
+              echo "::error::si pubblica solo da un tag v2.*: avvia il workflow selezionando il tag"
+              exit 1
+            fi
+            version="2.0.0-dev.${GITHUB_SHA::7}"
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cadenza"
+          tags="$image:$version"
+          if [[ "$version" != *-* ]]; then
+            IFS=. read -r major minor _ <<<"$version"
+            tags+=$'\n'"$image:$major.$minor"$'\n'"$image:latest"
+          fi
+          # Licenza dal file LICENSE: identificatore SPDX se c'è, altrimenti
+          # LicenseRef-Proprietary per la licenza proprietaria di Cadenza.
+          licenses=$(grep -m1 -oE 'SPDX-License-Identifier: *[^ ]+' LICENSE | awk '{print $2}' || true)
+          if [ -z "$licenses" ]; then
+            if head -1 LICENSE | grep -qi proprietary; then licenses=LicenseRef-Proprietary; else licenses=NOASSERTION; fi
+          fi
+          {
+            echo "version=$version"
+            echo "commit=${GITHUB_SHA::7}"
+            # Data del commit, non dell'ora di build: le due build (verifica
+            # e pubblicazione) hanno gli stessi argomenti e condividono la cache.
+            echo "created=$(git log -1 --format=%cI)"
+            echo "licenses=$licenses"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >>"$GITHUB_OUTPUT"
+          {
+            echo "### Immagine self-hosted $version"
+            echo
+            echo "Pubblicazione: $PUBLISH"
+            echo
+            echo '```'
+            echo "$tags"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: e2e/package-lock.json
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build amd64 (caricata nel runner come cadenza:ci)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/selfhost/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: cadenza:ci
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=cadenza-selfhost
+          cache-to: type=gha,mode=max,scope=cadenza-selfhost
+
+      - name: Prova di fumo (setup, avvio, contratti)
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: deploy/selfhost/ci/smoke.sh run "$VERSION"
+
+      - name: Memoria a riposo
+        if: success()
+        run: deploy/selfhost/ci/smoke.sh stats
+
+      - name: Log dei container (in caso di errore)
+        if: failure()
+        run: deploy/selfhost/ci/smoke.sh logs
+
+      - name: Spegnimento
+        if: always()
+        run: deploy/selfhost/ci/smoke.sh down
+
+  pubblica:
+    name: Build multi-architettura e push su GHCR
+    needs: verifica
+    if: github.event_name == 'push' || inputs.push
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build linux/amd64 + linux/arm64 e push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/selfhost/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.verifica.outputs.tags }}
+          build-args: |
+            VERSION=${{ needs.verifica.outputs.version }}
+            COMMIT=${{ needs.verifica.outputs.commit }}
+            BUILD_DATE=${{ needs.verifica.outputs.created }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.verifica.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ needs.verifica.outputs.created }}
+            org.opencontainers.image.licenses=${{ needs.verifica.outputs.licenses }}
+          # Sull'indice multi-architettura: GHCR legge da qui sorgente,
+          # descrizione e licenza del pacchetto.
+          annotations: |
+            index:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            index:org.opencontainers.image.description=Cadenza 2.0 self-hosted: prenotazione aule e strumenti per i conservatori
+            index:org.opencontainers.image.version=${{ needs.verifica.outputs.version }}
+            index:org.opencontainers.image.revision=${{ github.sha }}
+            index:org.opencontainers.image.licenses=${{ needs.verifica.outputs.licenses }}
+          cache-from: type=gha,scope=cadenza-selfhost
+          cache-to: type=gha,mode=max,scope=cadenza-selfhost
+
+      - name: Riepilogo
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ needs.verifica.outputs.tags }}
+        run: |
+          {
+            echo "### Pubblicata"
+            echo
+            echo "Digest: \`$DIGEST\`"
+            echo
+            echo '```'
+            echo "$TAGS"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"

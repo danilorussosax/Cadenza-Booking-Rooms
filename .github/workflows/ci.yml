@@ -318,8 +318,6 @@ jobs:
     # contro il container, come li vede un conservatorio dopo l'installazione.
     name: Cadenza 2.0 · immagine self-hosted (Docker Compose)
     runs-on: ubuntu-24.04
-    env:
-      COMPOSE_FILES: -f docker-compose.yml -f docker-compose.ci.yml
     defaults:
       run:
         shell: bash
@@ -344,110 +342,23 @@ jobs:
             --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -t cadenza:ci .
 
-      - name: Contenuto dell'immagine
-        run: |
-          docker image ls cadenza:ci
-          docker run --rm cadenza:ci version | tee "$RUNNER_TEMP/version.txt"
-          grep -q "ci-${GITHUB_SHA::7}" "$RUNNER_TEMP/version.txt"
-          docker run --rm --entrypoint pg_dump cadenza:ci --version | grep -q ' 18\.'
-          docker run --rm --entrypoint psql cadenza:ci --version | grep -q ' 18\.'
-          test "$(docker run --rm --entrypoint id cadenza:ci -u)" = "10001"
-          docker run --rm --entrypoint ls cadenza:ci /app/web/index.html /app/docs/MANUALE_ADMIN.md /usr/local/bin/cadenza-core /usr/local/bin/cadenza-worker
-          docker image inspect cadenza:ci --format '{{json .Config.Labels}}' | grep -q '"org.opencontainers.image.version":"ci-'
-
-      - name: Configurazione del compose
-        working-directory: deploy/selfhost
-        run: |
-          {
-            echo "COMPOSE_PROFILES=postgres"
-            echo "PUBLIC_URL=http://cadenza.localhost:8080"
-            echo "CORE_PORT=8080"
-            echo "INSTITUTE_NAME=Conservatorio E2E"
-            echo "INSTITUTE_TIMEZONE=Europe/Rome"
-            echo "ADMIN_EMAIL=admin@test.local"
-            echo "ADMIN_PASSWORD=Password1!"
-            echo "ADMIN_FIRST_NAME=Admin"
-            echo "ADMIN_LAST_NAME=E2E"
-            echo "SETUP_DEFAULT_DATA=false"
-            echo "JWT_SECRET=ci-selfhost-0123456789abcdef0123456789abcdef"
-            echo "SETTINGS_ENCRYPTION_KEY=ci-selfhost-impostazioni-0123456789abcdef"
-            echo "POSTGRES_PASSWORD=ciselfhost0123456789"
-          } > .env
-          docker compose $COMPOSE_FILES config --quiet
-          echo "127.0.0.1 cadenza.localhost" | sudo tee -a /etc/hosts
-
-      - name: PostgreSQL e setup (due volte, idempotente)
-        working-directory: deploy/selfhost
-        run: |
-          docker compose $COMPOSE_FILES up -d --wait postgres
-          docker compose $COMPOSE_FILES run --rm -T setup
-          docker compose $COMPOSE_FILES run --rm -T setup | tee "$RUNNER_TEMP/setup2.log"
-          grep -q "già presente, non modificato" "$RUNNER_TEMP/setup2.log"
-
-      - name: Seed dei test di contratto sull'istituto del setup
-        # Gli stessi utenti, aule e regole del seed E2E (cadenza-dev
-        # bootstrap), caricati sull'unico istituto dal runner.
-        env:
-          CADENZA_MODE: selfhost
-          PUBLIC_URL: http://cadenza.localhost:8080
-          PLATFORM_DATABASE_URL: postgres://cadenza:ciselfhost0123456789@127.0.0.1:55432/cadenza_platform?sslmode=disable
-          BOOTSTRAP_ADMIN_DATABASE_URL: postgres://cadenza:ciselfhost0123456789@127.0.0.1:55432/postgres?sslmode=disable
-          JWT_SECRET: ci-selfhost-0123456789abcdef0123456789abcdef
-          BCRYPT_COST: "4"
-        run: go run ./cmd/cadenza-dev bootstrap
-
-      - name: Avvio di core e worker
-        working-directory: deploy/selfhost
-        run: |
-          # --wait solo sul core: il worker non espone HTTP e non ha un
-          # healthcheck; si controlla che resti in esecuzione senza riavvii.
-          docker compose $COMPOSE_FILES up -d --wait core
-          docker compose $COMPOSE_FILES up -d worker
-          sleep 10
-          state=$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$(docker compose $COMPOSE_FILES ps -q worker)")
-          echo "worker: $state"
-          [ "$state" = "running 0" ]
-          docker compose $COMPOSE_FILES ps
-
-      - name: Interfaccia web, API e host
-        run: |
-          base=http://cadenza.localhost:8080
-          curl -fsS "$base/api/health" | grep -q '"status":"ok"'
-          curl -fsS -D "$RUNNER_TEMP/index.h" "$base/prenotazioni" -o "$RUNNER_TEMP/index.html"
-          grep -qi '^cache-control: no-cache, no-store, must-revalidate' "$RUNNER_TEMP/index.h"
-          grep -qi "^content-security-policy: default-src 'self'" "$RUNNER_TEMP/index.h"
-          grep -qi '<div id="root">' "$RUNNER_TEMP/index.html"
-          asset=$(grep -o '/assets/[^"]*\.js' "$RUNNER_TEMP/index.html" | head -1)
-          curl -fsS -D - -o /dev/null "$base$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable'
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/rotta-inesistente")" = "404"
-          curl -s "$base/api/rotta-inesistente" | grep -q '"code":"NOT_FOUND"'
-          # Un host diverso da PUBLIC_URL non apre l'istituto.
-          curl -s -H 'Host: altro.example.it' http://127.0.0.1:8080/api/structure/rooms | grep -q TENANT_NOT_FOUND
-
-      - name: Contratti HTTP (33) contro il container
-        run: |
-          npm --prefix e2e ci
-          CONTRACT_BASE_URL=http://cadenza.localhost:8080 CI=true npm --prefix e2e run test:contract:go
+      # Contenuto dell'immagine, compose con PostgreSQL interno, setup (due
+      # volte), seed, avvio, controlli HTTP e 33 contratti: gli stessi passi
+      # che selfhost-image.yml esegue prima di pubblicare un rilascio.
+      - name: Prova di fumo (setup, avvio, contratti)
+        run: deploy/selfhost/ci/smoke.sh run "ci-${GITHUB_SHA::7}"
 
       - name: Memoria a riposo
         if: success()
-        run: |
-          sleep 20
-          docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
+        run: deploy/selfhost/ci/smoke.sh stats
 
       - name: Log dei container (in caso di errore)
         if: failure()
-        working-directory: deploy/selfhost
-        run: |
-          docker compose $COMPOSE_FILES ps -a || true
-          docker compose $COMPOSE_FILES logs --no-color --timestamps || true
+        run: deploy/selfhost/ci/smoke.sh logs
 
       - name: Spegnimento
         if: always()
-        working-directory: deploy/selfhost
-        run: |
-          docker compose $COMPOSE_FILES down -v --remove-orphans || true
-          docker image rm cadenza:ci || true
+        run: deploy/selfhost/ci/smoke.sh down
 
   manuali:
     # PDF dei manuali dal Markdown di docs/ (stesso testo della pagina Aiuto):
