@@ -89,10 +89,13 @@ jobs:
     # principale gira su SQLite in-memory: questi test sono "skipped" lì e
     # vengono eseguiti separatamente qui.
     name: Backend · Postgres-only tests
+    # PostgreSQL 18 come in produzione (VPS: 18.7). Il client (pg_dump, psql)
+    # ha la stessa versione del server: un pg_dump più recente scrive
+    # parametri che un server più vecchio rifiuta al ripristino.
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: cadenza
           POSTGRES_PASSWORD: cadenza
@@ -128,6 +131,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Client PostgreSQL 18 (stessa versione del server)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          echo "PG_DUMP_PATH=/usr/lib/postgresql/18/bin/pg_dump" >> "$GITHUB_ENV"
+          echo "PSQL_PATH=/usr/lib/postgresql/18/bin/psql" >> "$GITHUB_ENV"
 
       - name: Run Postgres-only tests
         run: npx vitest run postgres.test.js tests/integration/excludeConstraint.test.js tests/integration/monteOreWorkflow.test.js tests/integration/release120.test.js tests/integration/academicYearLifecycle.test.js
@@ -198,7 +209,7 @@ jobs:
     # CADENZA_TEST_DATABASE_URL quei test vengono saltati.
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: cadenza
           POSTGRES_PASSWORD: cadenza

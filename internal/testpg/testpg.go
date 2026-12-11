@@ -1,7 +1,7 @@
 // Package testpg crea database PostgreSQL temporanei per i test d'integrazione.
 //
 // I test girano solo se è impostata CADENZA_TEST_DATABASE_URL (in CI c'è un
-// servizio Postgres 16; in locale un cluster qualsiasi su cui l'utente può
+// servizio Postgres 18 (la versione di produzione); in locale un cluster qualsiasi su cui l'utente può
 // fare CREATE DATABASE), altrimenti vengono saltati.
 package testpg
 

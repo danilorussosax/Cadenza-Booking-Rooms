@@ -1617,7 +1617,10 @@ Tabella con **File**, **Creato**, **Dimensione** e le azioni:
 - 📥 **Scarica** — scarica l'archivio del backup
 - 🗑 **Elimina** (con conferma)
 
-In header: **Backup adesso** e **Carica backup esterno**.
+Nella barra in alto trovi **Backup adesso** e **Carica backup esterno**.
+
+- **Backup adesso**: se è già in corso un backup, attendi che termini e riprova. Non parte una seconda operazione.
+- **Carica backup esterno**: seleziona un archivio `.tar.gz` creato da Cadenza. Se il file è illeggibile o contiene elementi non ammessi, il caricamento viene rifiutato. Usa una copia integra generata dall’applicazione.
 
 > **Ripristino**: dalla 1.20 il ripristino **non si fa più dal pannello**. Il pulsante **Ripristina** è ancora visibile, ma risponde «Il ripristino è consentito solo a servizio offline.». Ripristinare mentre l'applicazione è in funzione non è sicuro: il personale tecnico deve fermare il servizio sul server e lanciare il ripristino da lì. Prima di sovrascrivere, la procedura salva in automatico uno snapshot dello stato attuale. Il database non viene mai ripristinato dai deploy.
 

@@ -17,6 +17,32 @@ const { resolvePgDump } = require('../../lib/pgBin');
 
 const isPostgres = sequelize.getDialect() === 'postgres';
 
+async function serverMajor() {
+  const [rows] = await sequelize.query("SELECT current_setting('server_version_num')::int AS v");
+  return Math.floor(rows[0].v / 10000);
+}
+
+/**
+ * pg_dump della stessa versione principale del server: un pg_dump più
+ * recente scrive parametri (es. transaction_timeout, dalla 17) che un server
+ * più vecchio rifiuta al ripristino. Come in produzione, dove client e server
+ * coincidono.
+ */
+function pgDumpForServer(major) {
+  const resolved = resolvePgDump();
+  const out = execFileSync(resolved, ['--version']).toString();
+  const m = /(\d+)(?:\.\d+)?/.exec(out);
+  if (m && Number(m[1]) === major) return resolved;
+  for (const candidate of [
+    `/usr/lib/postgresql/${major}/bin/pg_dump`,
+    `/Library/PostgreSQL/${major}/bin/pg_dump`,
+    `/opt/homebrew/opt/postgresql@${major}/bin/pg_dump`,
+  ]) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return resolved;
+}
+
 function makeArchive(dir, sql) {
   const src = fs.mkdtempSync(path.join(dir, 'src-'));
   fs.writeFileSync(path.join(src, 'manifest.json'), JSON.stringify({ dialect: 'postgres' }));
@@ -61,7 +87,7 @@ describe.skipIf(!isPostgres)('restore PostgreSQL: controllo del dump', () => {
     const cfg = sequelize.config;
     const sqlPath = path.join(temp, 'dump.sql');
     execFileSync(
-      resolvePgDump(),
+      pgDumpForServer(await serverMajor()),
       [
         '-h',
         cfg.host,

@@ -7,7 +7,7 @@
 #   • Xcode Command Line Tools  → richiesto da Homebrew + node-gyp
 #   • Homebrew                  → package manager
 #   • Node.js (≥ 20)            → runtime
-#   • PostgreSQL 16             → database (avviato come servizio brew)
+#   • PostgreSQL 18             → database (avviato come servizio brew)
 #   • git                       → di solito già presente con Xcode CLT
 #   • dipendenze npm            → root + backend + frontend (npm install)
 #   • backend/.env              → generato se mancante con valori di dev
@@ -52,7 +52,7 @@ set -euo pipefail
 DB_NAME="cadenza_dev"
 DB_USER="cadenza"
 DB_PASSWORD=""              # se vuoto, generato randomicamente al primo run
-PG_VERSION="16"
+PG_VERSION="18"
 NODE_VERSION="20"
 ASSUME_YES=0
 DRY_RUN=0

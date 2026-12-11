@@ -317,7 +317,7 @@ UI completamente tradotta in **italiano** (default), **inglese**, **spagnolo**, 
 
 | Componente    | Tecnologia                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database      | PostgreSQL 16 (con `EXCLUDE` constraint anti-overlap)                                                                                                                       |
+| Database      | PostgreSQL 18 (con `EXCLUDE` constraint anti-overlap)                                                                                                                       |
 | Reverse proxy | nginx + Let's Encrypt (cert. via certbot)                                                                                                                                   |
 | Deploy        | VPS Ubuntu 24.04 — script `install.sh` idempotente                                                                                                                          |
 | Operations    | `pg-tune-4gb.sh` (Postgres tuning idempotente per VPS piccole, `ALTER SYSTEM` reversibile) · `KIOSK_IP_ALLOWLIST.md` (restrizione nginx del kiosk) · dashboard `/admin/ops` |
@@ -384,14 +384,14 @@ Cadenza/
 ### Prerequisiti
 
 - Node.js `^20.19.0 || ^22.13.0 || >=24.0.0` (consigliato 22)
-- PostgreSQL 16 (consigliato in produzione) **oppure** SQLite (default in sviluppo, zero-config)
+- PostgreSQL 18 (consigliato in produzione) **oppure** SQLite (default in sviluppo, zero-config)
 - npm ≥ 9
 
 ### Sviluppo
 
 #### Setup automatico macOS (consigliato)
 
-Lo script `scripts/setup-macos.sh` installa o aggiorna **tutto** lo stack in una volta sola: Xcode CLT, Node ≥ 20, PostgreSQL 16, git, dipendenze npm dei 3 workspace, `backend/.env` con secret generati, utente + database Postgres, schema iniziale e seeder admin.
+Lo script `scripts/setup-macos.sh` installa o aggiorna **tutto** lo stack in una volta sola: Xcode CLT, Node ≥ 20, PostgreSQL 18, git, dipendenze npm dei 3 workspace, `backend/.env` con secret generati, utente + database Postgres, schema iniziale e seeder admin.
 
 ```bash
 # Default: Homebrew (mainstream)
