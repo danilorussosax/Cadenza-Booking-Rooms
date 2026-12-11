@@ -290,13 +290,18 @@ var testEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"
 func testEscape(s string) string { return testEscaper.Replace(s) }
 
 // smtpHumanError è smtpHumanError della 1.x: un messaggio comprensibile per
-// gli errori SMTP più comuni.
+// gli errori SMTP più comuni. Oltre ai messaggi di Node riconosce quelli
+// equivalenti di Go (net, crypto/tls, go-mail), che SMTPSender restituisce.
 func smtpHumanError(msg string) string {
 	switch {
 	case reMismatch.MatchString(msg):
 		return "Mismatch porta/protocollo SMTP. Tipicamente: porta 465 richiede TLS implicito (secure ON); porta 587 richiede STARTTLS (secure OFF). Verifica la combinazione."
 	case reDNS.MatchString(msg):
-		if m := reNotFoundHost.FindStringSubmatch(msg); m != nil {
+		m := reNotFoundHost.FindStringSubmatch(msg)
+		if m == nil {
+			m = reLookupHost.FindStringSubmatch(msg)
+		}
+		if m != nil {
 			host := m[1]
 			if reTypo.MatchString(host) {
 				return `Host SMTP non raggiungibile (DNS): "` + host + `". Sembra un typo: forse intendevi "smtp.` + host[5:] + `"?`
@@ -306,6 +311,8 @@ func smtpHumanError(msg string) string {
 		return "Host SMTP non raggiungibile (DNS). Controlla il nome del server."
 	case reConn.MatchString(msg):
 		return "Connessione rifiutata o scaduta. Verifica host, porta e firewall."
+	case reGoCert.MatchString(msg):
+		return "Certificato TLS non verificabile (self-signed). Contatta il provider SMTP."
 	case reAuth.MatchString(msg):
 		return `Autenticazione SMTP fallita: username o password errati (per Google/Microsoft serve una "App password").`
 	case reCert.MatchString(msg):
@@ -315,11 +322,14 @@ func smtpHumanError(msg string) string {
 }
 
 var (
-	reMismatch     = regexp.MustCompile(`(?i)wrong version number|SSL routines|unsupported protocol`)
-	reDNS          = regexp.MustCompile(`(?i)getaddrinfo|ENOTFOUND`)
+	reMismatch     = regexp.MustCompile(`(?i)wrong version number|SSL routines|unsupported protocol|first record does not look like a TLS handshake`)
+	reDNS          = regexp.MustCompile(`(?i)getaddrinfo|ENOTFOUND|no such host`)
+	reLookupHost   = regexp.MustCompile(`(?i)lookup ([^\s:]+)(?: on \S+)?: no such host`)
 	reNotFoundHost = regexp.MustCompile(`(?i)ENOTFOUND[\t\n\v\f\r \x{a0}\x{feff}]+([^\t\n\v\f\r \x{a0}\x{feff}]+)`)
 	reTypo         = regexp.MustCompile(`(?i)^smpt\.`)
-	reConn         = regexp.MustCompile(`(?i)ECONNREFUSED|ETIMEDOUT|ECONNRESET`)
+	reConn         = regexp.MustCompile(`(?i)ECONNREFUSED|ETIMEDOUT|ECONNRESET|connection refused|i/o timeout|connection reset|deadline exceeded`)
 	reAuth         = regexp.MustCompile(`(?i)535|EAUTH|auth`)
 	reCert         = regexp.MustCompile(`(?i)self.signed|unable to verify`)
+	// reGoCert va prima di reAuth: "unknown authority" contiene "auth".
+	reGoCert = regexp.MustCompile(`x509:`)
 )

@@ -9,17 +9,18 @@ import (
 	"time"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox/smtptest"
 )
 
-func fakeConfig(s *fakeSMTP) outbox.SMTPConfig {
-	host, port := s.addr()
+func fakeConfig(s *smtptest.Server) outbox.SMTPConfig {
+	host, port := s.Addr()
 	return outbox.SMTPConfig{Host: host, Port: port, FromName: "Conservatorio Prova", FromAddress: "segreteria@prova.test"}
 }
 
 func TestGoMailSenderConServerFinto(t *testing.T) {
-	s := startFakeSMTP(t)
-	s.reject("ignoto@prova.test", "550 5.1.1 utente sconosciuto")
-	s.reject("pieno@prova.test", "452 4.2.2 casella piena")
+	s := smtptest.Start(t)
+	s.Reject("ignoto@prova.test", "550 5.1.1 utente sconosciuto")
+	s.Reject("pieno@prova.test", "452 4.2.2 casella piena")
 
 	ctx := context.Background()
 	sess, err := outbox.GoMailSender{Timeout: 5 * time.Second}.Dial(ctx, fakeConfig(s))
@@ -53,14 +54,14 @@ func TestGoMailSenderConServerFinto(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := s.mails()
+	got := s.Mails()
 	if len(got) != 2 {
 		t.Fatalf("ricevute %d mail, attese 2", len(got))
 	}
 	if got[0].From != "segreteria@prova.test" || len(got[0].To) != 1 || got[0].To[0] != "mario@prova.test" {
 		t.Fatalf("busta: %+v", got[0])
 	}
-	p := parseMail(t, got[0].Data)
+	p := smtptest.Parse(t, got[0].Data)
 	if p.From != `"Conservatorio Prova" <segreteria@prova.test>` || p.To != "<mario@prova.test>" ||
 		p.ReplyTo != "<risposte@prova.test>" || p.Subject != msg.Subject || p.ContentType != "text/html" ||
 		strings.TrimSpace(p.HTML) != html {

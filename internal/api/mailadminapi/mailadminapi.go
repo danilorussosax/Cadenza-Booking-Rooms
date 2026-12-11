@@ -23,10 +23,11 @@
 // SETTINGS_ENCRYPTION_KEY o JWT_SECRET), quindi le due versioni leggono le
 // stesse righe.
 //
-// Fuori da questo pacchetto: la connessione SMTP. La verifica (/health) e
-// gli invii di prova passano da Deps.Sender; il worker di invio dell'outbox
-// arriverà dopo. Il retry dell'outbox non invia nulla: rimette la riga in
-// coda, come la 1.x.
+// La verifica (/health) e gli invii di prova passano da Deps.Sender:
+// SMTPSender è quello reale, con lo stesso trasporto del worker delle mail
+// (outbox.GoMailSender) sulla configurazione risolta qui (mail_settings
+// dell'istituto, altrimenti Deps.EnvSMTP). Il retry dell'outbox non invia
+// nulla: rimette la riga in coda, come la 1.x, e la spedisce il worker.
 //
 // Differenze volute rispetto alla 1.x:
 //
@@ -84,8 +85,8 @@ type Sender interface {
 	Send(ctx context.Context, cfg SMTPConfig, msg Message) error
 }
 
-// ErrSenderUnavailable è l'errore del Sender predefinito: in questa fase la
-// 2.0 non apre connessioni SMTP.
+// ErrSenderUnavailable è l'errore del Sender predefinito (Deps.Sender nil):
+// nessuna connessione SMTP, per i test che non ne hanno bisogno.
 var ErrSenderUnavailable = errors.New("invio SMTP non disponibile in questa versione")
 
 type unavailableSender struct{}

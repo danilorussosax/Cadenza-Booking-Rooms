@@ -61,6 +61,12 @@ func TestSmtpHumanError(t *testing.T) {
 		"ssl3_get_record:wrong version number":         "Mismatch porta/protocollo SMTP. Tipicamente: porta 465 richiede TLS implicito (secure ON); porta 587 richiede STARTTLS (secure OFF). Verifica la combinazione.",
 		"self signed certificate in certificate chain": "Certificato TLS non verificabile (self-signed). Contatta il provider SMTP.",
 		"qualcos'altro":                                "qualcos'altro",
+		// Gli stessi errori come li scrive Go (SMTPSender).
+		"connessione SMTP fallita: dial failed: dial tcp: lookup smpt.gmail.com on 1.1.1.1:53: no such host": `Host SMTP non raggiungibile (DNS): "smpt.gmail.com". Sembra un typo: forse intendevi "smtp.gmail.com"?`,
+		"connessione SMTP fallita: dial failed: dial tcp 127.0.0.1:1: connect: connection refused":           "Connessione rifiutata o scaduta. Verifica host, porta e firewall.",
+		"connessione SMTP fallita: dial failed: dial tcp 10.0.0.1:587: i/o timeout":                          "Connessione rifiutata o scaduta. Verifica host, porta e firewall.",
+		"tls: first record does not look like a TLS handshake":                                               "Mismatch porta/protocollo SMTP. Tipicamente: porta 465 richiede TLS implicito (secure ON); porta 587 richiede STARTTLS (secure OFF). Verifica la combinazione.",
+		"tls: failed to verify certificate: x509: certificate signed by unknown authority":                   "Certificato TLS non verificabile (self-signed). Contatta il provider SMTP.",
 	}
 	for in, want := range cases {
 		if got := smtpHumanError(in); got != want {

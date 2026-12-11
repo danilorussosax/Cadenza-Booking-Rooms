@@ -10,6 +10,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/outbox/smtptest"
 )
 
 const leaseTTL = config.DefaultMailOutboxClaimTTL
@@ -450,9 +451,9 @@ func TestIntegrazioneEquitaFraIstituti(t *testing.T) {
 
 func TestIntegrazioneEndToEndSMTPFinto(t *testing.T) {
 	tn := newTenant(t)
-	srv := startFakeSMTP(t)
-	srv.reject("ignoto@prova.test", "550 5.1.1 <ignoto@prova.test>: utente sconosciuto")
-	host, port := srv.addr()
+	srv := smtptest.Start(t)
+	srv.Reject("ignoto@prova.test", "550 5.1.1 <ignoto@prova.test>: utente sconosciuto")
+	host, port := srv.Addr()
 	setSMTP(t, tn.pool, host, port, "")
 	exec(t, tn.pool, `INSERT INTO users (email, "firstName", "lastName", "createdAt", "updatedAt") VALUES ('ignoto@prova.test', 'Ignoto', 'Utente', now(), now())`)
 
@@ -472,14 +473,14 @@ func TestIntegrazioneEndToEndSMTPFinto(t *testing.T) {
 	if s := getRow(t, tn.pool, id); s.Status != "sent" || s.SentAt == nil {
 		t.Fatalf("riga: %+v", s)
 	}
-	mails := srv.mails()
+	mails := srv.Mails()
 	if len(mails) != 1 {
 		t.Fatalf("ricevute %d", len(mails))
 	}
 	if mails[0].From != "segreteria@prova.test" || len(mails[0].To) != 1 || mails[0].To[0] != "mario@prova.test" {
 		t.Fatalf("busta %+v", mails[0])
 	}
-	p := parseMail(t, mails[0].Data)
+	p := smtptest.Parse(t, mails[0].Data)
 	if p.From != `"Conservatorio Prova" <segreteria@prova.test>` || p.To != "<mario@prova.test>" ||
 		p.ReplyTo != "<risposte@prova.test>" || p.Subject != subject || p.ContentType != "text/html" ||
 		strings.TrimSpace(p.HTML) != html {

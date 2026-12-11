@@ -34,6 +34,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	netmail "net/mail"
 	"os"
 	"path/filepath"
 	"slices"
@@ -347,6 +348,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			Origins:     origins.FromRequest,
 			Codes:       codes,
 			EnvSMTP:     secMail.SMTP.Host != "",
+			MailAdmin:   mailAdminSMTP(secMail),
 			Web:         webUI,
 			SelfHost:    cfg.Mode == config.ModeSelfHost,
 		}, extra...),
@@ -425,6 +427,10 @@ type routeDeps struct {
 	Codes authapi.CodeSender
 	// EnvSMTP dice se c'è un SMTP di ripiego dall'ambiente (SMTP_HOST).
 	EnvSMTP bool
+	// MailAdmin è la connessione SMTP dell'amministrazione della posta
+	// (verifica e invii di prova) con il ripiego SMTP_*; zero → nessun
+	// invio possibile (mailadminapi.ErrSenderUnavailable).
+	MailAdmin mailAdmin
 	// Web serve l'interfaccia (WEB_DIR); nil = solo API.
 	Web *web.Handler
 	// SelfHost dice se l'installazione è self-hosted (CADENZA_MODE=selfhost):
@@ -558,6 +564,8 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 	mailadminapi.Register(tenant, mailadminapi.Deps{
 		Authenticate:   d.Stack.RequireUser,
 		SettingsSecret: d.SettingsSecret,
+		Sender:         d.MailAdmin.Sender,
+		EnvSMTP:        d.MailAdmin.Env,
 	})
 
 	// Prenotazioni: check-in, concerti (con le locandine), approvazioni,
@@ -634,6 +642,26 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		rt.Web(d.Web, web.Accepts)
 	}
 	return rt.Handler()
+}
+
+// mailAdmin sono la connessione SMTP e il ripiego SMTP_* di mailadminapi.
+type mailAdmin struct {
+	Sender mailadminapi.Sender
+	Env    *mailadminapi.SMTPConfig
+}
+
+// mailAdminSMTP compone mailAdmin con lo stesso trasporto del worker e
+// delle mail di sicurezza (go-mail, timeout SECURITY_MAIL_TIMEOUT). La
+// configurazione è quella dell'istituto della richiesta (mail_settings),
+// in self-hosted come in SaaS, con il ripiego SMTP_* del processo.
+func mailAdminSMTP(sm config.SecurityMail) mailAdmin {
+	out := mailAdmin{Sender: mailadminapi.SMTPSender{Timeout: sm.Timeout}}
+	if e := sm.SMTP; e.Host != "" {
+		from := (&netmail.Address{Name: e.FromName, Address: e.FromAddress}).String()
+		out.Env = &mailadminapi.SMTPConfig{Host: e.Host, Port: e.Port, Secure: e.Secure,
+			Username: e.User, Password: e.Password, From: from}
+	}
+	return out
 }
 
 // opsDeps sono le dipendenze del pannello operativo. In SaaS macchina,
