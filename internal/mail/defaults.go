@@ -71,6 +71,15 @@ var Defaults = map[string]Template{
 			commonRows,
 		),
 	},
+	KindReminder: {
+		Subject: "Promemoria · La tua prenotazione tra 1 ora · {{institute.name}}",
+		BodyHTML: wrap(
+			`<span class="pill pill-info">PROMEMORIA</span>`,
+			"La tua sessione inizia tra circa 1 ora",
+			"Ciao {{user.firstName}}, ti ricordiamo l'appuntamento di oggi:",
+			commonRows,
+		),
+	},
 	"cancellation": {
 		Subject: "Prenotazione annullata · {{institute.name}}",
 		BodyHTML: wrap(

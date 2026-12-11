@@ -14,6 +14,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // KindClaim è il kind della mail al candidato avvisato.
@@ -71,7 +72,8 @@ var ClaimTemplate = mail.Template{
 // Lo zero value è utilizzabile.
 type MailNotifier struct {
 	// BaseURL è FRONTEND_URL (o APP_URL) della 1.x: rende assoluto claimUrl
-	// e vale {{baseUrl}} nei modelli.
+	// e vale {{baseUrl}} nei modelli. L'origine dell'istituto nel contesto
+	// (tenanturl) ha la precedenza.
 	BaseURL string
 	// EnvSMTP dice se c'è un SMTP configurato fuori dal database (SMTP_HOST
 	// della 1.x): con la posta del database spenta la mail parte lo stesso.
@@ -173,14 +175,15 @@ func (m *MailNotifier) WaitlistClaim(ctx context.Context, db tenantdb.DBTX, entr
 		return fmt.Errorf("waitlist: lettura dell'aula: %w", err)
 	}
 
-	base := strings.TrimSuffix(m.BaseURL, "/")
+	baseURL := tenanturl.Base(ctx, m.BaseURL) // origine dell'istituto (tenanturl)
+	base := strings.TrimSuffix(baseURL, "/")
 	extra := map[string]string{
 		"claimUrl":  base + "/waitlist/claim/" + strconv.FormatInt(entryID, 10),
 		"expiresAt": formatNotification(expiresAt.In(loc)),
 	}
 	recipient := mail.Recipient{FirstName: user.FirstName, LastName: user.LastName, Email: user.Email, Matricola: deref(user.Matricola)}
 	now := m.now()
-	vars := mail.BookingContext(recipient, data, inst, loc, now, m.BaseURL, extra)
+	vars := mail.BookingContext(recipient, data, inst, loc, now, baseURL, extra)
 
 	tpl := ClaimTemplate
 	row, err := q.MailTemplateByKind(ctx, KindClaim)

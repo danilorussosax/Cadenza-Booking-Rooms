@@ -41,7 +41,7 @@ const frontendURL = "https://aule.example.it/"
 type caso1x struct {
 	nome    string
 	setup   []string
-	op      string // "booking" | "admins"
+	op      string // "booking" | "reminder" | "admins"
 	booking string
 	kind    booking.MailKind
 	// serie: per "admins", le prenotazioni passate al Go; la 1.x riceve la
@@ -103,6 +103,32 @@ func casiConfronto1x(f *fixture) []caso1x {
 		{"lunga", booking.MailConfirmation, 1},
 	} {
 		add(caso1x{nome: fmt.Sprintf("%s/%s", c.kind, c.booking), op: "booking", booking: c.booking, kind: c.kind, righe: c.righe})
+	}
+
+	// Promemoria (job "reminder" del worker): utente intero, matricola compresa.
+	for _, c := range []struct {
+		booking string
+		righe   int
+		setup   []string
+	}{
+		{"base", 1, nil},
+		{"lunga", 1, nil},
+		{"annullata", 1, nil},
+		{"ghostEsplicitoSi", 1, []string{tpl(mail.KindReminder, soggetto, tuttoIlContesto, true)}},
+		{"nullPref", 1, nil},
+		{"noEmail", 0, nil},
+		{"utenteCancellato", 0, nil},
+		{"prenotazioneCancellata", 0, nil},
+		{"rimbalzato", 0, nil},
+		{"aulaCancellata", 1, nil},
+		{"base", 0, []string{`UPDATE users SET "notifyOnReminder" = false WHERE email = 'mario@test.local'`}},
+		{"base", 1, []string{`UPDATE users SET "notifyOnReminder" = NULL WHERE email = 'mario@test.local'`}},
+	} {
+		nome := "reminder/" + c.booking
+		if len(c.setup) > 0 {
+			nome += fmt.Sprintf("/variante %d", len(casi))
+		}
+		add(caso1x{nome: nome, op: "reminder", booking: c.booking, righe: c.righe, setup: c.setup})
 	}
 
 	// Istituto, impostazioni, coda.
@@ -187,9 +213,12 @@ func TestIntegrazioneConfronto1xMail(t *testing.T) {
 
 			// 1.x
 			cmd := map[string]any{"op": c.op, "now": now.Format(time.RFC3339Nano)}
-			if c.op == "booking" {
+			switch c.op {
+			case "booking":
 				cmd["id"], cmd["kind"] = f.bookings[c.booking], c.kind
-			} else {
+			case "reminder":
+				cmd["id"] = f.bookings[c.booking]
+			default:
 				cmd["id"] = f.bookings[c.serie[0]]
 			}
 			res := node.run(t, cmd)
@@ -200,8 +229,11 @@ func TestIntegrazioneConfronto1xMail(t *testing.T) {
 
 			// 2.0
 			f.inTx(t, func(tx pgx.Tx) error {
-				if c.op == "booking" {
+				switch c.op {
+				case "booking":
 					return m.BookingEmail(ctx, tx, f.bookings[c.booking], c.kind)
+				case "reminder":
+					return m.Reminder(ctx, tx, f.bookings[c.booking])
 				}
 				var list []int64
 				for _, k := range c.serie {

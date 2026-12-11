@@ -34,6 +34,7 @@ dayjs.locale('it');
 
 const KINDS = [
   'confirmation',
+  'reminder',
   'cancellation',
   'ghost_cancellation',
   'booking_pending_admin',

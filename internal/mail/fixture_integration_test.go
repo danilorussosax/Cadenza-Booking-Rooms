@@ -172,6 +172,7 @@ func (f *fixture) resetMutable(t testing.TB) {
 	mustExec(t, f.pool, `DELETE FROM mail_settings`)
 	mustExec(t, f.pool, `UPDATE institutes SET timezone = 'Europe/Rome', copyright = NULL, name = $1, "deletedAt" = NULL`, nomeIstituto)
 	mustExec(t, f.pool, `UPDATE users SET "emailBouncedAt" = NULL, "emailNotifications" = true WHERE email IN ('admin1@test.local', 'admin2@test.local')`)
+	mustExec(t, f.pool, `UPDATE users SET "notifyOnReminder" = true`)
 }
 
 // outboxRow sono le colonne di mail_outbox confrontate (tutte tranne id e

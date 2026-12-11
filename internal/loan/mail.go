@@ -13,6 +13,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // Mailer accoda le mail del prestito in mail_outbox come
@@ -27,7 +28,8 @@ import (
 // emailNotifications e manda la mail anche a chi ha disattivato le
 // notifiche; qui la preferenza è rispettata, come per le prenotazioni.
 type Mailer struct {
-	// BaseURL è FRONTEND_URL della 1.x: {{baseUrl}} nei modelli.
+	// BaseURL è FRONTEND_URL della 1.x: {{baseUrl}} nei modelli; l'origine
+	// dell'istituto nel contesto (tenanturl) ha la precedenza.
 	BaseURL string
 	// Location è il fuso usato se Institute.timezone è vuoto; nil →
 	// Europe/Rome.
@@ -192,7 +194,7 @@ func (m *Mailer) commonContext(ctx context.Context, q *tenantdb.Queries, now tim
 			"date":     n.Format("02/01/2006"),
 			"time":     n.Format("15:04"),
 		},
-		"baseUrl": strings.TrimSuffix(m.BaseURL, "/"),
+		"baseUrl": strings.TrimSuffix(tenanturl.Base(ctx, m.BaseURL), "/"),
 	}, loc, nil
 }
 

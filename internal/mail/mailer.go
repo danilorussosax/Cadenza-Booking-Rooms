@@ -28,6 +28,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // DefaultTimeZone è il fuso usato quando l'istituto non ne indica uno
@@ -64,6 +65,9 @@ const (
 // utilizzabile.
 type Mailer struct {
 	// BaseURL è FRONTEND_URL (o APP_URL) della 1.x: {{baseUrl}} nei modelli.
+	// L'origine dell'istituto nel contesto (tenanturl.WithBase, messa dal
+	// core e dal worker) ha la precedenza; il campo resta per i test e come
+	// ripiego. Nel core multi-istituto va lasciato vuoto.
 	BaseURL string
 	// Location è il fuso usato se Institute.timezone è vuoto; nil → Europe/Rome.
 	Location *time.Location
@@ -268,7 +272,7 @@ func (m *Mailer) send(ctx context.Context, q *tenantdb.Queries, kind string, to,
 			data.Room.BuildingName = b.BuildingName
 		}
 	}
-	vars := BookingContext(about, data, inst, loc, now, m.BaseURL, extra)
+	vars := BookingContext(about, data, inst, loc, now, tenanturl.Base(ctx, m.BaseURL), extra)
 
 	tpl, err := templateFor(ctx, q, kind)
 	if err != nil {
