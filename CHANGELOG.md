@@ -10,6 +10,114 @@ Le versioni seguono [Semantic Versioning](https://semver.org/lang/it/):
 - **MINOR**: nuove feature backward-compatible
 - **PATCH**: bug fix e ottimizzazioni interne
 
+## [1.23.3] — 11 dicembre 2026
+
+Correzioni di sicurezza e di affidabilità, emerse portando Cadenza alla versione 2.0 e riscrivendo i manuali, e manuali aggiornati con i PDF generati in automatico.
+
+**Sicurezza**
+
+- **Check-in solo col QR.** La presenza si conferma inquadrando il QR fuori dall'aula. Il riquadro «Check-in richiesto» della Dashboard ora è solo un promemoria e non permette più di confermare a distanza.
+- **Accesso con Google e Microsoft.** Il login verifica che la risposta del provider appartenga allo stesso browser che l'ha avviato. Chi ha attivato la verifica in due passaggi inserisce il codice anche dopo l'accesso con Google o Microsoft. Con Microsoft configurato per più organizzazioni, l'email da sola non basta più a collegare o creare un account.
+- **Ultimo amministratore.** Il riallineamento dei ruoli dai gruppi Microsoft 365 al login non toglie più il ruolo all'ultimo amministratore attivo.
+- **Ripristino dei backup.** Il ripristino e il caricamento di un backup accettano solo archivi di Cadenza integri: un archivio manomesso viene rifiutato prima di toccare il database.
+- **Bot di messaggistica.** Alcuni comandi con un giorno non valido potevano rallentare il servizio per qualche secondo; ora rispondono subito «data non valida».
+- **Amministratori non approvati.** Un account amministratore in attesa o rifiutato non vede più l'area di amministrazione, coerentemente con quanto già fa il server dalla 1.23.2.
+
+**Correzioni**
+
+- **Prenotazioni:**
+  - le richieste in attesa di approvazione compaiono fra le Future in «Le mie prenotazioni» e si possono ritirare;
+  - «Ripeti» compare solo se la regola del ruolo consente le ricorrenze.
+- **Import Isidata ed ESSE3:**
+  - se alcune righe non si possono salvare, le altre vengono salvate e vedi quali righe sono state scartate e perché (prima l'import poteva risultare riuscito senza esserlo);
+  - le tipologie Tempo definito e Collaborazione vengono riconosciute;
+  - gli amministratori non vengono mai modificati dall'import;
+  - un file non ammesso o troppo grande dà un messaggio chiaro.
+- **Monte Ore:**
+  - l'import Excel accetta solo docenti e controlla i giorni di lezione prima di salvare;
+  - niente domenica nelle fasce orarie;
+  - il motivo del rifiuto di una variazione è obbligatorio;
+  - etichetta corretta del limite di ore giornaliere;
+  - la card «Variazioni Monte Ore» apre la scheda giusta.
+- **Backup:**
+  - un backup alla volta, scritto in modo atomico: due backup nello stesso minuto non si sovrascrivono più;
+  - valori di conservazione non validi vengono segnalati all'avvio;
+  - salvare un'impostazione non riaccende più il backup automatico spento;
+  - «Ripristina» mostra la procedura di ripristino offline.
+- **Password:** i moduli chiedono la stessa regola del server (almeno 10 caratteri, una maiuscola e un numero). Modificare un utente senza cambiarne la password non dà più errore.
+- **Avvisi:** il testo formattato (grassetto, elenchi, link) è mostrato correttamente.
+- **GDPR:** il rifiuto della cancellazione self-service di un amministratore viene registrato nel registro attività.
+- **Traduzioni:** limiti del ruolo, profilo e finestre di annullamento sono tradotti nelle 5 lingue.
+
+**Manuali**
+
+- Manuali studente, docente e amministratore riscritti sull'app attuale, con nuovi screenshot.
+- I PDF si generano dal testo dei manuali con lo stesso stile del manuale di StaffScore (Typst).
+- Un controllo automatico verifica immagini e collegamenti interni.
+
+**Note di operatività e compatibilità**
+
+- Nessuna modifica allo schema del database.
+- `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY` e `BACKUP_KEEP_MONTHLY`, se impostate, devono essere numeri validi, altrimenti il servizio non parte.
+- Per escludere dalla copia off-site gli archivi ancora in scrittura, rilancia `scripts/setup-rclone-backups.sh`.
+- I test automatici ora girano su PostgreSQL 18, la versione di produzione.
+
+Verifiche: 2.900 e più test backend in Europe/Rome e in UTC, 825 test frontend, test su PostgreSQL 18, 23 test E2E; CI verde su tutti i job; già in produzione dall'11 dicembre.
+
+### English
+
+Security and reliability fixes found while porting Cadenza to version 2.0 and rewriting the manuals, plus updated manuals with automatically generated PDFs.
+
+**Security**
+
+- **Check-in only with the QR code.** Attendance is confirmed by scanning the QR code outside the room. The “Check-in required” card on the Dashboard is now only a reminder and no longer allows confirming remotely.
+- **Google and Microsoft sign-in.** Sign-in checks that the provider's response belongs to the same browser that started it. Users with two-step verification enter the code after Google or Microsoft sign-in too. With Microsoft set up for multiple organisations, an email address alone no longer links or creates an account.
+- **Last administrator.** Role realignment from Microsoft 365 groups at sign-in no longer removes the role from the last active administrator.
+- **Backup restore.** Restoring and uploading a backup accept only intact Cadenza archives: a tampered archive is rejected before the database is touched.
+- **Messaging bot.** Some commands with an invalid day could slow the service down for a few seconds; they now reply “invalid date” immediately.
+- **Unapproved administrators.** A pending or rejected administrator account no longer sees the administration area, consistent with what the server already does since 1.23.2.
+
+**Fixes**
+
+- **Bookings:**
+  - requests awaiting approval appear among Upcoming in “My bookings” and can be withdrawn;
+  - “Repeat” appears only when the role's rule allows recurring bookings.
+- **Isidata and ESSE3 import:**
+  - when some rows cannot be saved, the others are saved and you see which rows were discarded and why (before, an import could look successful without being so);
+  - the Fixed-term and Collaboration contract types are recognised;
+  - administrators are never changed by the import;
+  - a file that is not allowed or too large gives a clear message.
+- **Monte Ore:**
+  - the Excel import accepts teachers only and checks teaching days before saving;
+  - no Sunday in time slots;
+  - the reason for rejecting a change request is required;
+  - correct label for the daily hours limit;
+  - the “Monte Ore changes” card opens the right tab.
+- **Backups:**
+  - one backup at a time, written atomically: two backups in the same minute no longer overwrite each other;
+  - invalid retention values are reported at startup;
+  - saving a setting no longer turns automatic backup back on;
+  - “Restore” shows the offline restore procedure.
+- **Passwords:** forms ask for the same rule as the server (at least 10 characters, one capital letter and one digit). Editing a user without changing their password no longer fails.
+- **Announcements:** formatted text (bold, lists, links) is displayed correctly.
+- **GDPR:** an administrator's refused self-service deletion is recorded in the activity log.
+- **Translations:** role limits, profile and cancellation dialogs are translated into all 5 languages.
+
+**Manuals**
+
+- Student, teacher and administrator manuals rewritten against the current app, with new screenshots.
+- PDFs are generated from the manuals' text in the same style as the StaffScore manual (Typst).
+- An automatic check verifies images and internal links.
+
+**Operations and compatibility notes**
+
+- No database schema changes.
+- `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY` and `BACKUP_KEEP_MONTHLY`, if set, must be valid numbers, otherwise the service does not start.
+- To exclude archives still being written from the off-site copy, rerun `scripts/setup-rclone-backups.sh`.
+- Automated tests now run on PostgreSQL 18, the production version.
+
+Checks: 2,900+ backend tests in Europe/Rome and UTC, 825 frontend tests, PostgreSQL 18 tests, 23 E2E tests; CI green on every job; in production since 11 December.
+
 ## [1.23.2] — 10 dicembre 2026
 
 Correzioni di sicurezza e di affidabilità, emerse confrontando la 1.x con la versione 2.0 in sviluppo, e una regola nuova sugli account amministratore.

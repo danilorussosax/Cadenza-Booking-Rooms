@@ -9,6 +9,7 @@ import { AppFooter } from '@/components/AppFooter';
 import { useAppIcon } from '@/hooks/useAppIcon';
 import type { ReactNode } from 'react';
 import { qk } from '@/lib/queryKeys';
+import { AppIconImg } from '@/components/brand/AppIconImg';
 
 interface QuoteEntry {
   text: string;
@@ -105,7 +106,7 @@ export function AuthLayout({ children, quote, attribution, formBgImage }: Props)
                   className="h-9 w-9 object-contain"
                 />
               ) : (
-                <img src={appIcon} alt="" className="h-9 w-9 object-contain" />
+                <AppIconImg src={appIcon} alt="" className="h-9 w-9 object-contain" />
               )}
             </div>
             <div>
@@ -168,7 +169,7 @@ export function AuthLayout({ children, quote, attribution, formBgImage }: Props)
                   className="h-14 w-14 object-contain"
                 />
               ) : (
-                <img src={appIcon} alt="" className="h-14 w-14 object-contain" />
+                <AppIconImg src={appIcon} alt="" className="h-14 w-14 object-contain" />
               )}
               <p className="text-center font-display text-sm font-medium leading-tight">
                 {institute?.name ?? t('app.subtitle')}
