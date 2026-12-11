@@ -36,6 +36,9 @@ const (
 	DefaultBackupConcurrency    = 1
 	DefaultBackupCatchUp        = 6 * time.Hour
 	DefaultRestoreDrain         = 35 * time.Second
+	// DefaultUploadsDir è UPLOADS_DIR del core (relativa alla cartella di
+	// lavoro; l'immagine Docker la imposta a /data/uploads).
+	DefaultUploadsDir = "uploads"
 )
 
 // Backup regola dump, rotazione, verifica e pianificazione dei backup.
@@ -86,13 +89,25 @@ type Backup struct {
 	Tick          time.Duration
 	Concurrency   int
 	CatchUp       time.Duration
+
+	// UploadsDir è la cartella dei file caricati (UPLOADS_DIR, la stessa del
+	// core, default "uploads" rispetto alla cartella di lavoro; resa
+	// assoluta): i file di un istituto stanno in <UploadsDir>/<id istituto>/.
+	// IncludeUploads (BACKUP_INCLUDE_UPLOADS, default true) mette quei file
+	// nell'archivio sotto uploads/, come la 1.x: l'archivio cresce della loro
+	// dimensione (già compressa: foto e loghi quasi non si riducono). Con
+	// false il backup contiene solo il database e i file vanno copiati a
+	// parte; il ripristino di un archivio con uploads/ li ripristina
+	// comunque.
+	UploadsDir     string
+	IncludeUploads bool
 }
 
 // String descrive la configurazione (nessun segreto).
 func (b Backup) String() string {
-	return fmt.Sprintf("dir=%s auto=%t at=%02d:%02d keep=%d/%d/%d timeout=%s worker=%t tick=%s concurrency=%d catchUp=%s",
+	return fmt.Sprintf("dir=%s auto=%t at=%02d:%02d keep=%d/%d/%d timeout=%s worker=%t tick=%s concurrency=%d catchUp=%s uploads=%t",
 		b.Dir, b.AutoEnabled, b.Hour, b.Minute, b.KeepDaily, b.KeepWeekly, b.KeepMonthly,
-		b.Timeout, b.WorkerEnabled, b.Tick, b.Concurrency, b.CatchUp)
+		b.Timeout, b.WorkerEnabled, b.Tick, b.Concurrency, b.CatchUp, b.IncludeUploads)
 }
 
 // LoadBackup legge la configurazione dei backup.
@@ -137,6 +152,14 @@ func readBackup(r *reader) Backup {
 	b.Tick = r.duration("BACKUP_WORKER_TICK", DefaultBackupWorkerTick, 10*time.Second, time.Hour)
 	b.Concurrency = r.int("BACKUP_CONCURRENCY", DefaultBackupConcurrency, 1, 16)
 	b.CatchUp = r.duration("BACKUP_CATCHUP", DefaultBackupCatchUp, time.Minute, 24*time.Hour)
+
+	b.UploadsDir = r.str("UPLOADS_DIR", DefaultUploadsDir)
+	if abs, err := filepath.Abs(b.UploadsDir); err != nil {
+		r.fail("UPLOADS_DIR", fmt.Sprintf("%q non è un percorso valido", b.UploadsDir))
+	} else {
+		b.UploadsDir = abs
+	}
+	b.IncludeUploads = asBool(r, "BACKUP_INCLUDE_UPLOADS", true)
 	return b
 }
 

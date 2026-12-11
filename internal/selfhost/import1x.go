@@ -1,15 +1,12 @@
 package selfhost
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"uuid"
@@ -97,22 +94,25 @@ func Import1x(ctx context.Context, o Import1xOptions) (Import1xResult, error) {
 	res.Restore, err = r.Restore(ctx, backup.RestoreOptions{
 		Institute: inst.ID, Archive: o.Archive, File: o.File, AllowUploaded: true, Schema1x: true,
 		NoSnapshot: o.NoSnapshot, DryRun: o.DryRun,
+		// Con una cartella esplicita i file arrivano da lì, non dall'archivio.
+		SkipUploads: o.UploadsDir != "",
 	})
 	if err != nil || o.DryRun {
 		return res, err
 	}
 
-	tenant := inst.ID.String()
 	switch {
 	case o.UploadsDir != "":
 		res.UploadsFrom = "cartella"
-		res.Uploads, res.Skipped, err = copyUploadsDir(ctx, o.Files, tenant, o.UploadsDir, log)
-	case res.Restore.UploadsSkipped:
+		res.Uploads, res.Skipped, err = copyUploadsDir(ctx, o.Files, inst.ID.String(), o.UploadsDir, log)
+		if err != nil {
+			return res, fmt.Errorf("database importato, ma copia dei file caricati interrotta: %w", err)
+		}
+	case res.Restore.UploadsRestored:
+		// Il ripristino ha già sostituito la cartella dell'istituto con i
+		// file dell'archivio (backup.Restorer).
 		res.UploadsFrom = "archivio"
-		res.Uploads, res.Skipped, err = copyUploadsArchive(ctx, o.Files, tenant, res.Restore.Archive, log)
-	}
-	if err != nil {
-		return res, fmt.Errorf("database importato, ma copia dei file caricati interrotta: %w", err)
+		res.Uploads, res.Skipped = res.Restore.Uploads.Files, res.Restore.UploadsIgnored
 	}
 	return res, nil
 }
@@ -161,50 +161,4 @@ func readLimited(p string) ([]byte, error) {
 		return nil, errors.New("file troppo grande")
 	}
 	return data, nil
-}
-
-// copyUploadsArchive copia le voci uploads/<nome> dell'archivio (file
-// regolari, direttamente nella cartella uploads/). L'archivio è già stato
-// controllato dal ripristino (niente link, percorsi assoluti o traversal);
-// qui si rifanno comunque i controlli sulle voci usate.
-func copyUploadsArchive(ctx context.Context, files *storage.FS, tenant, archive string, log *slog.Logger) (copied, skipped int, err error) {
-	f, err := os.Open(archive)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer func() { _ = f.Close() }()
-	gz, err := gzip.NewReader(f)
-	if err != nil {
-		return 0, 0, err
-	}
-	tr := tar.NewReader(gz)
-	for {
-		h, err := tr.Next()
-		if errors.Is(err, io.EOF) {
-			return copied, skipped, nil
-		}
-		if err != nil {
-			return copied, skipped, err
-		}
-		name := path.Clean(strings.TrimPrefix(h.Name, "./"))
-		rest, ok := strings.CutPrefix(name, "uploads/")
-		if !ok || h.Typeflag == tar.TypeDir {
-			continue
-		}
-		if h.Typeflag != tar.TypeReg || strings.Contains(rest, "/") || !storage.ValidName(rest) || h.Size > maxUploadSize {
-			if !strings.HasPrefix(path.Base(rest), ".") {
-				log.Warn("file caricato scartato", "voce", h.Name)
-				skipped++
-			}
-			continue
-		}
-		data, err := io.ReadAll(io.LimitReader(tr, maxUploadSize))
-		if err != nil {
-			return copied, skipped, err
-		}
-		if err := files.Put(ctx, tenant, rest, data); err != nil {
-			return copied, skipped, err
-		}
-		copied++
-	}
 }

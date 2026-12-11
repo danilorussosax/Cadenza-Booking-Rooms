@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/version"
 )
 
@@ -20,6 +21,7 @@ import (
 const (
 	entrySQL      = "database.sql"
 	entryManifest = "manifest.json"
+	entryUploads  = "uploads"
 )
 
 // AppVersion è la versione scritta nel manifest dei backup della 2.0
@@ -36,6 +38,15 @@ type Manifest struct {
 	// Campi della 2.0 (assenti negli archivi della 1.x).
 	TenantID  string `json:"tenantId,omitempty"`
 	Generator string `json:"generator,omitempty"`
+	// Uploads riassume i file caricati sotto uploads/ (nil se l'archivio
+	// non li contiene, o è della 1.x, che non li conta).
+	Uploads *UploadsStats `json:"uploads,omitempty"`
+}
+
+// UploadsStats sono conteggio e dimensione totale dei file caricati.
+type UploadsStats struct {
+	Files int   `json:"files"`
+	Bytes int64 `json:"bytes"`
 }
 
 // Errori di un archivio non accettabile. Il codice d'errore delle API è
@@ -51,8 +62,10 @@ var (
 	ErrInvalidArchive = errors.New("archivio non valido o illeggibile")
 )
 
-// writeArchive scrive in dst il tar.gz con manifest e dump (sqlPath).
-func writeArchive(dst string, m Manifest, sqlPath string) error {
+// writeArchive scrive in dst il tar.gz con il dump (sqlPath), i file
+// caricati dell'istituto (uploads, se non nil) e il manifest, che riporta
+// conteggio e dimensione dei file effettivamente scritti.
+func writeArchive(dst string, m Manifest, sqlPath string, uploads *uploadsSource) error {
 	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
@@ -84,6 +97,14 @@ func writeArchive(dst string, m Manifest, sqlPath string) error {
 	}
 	if _, err := io.Copy(tw, sf); err != nil {
 		return err
+	}
+	if uploads != nil {
+		st, err := uploads.write(tw, now)
+		if err != nil {
+			return fmt.Errorf("file caricati: %w", err)
+		}
+		m.Uploads = &st
+		m.Contents = []string{"db", "uploads", "manifest"}
 	}
 	mdata, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
@@ -117,8 +138,17 @@ type Extracted struct {
 	// SQLPath è il dump estratto; SQLSize la sua dimensione.
 	SQLPath string
 	SQLSize int64
-	// HasUploads: l'archivio (della 1.x) contiene anche uploads/.
+	// HasUploads: l'archivio contiene la cartella uploads/ (i file caricati
+	// dell'istituto, 2.0 o 1.x).
 	HasUploads bool
+	// Uploads sono i file ripristinabili: file regolari direttamente in
+	// uploads/ con un nome ammesso da storage.ValidName (lo storage è
+	// piatto, nella 1.x come nella 2.0).
+	Uploads UploadsStats
+	// UploadsSkipped sono le altre voci di uploads/ (sottocartelle, nomi non
+	// ammessi), che non si ripristinano; i file nascosti (.gitkeep) non
+	// contano.
+	UploadsSkipped int
 	// SQL sono le informazioni lette dal dump.
 	SQL SQLInfo
 }
@@ -140,8 +170,24 @@ func cleanEntry(name string) (string, error) {
 // traversal, solo file e cartelle) ed estrae in stagingDir soltanto
 // manifest.json e database.sql, con nomi fissi: i nomi delle voci non
 // diventano mai percorsi. Legge poi il manifest (dialect postgres) e
-// analizza il dump (ScanSQL). Gli upload della 1.x non si estraggono.
+// analizza il dump (ScanSQL). I file caricati (uploads/) si contano ma non
+// si estraggono: li estrae ExtractUploads.
 func Extract(archivePath, stagingDir string) (Extracted, error) {
+	return extract(archivePath, stagingDir, "")
+}
+
+// ExtractUploads è Extract che estrae anche, in dst (cartella esistente e
+// vuota), i file ripristinabili di uploads/. Il nome di destinazione è il
+// nome della voce solo se storage.ValidName lo ammette: un solo segmento,
+// nessun separatore né punto iniziale.
+func ExtractUploads(archivePath, stagingDir, dst string) (Extracted, error) {
+	if dst == "" {
+		return Extracted{}, errors.New("backup: cartella di destinazione dei file caricati non indicata")
+	}
+	return extract(archivePath, stagingDir, dst)
+}
+
+func extract(archivePath, stagingDir, uploadsDst string) (Extracted, error) {
 	var out Extracted
 	f, err := os.Open(archivePath)
 	if err != nil {
@@ -155,6 +201,7 @@ func Extract(archivePath, stagingDir string) (Extracted, error) {
 	tr := tar.NewReader(gz)
 	var manifest []byte
 	gotSQL := false
+	seen := map[string]struct{}{} // file caricati già visti
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -173,6 +220,11 @@ func Extract(archivePath, stagingDir string) (Extracted, error) {
 		case tar.TypeLink:
 			return out, ErrUnsafeHardlink
 		case tar.TypeDir:
+			// Le sottocartelle di uploads/ non si ripristinano; si contano
+			// i file che contengono, non le cartelle.
+			if name == entryUploads || strings.HasPrefix(name, entryUploads+"/") {
+				out.HasUploads = true
+			}
 			continue
 		case tar.TypeReg:
 		default:
@@ -193,20 +245,31 @@ func Extract(archivePath, stagingDir string) (Extracted, error) {
 			}
 			gotSQL = true
 			out.SQLPath = filepath.Join(stagingDir, entrySQL)
-			dst, err := os.OpenFile(out.SQLPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-			if err != nil {
-				return out, err
-			}
-			n, err := io.Copy(dst, tr)
-			if cerr := dst.Close(); err == nil {
-				err = cerr
-			}
+			n, err := writeNew(out.SQLPath, tr, 0o600)
 			if err != nil {
 				return out, fmt.Errorf("%w: dump illeggibile", ErrBadManifest)
 			}
 			out.SQLSize = n
-		case name == "uploads" || strings.HasPrefix(name, "uploads/"):
+		case strings.HasPrefix(name, entryUploads+"/"):
 			out.HasUploads = true
+			file := strings.TrimPrefix(name, entryUploads+"/")
+			if strings.Contains(file, "/") || !storage.ValidName(file) {
+				out.UploadsSkipped += countSkipped(path.Base(file))
+				continue
+			}
+			// Una voce ripetuta è un errore, non una sostituzione.
+			if _, dup := seen[file]; dup {
+				return out, fmt.Errorf("%w: file caricato duplicato (%s)", ErrBadManifest, file)
+			}
+			seen[file] = struct{}{}
+			out.Uploads.Files++
+			out.Uploads.Bytes += h.Size
+			if uploadsDst == "" {
+				continue
+			}
+			if _, err := writeNew(filepath.Join(uploadsDst, file), tr, uploadFilePerm); err != nil {
+				return out, fmt.Errorf("file caricato %s: %w", file, err)
+			}
 		}
 	}
 	if manifest == nil || !gotSQL {
@@ -228,6 +291,28 @@ func Extract(archivePath, stagingDir string) (Extracted, error) {
 		return out, err
 	}
 	return out, nil
+}
+
+// countSkipped vale 1 per una voce scartata, 0 per i file nascosti
+// (.gitkeep della 1.x, temporanei), che non si segnalano.
+func countSkipped(base string) int {
+	if strings.HasPrefix(base, ".") {
+		return 0
+	}
+	return 1
+}
+
+// writeNew crea p (che non deve esistere) con il contenuto di r.
+func writeNew(p string, r io.Reader, perm os.FileMode) (int64, error) {
+	dst, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+	if err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(dst, r)
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	return n, err
 }
 
 // SQLInfo riassume un dump in SQL semplice.

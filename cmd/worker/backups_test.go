@@ -74,6 +74,7 @@ func TestIntegrazioneBackupWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg.Dir = t.TempDir()
+	cfg.UploadsDir = t.TempDir()
 	// Orario dell'istituto: un minuto fa, nel suo fuso.
 	loc, _ := time.LoadLocation("America/New_York")
 	now := time.Now().In(loc).Add(-time.Minute)

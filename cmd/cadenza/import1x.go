@@ -101,9 +101,7 @@ func runImport1x(ctx context.Context, args []string, getenv func(string) string,
 	r := res.Restore
 	if r.DryRun {
 		fmt.Fprintf(out, "backup valido: %s (creato %s, versione %s)\n", r.Archive, r.Manifest.CreatedAt, r.Manifest.AppVersion)
-		if r.UploadsSkipped {
-			fmt.Fprintln(out, "contiene anche i file caricati (uploads/): verranno copiati")
-		}
+		fmt.Fprintln(out, r.UploadsSummary())
 		return nil
 	}
 	fmt.Fprintf(out, "ripristino completato da %s (backup del %s, versione %s)\n", r.Archive, r.Manifest.CreatedAt, r.Manifest.AppVersion)
@@ -113,7 +111,9 @@ func runImport1x(ctx context.Context, args []string, getenv func(string) string,
 	fmt.Fprintf(out, "versione dello schema: %d; istituto riattivato: %t\n", r.SchemaVersion, r.Reactivated)
 	switch res.UploadsFrom {
 	case "":
-		fmt.Fprintln(out, "file caricati: nessuno nel backup (si copiano con -uploads <cartella>)")
+		fmt.Fprintln(out, "file caricati: nessuno nel backup, quelli attuali restano (si copiano con -uploads <cartella>)")
+	case "archivio":
+		fmt.Fprintln(out, r.UploadsSummary())
 	default:
 		fmt.Fprintf(out, "file caricati copiati (%s): %d (scartati: %d)\n", res.UploadsFrom, res.Uploads, res.Skipped)
 	}

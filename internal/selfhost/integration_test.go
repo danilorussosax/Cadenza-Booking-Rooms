@@ -281,6 +281,10 @@ func TestIntegrazioneImport1x(t *testing.T) {
 	}
 	bcfg.Dir = t.TempDir()
 	bcfg.Timeout = 2 * time.Minute
+	uploadsDir := t.TempDir()
+	bcfg.UploadsDir = uploadsDir
+	// Archivio «della 1.x»: solo il dump, i file si aggiungono sotto.
+	bcfg.IncludeUploads = false
 	svc := &backup.Service{Config: bcfg, DSN: func(context.Context, uuid.UUID) (string, error) { return tdsn, nil }}
 	conn, err := tpool.Acquire(ctx)
 	if err != nil {
@@ -307,9 +311,13 @@ func TestIntegrazioneImport1x(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	uploadsDir := t.TempDir()
 	files, err := storage.NewFS(uploadsDir)
 	if err != nil {
+		t.Fatal(err)
+	}
+	// Un file presente prima dell'import sparisce: la cartella
+	// dell'istituto diventa quella dell'archivio.
+	if err := files.Put(ctx, res.InstituteID.String(), "vecchio.png", []byte("prima")); err != nil {
 		t.Fatal(err)
 	}
 	opts := Import1xOptions{Archive: archive, Repo: repo, Secrets: e.secrets, SelfHost: e.selfHost,
@@ -317,7 +325,7 @@ func TestIntegrazioneImport1x(t *testing.T) {
 
 	dry := opts
 	dry.DryRun = true
-	if out, err := Import1x(ctx, dry); err != nil || !out.Restore.DryRun || !out.Restore.UploadsSkipped {
+	if out, err := Import1x(ctx, dry); err != nil || !out.Restore.DryRun || !out.Restore.HasUploads || out.Restore.Uploads.Files != 2 {
 		t.Fatalf("verifica: %+v %v", out, err)
 	}
 	out, err := Import1x(ctx, opts)
@@ -349,6 +357,9 @@ func TestIntegrazioneImport1x(t *testing.T) {
 		if err != nil || string(got) != body {
 			t.Errorf("file %s: %q %v", name, got, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(uploadsDir, res.InstituteID.String(), "vecchio.png")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("file precedente all'import ancora presente: %v", err)
 	}
 	if inst, _ := repo.Get(ctx, res.InstituteID); inst.Status != platform.StatusActive {
 		t.Errorf("istituto dopo l'import: %s", inst.Status)

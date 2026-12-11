@@ -288,7 +288,7 @@ func (s *Service) Create(ctx context.Context, db tenantdb.DBTX, t Tenant, opt Cr
 	dir := s.Dir(t)
 	name := FileName(s.now(), t.loc())
 	final := filepath.Join(dir, name)
-	if err := s.dumpArchive(ctx, dsn, t, final); err != nil {
+	if err := s.dumpArchive(ctx, dsn, t, final, s.Config.IncludeUploads); err != nil {
 		return Result{}, err
 	}
 	_ = os.Remove(uploadedMarker(dir, name))
@@ -343,8 +343,10 @@ func (s *Service) timeout() time.Duration {
 	return config.DefaultBackupTimeout
 }
 
-// dumpArchive scrive in final l'archivio del database dsn.
-func (s *Service) dumpArchive(ctx context.Context, dsn string, t Tenant, final string) error {
+// dumpArchive scrive in final l'archivio del database dsn e, con
+// includeUploads (e lo storage configurato), dei file caricati
+// dell'istituto.
+func (s *Service) dumpArchive(ctx context.Context, dsn string, t Tenant, final string, includeUploads bool) error {
 	dir := filepath.Dir(final)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -376,7 +378,11 @@ func (s *Service) dumpArchive(ctx context.Context, dsn string, t Tenant, final s
 		Contents: []string{"db", "manifest"}, AppVersion: AppVersion,
 		TenantID: TenantID(t.ID), Generator: "cadenza-2",
 	}
-	if err := writeArchive(tmp, m, sqlPath); err != nil {
+	var uploads *uploadsSource
+	if dir := s.uploadsDir(t); includeUploads && dir != "" {
+		uploads = &uploadsSource{dir: dir}
+	}
+	if err := writeArchive(tmp, m, sqlPath, uploads); err != nil {
 		return fmt.Errorf("backup: archivio: %w", err)
 	}
 	return os.Rename(tmp, final)

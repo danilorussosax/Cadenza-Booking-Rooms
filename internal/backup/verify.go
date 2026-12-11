@@ -85,6 +85,26 @@ func VerifyArchive(path string, opt VerifyOptions) Report {
 	push("extract_relevant_entries", true, "")
 	push("manifest_valid", true, fmt.Sprintf("version=%d", ex.Manifest.Version))
 
+	// File caricati: la parte uploads/ dichiarata dal manifest della 2.0 deve
+	// esserci e tornare nel conteggio e nella dimensione. La 1.x scriveva
+	// "uploads" in contents anche senza la cartella e non contava i file:
+	// lì si riporta solo quello che c'è.
+	if m := ex.Manifest.Uploads; m != nil || ex.HasUploads {
+		detail := fmt.Sprintf("%d file, %d byte", ex.Uploads.Files, ex.Uploads.Bytes)
+		if ex.UploadsSkipped > 0 {
+			detail += fmt.Sprintf(", %d voci non ripristinabili", ex.UploadsSkipped)
+		}
+		switch {
+		case m != nil && !ex.HasUploads:
+			push("uploads_consistent", false, "uploads/ assente, il manifest la dichiara")
+			return fail("uploads_missing")
+		case m != nil && *m != ex.Uploads:
+			push("uploads_consistent", false, detail+fmt.Sprintf(" vs manifest %d file, %d byte", m.Files, m.Bytes))
+			return fail("uploads_mismatch")
+		}
+		push("uploads_consistent", true, detail)
+	}
+
 	if ex.SQLSize < int64(opt.MinSQLBytes) {
 		push("sql_size_ok", false, fmt.Sprintf("%dB vs %dB min", ex.SQLSize, opt.MinSQLBytes))
 		return fail("sql_too_small")

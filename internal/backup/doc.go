@@ -1,7 +1,8 @@
-// Package backup esegue i backup del database di un istituto: dump con
-// pg_dump, archivio, rotazione, elenco, verifica d'integrità, pianificazione
-// per istituto (job del worker) e ripristino offline (comando del
-// control-plane). È il porting di scripts/backup.js, services/backupScheduler.js,
+// Package backup esegue i backup di un istituto (database e file caricati):
+// dump con pg_dump, archivio, rotazione, elenco, verifica d'integrità,
+// pianificazione per istituto (job del worker) e ripristino offline
+// (comando del control-plane, cadenza restore e import-1x). È il porting di
+// scripts/backup.js, services/backupScheduler.js,
 // services/backupVerifyScheduler.js e services/backupRestore.js della 1.x.
 //
 // # Formato
@@ -9,12 +10,16 @@
 // Un backup è backup-YYYY-MM-DD-HHmm.tar.gz, con l'orario nel fuso
 // dell'istituto, che contiene come nella 1.x:
 //
-//	./manifest.json   {version:1, createdAt, dialect:"postgres", contents, appVersion, …}
+//	./manifest.json   {version:1, createdAt, dialect:"postgres", contents, appVersion, uploads:{files, bytes}, …}
 //	./database.sql    pg_dump in SQL semplice con --no-owner --no-acl --clean --if-exists
+//	./uploads/<nome>  i file caricati dell'istituto (<UPLOADS_DIR>/<id>/), se BACKUP_INCLUDE_UPLOADS
 //
 // Gli archivi della 1.x (anche con uploads/) restano leggibili e
-// ripristinabili; la 2.0 non include ancora gli upload, perché lo storage
-// dei file per istituto non esiste ancora (fase 2 del piano).
+// ripristinabili, e quelli della 2.0 passano i controlli della 1.x (tar di
+// sistema, validateTarball). Il ripristino di un archivio con uploads/
+// sostituisce la cartella dei file dell'istituto (estrazione in una
+// cartella temporanea accanto, poi rename); senza uploads/ i file attuali
+// restano. Dettagli in uploads.go.
 //
 // # Isolamento
 //

@@ -13,10 +13,11 @@ package main
 // RESTORE_DRAIN che core e worker smettano di servirlo, chiude le
 // connessioni residue, salva uno snapshot del database attuale in
 // <BACKUP_DIR>/<id>/snapshots/, carica il dump in una sola transazione,
-// applica le migrazioni e riattiva l'istituto. Se fallisce dopo la
-// sospensione l'istituto resta sospeso.
+// sostituisce i file caricati (<UPLOADS_DIR>/<id>/) con quelli dell'archivio
+// se ne contiene, applica le migrazioni e riattiva l'istituto. Se fallisce
+// dopo la sospensione l'istituto resta sospeso.
 //
-// Variabili: PLATFORM_DATABASE_URL, TENANT_DSN_TEMPLATE, BACKUP_DIR,
+// Variabili: PLATFORM_DATABASE_URL, TENANT_DSN_TEMPLATE, BACKUP_DIR, UPLOADS_DIR,
 // PSQL_PATH, PG_DUMP_PATH, BACKUP_TIMEOUT, RESTORE_DRAIN (internal/config,
 // LoadBackupRestore), LOG_LEVEL.
 //
@@ -110,6 +111,7 @@ func runRipristina(ctx context.Context, args []string, getenv func(string) strin
 	}
 	if res.DryRun {
 		fmt.Fprintf(out, "archivio valido: %s (creato %s, versione %s)\n", res.Archive, res.Manifest.CreatedAt, res.Manifest.AppVersion)
+		fmt.Fprintln(out, res.UploadsSummary())
 		return nil
 	}
 	fmt.Fprintf(out, "ripristino completato: istituto %s (%s) da %s\n", inst.Slug, inst.ID, res.Archive)
@@ -117,9 +119,7 @@ func runRipristina(ctx context.Context, args []string, getenv func(string) strin
 		fmt.Fprintf(out, "snapshot precedente: %s\n", res.Snapshot)
 	}
 	fmt.Fprintf(out, "versione dello schema: %d; connessioni chiuse: %d; riattivato: %t\n", res.SchemaVersion, res.Terminated, res.Reactivated)
-	if res.UploadsSkipped {
-		fmt.Fprintln(out, "attenzione: l'archivio contiene uploads/ (1.x), non ripristinati: copiarli a mano se servono")
-	}
+	fmt.Fprintln(out, res.UploadsSummary())
 	return nil
 }
 

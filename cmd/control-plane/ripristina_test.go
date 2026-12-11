@@ -114,7 +114,7 @@ func TestIntegrazioneRipristinaComando(t *testing.T) {
 
 	dir := t.TempDir()
 	env := map[string]string{
-		"PLATFORM_DATABASE_URL": platformURL, "TENANT_DSN_TEMPLATE": tmpl, "BACKUP_DIR": dir, "RESTORE_DRAIN": "0",
+		"PLATFORM_DATABASE_URL": platformURL, "TENANT_DSN_TEMPLATE": tmpl, "BACKUP_DIR": dir, "UPLOADS_DIR": t.TempDir(), "RESTORE_DRAIN": "0",
 	}
 	getenv := func(k string) string { return env[k] }
 	bcfg, err := config.LoadBackup(getenv)

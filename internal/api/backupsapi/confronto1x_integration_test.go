@@ -1,12 +1,21 @@
 package backupsapi_test
 
 import (
+	"archive/tar"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"io"
+	"maps"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -84,6 +93,15 @@ func TestIntegrazioneConfronto1xBackup(t *testing.T) {
 	node := startNode1x(t, confronto.SeedUsers)
 	g := newGoBackups(t, t.TempDir())
 	gt := g.tenant(t, "confronto", confronto.SeedUsers)
+	// Un file caricato nella cartella dell'istituto della 2.0: il backup lo
+	// contiene sotto uploads/, come la 1.x.
+	goUploads := filepath.Join(g.svc.Config.UploadsDir, gt.ID.String())
+	if err := os.MkdirAll(goUploads, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(goUploads, "institute-1-1765000000000.png"), []byte("\x89PNG logo 2.0"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	last := map[string]string{} // ultimo backup creato: "1x" e "go"
 	archive1x := func() []byte {
@@ -210,6 +228,9 @@ func TestIntegrazioneConfronto1xBackup(t *testing.T) {
 		})
 	}
 
+	t.Run("archivio della 2.0 leggibile dalla 1.x", func(t *testing.T) {
+		check1xReadable(t, filepath.Join(gt.Dir, last["go"]), []string{"./uploads/institute-1-1765000000000.png"})
+	})
 	t.Run("ripristino dell'archivio della 1.x", func(t *testing.T) {
 		restore1xArchive(t, g.svc, filepath.Join(node.Dir, last["1x"]), node.Pool)
 	})
@@ -249,6 +270,11 @@ func (f *fakeRegistry) SetSchemaVersion(_ context.Context, _ uuid.UUID, v int64)
 // il database della 1.x.
 func restore1xArchive(t *testing.T, svc *backup.Service, archive string, src *pgxpool.Pool) {
 	ctx := context.Background()
+	// La 1.x copia nel backup la propria backend/uploads (ignora
+	// UPLOADS_DIR), vuota nel checkout: i file caricati si aggiungono alla
+	// copia dell'archivio, come li scriverebbe tar -C staging . della 1.x.
+	uploads1x := map[string]string{"institute-1-1700000000000.png": "\x89PNG logo 1.x", "room-2-1700000000001.webp": "RIFF aula"}
+	archive = withUploads1x(t, archive, uploads1x)
 	baseURL := os.Getenv(testpg.EnvURL)
 	admin, err := pgx.Connect(ctx, baseURL)
 	if err != nil {
@@ -297,6 +323,121 @@ func restore1xArchive(t *testing.T, svc *backup.Service, archive string, src *pg
 	defer dst.Close()
 	if a, b := allData(t, src), allData(t, dst); a != b {
 		t.Fatalf("dati diversi dopo il ripristino dell'archivio della 1.x:\n%.2000s\n---\n%.2000s", a, b)
+	}
+	// I file caricati della 1.x (cartella piatta) sono nella cartella
+	// dell'istituto, identici.
+	want := map[string]string{}
+	for name, body := range uploads1x {
+		want[name] = sha256Hex([]byte(body))
+	}
+	got := fileHashes(t, filepath.Join(svc.Config.UploadsDir, id.String()))
+	if !maps.Equal(want, got) || !res.UploadsRestored || res.Uploads.Files != len(want) {
+		t.Fatalf("file caricati dopo il ripristino della 1.x: %v, attesi %v (%+v)", got, want, res)
+	}
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// withUploads1x copia l'archivio aggiungendo i file sotto ./uploads/ (dopo
+// le voci esistenti, compresa la cartella ./uploads/ della 1.x).
+func withUploads1x(t *testing.T, src string, files map[string]string) string {
+	t.Helper()
+	in, err := os.Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = in.Close() }()
+	gz, err := gzip.NewReader(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), filepath.Base(src))
+	out, err := os.Create(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = out.Close() }()
+	zw := gzip.NewWriter(out)
+	tw := tar.NewWriter(zw)
+	tr := tar.NewReader(gz)
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := tw.WriteHeader(h); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.Copy(tw, tr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, body := range files {
+		if err := tw.WriteHeader(&tar.Header{Name: "./uploads/" + name, Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(body))}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(tw, body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+// fileHashes è nome → sha256 dei file regolari di dir.
+func fileHashes(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, e := range entries {
+		if !e.Type().IsRegular() {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(data)
+		out[e.Name()] = hex.EncodeToString(sum[:])
+	}
+	return out
+}
+
+// check1xReadable controlla l'archivio della 2.0 con validateTarball della
+// 1.x (services/backupRestore.js, tar di sistema) ed elenca le voci come le
+// vede tar: manifest, dump e file caricati sotto uploads/.
+func check1xReadable(t *testing.T, archive string, wantUploads []string) {
+	t.Helper()
+	root := moduleRoot(t)
+	script := `require(process.argv[1]).validateTarball(process.argv[2]).then(() => console.log('ok'), (e) => { console.error(e.code || e.message); process.exit(1); })`
+	cmd := exec.Command("node", "-e", script, filepath.Join(root, "backend", "services", "backupRestore.js"), archive)
+	cmd.Env = append(os.Environ(), "NODE_ENV=test", "UPLOADS_DIR="+t.TempDir())
+	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "ok") {
+		t.Fatalf("validateTarball della 1.x: %v\n%s", err, out)
+	}
+	out, err := exec.Command("tar", "-tzf", archive).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := strings.Fields(string(out))
+	for _, want := range append([]string{"./manifest.json", "./database.sql", "./uploads/"}, wantUploads...) {
+		if !slices.Contains(list, want) {
+			t.Errorf("voce %s assente dall'archivio della 2.0: %v", want, list)
+		}
 	}
 }
 

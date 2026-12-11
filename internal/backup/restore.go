@@ -59,8 +59,12 @@ type RestoreOptions struct {
 	// il caricamento registra la migrazione 00001 come già applicata e
 	// applica le successive.
 	Schema1x bool
-	// NoSnapshot salta lo snapshot del database attuale.
+	// NoSnapshot salta lo snapshot del database attuale (e dei file
+	// caricati che il ripristino sostituisce).
 	NoSnapshot bool
+	// SkipUploads non tocca i file caricati dell'istituto anche se l'archivio
+	// li contiene (import-1x con -uploads: i file arrivano da una cartella).
+	SkipUploads bool
 	// DryRun controlla soltanto l'archivio.
 	DryRun bool
 }
@@ -73,10 +77,43 @@ type RestoreResult struct {
 	Terminated    int    // connessioni chiuse dopo l'attesa
 	SchemaVersion int64
 	Reactivated   bool
-	// UploadsSkipped: l'archivio (della 1.x) conteneva uploads/, non
-	// ripristinati (nessuno storage dei file per istituto, ancora).
-	UploadsSkipped bool
-	DryRun         bool
+	// HasUploads: l'archivio contiene uploads/ (i file caricati).
+	HasUploads bool
+	// Uploads sono i file ripristinabili dell'archivio; UploadsIgnored le
+	// voci di uploads/ non ripristinabili (sottocartelle, nomi non ammessi).
+	Uploads        UploadsStats
+	UploadsIgnored int
+	// UploadsRestored: la cartella dei file dell'istituto è stata sostituita
+	// con i file dell'archivio. Falso se l'archivio non li contiene (i file
+	// attuali restano), con SkipUploads o senza storage configurato.
+	UploadsRestored bool
+	// UploadsLeftover è la cartella dei file precedenti che non si è potuta
+	// cancellare dopo la sostituzione (da rimuovere a mano).
+	UploadsLeftover string
+	DryRun          bool
+}
+
+// UploadsSummary descrive in una riga, per una persona, cosa è successo
+// (o, con DryRun, cosa succederebbe) ai file caricati.
+func (r RestoreResult) UploadsSummary() string {
+	ignored := ""
+	if r.UploadsIgnored > 0 {
+		ignored = fmt.Sprintf(" (%d voci non ripristinabili scartate)", r.UploadsIgnored)
+	}
+	switch {
+	case !r.HasUploads:
+		return "file caricati: non contenuti nell'archivio, quelli attuali restano invariati"
+	case r.DryRun:
+		return fmt.Sprintf("file caricati nell'archivio: %d (%d byte)%s", r.Uploads.Files, r.Uploads.Bytes, ignored)
+	case r.UploadsRestored:
+		s := fmt.Sprintf("file caricati ripristinati: %d (%d byte)%s", r.Uploads.Files, r.Uploads.Bytes, ignored)
+		if r.UploadsLeftover != "" {
+			s += "; cartella dei file precedenti da rimuovere a mano: " + r.UploadsLeftover
+		}
+		return s
+	default:
+		return "file caricati: presenti nell'archivio ma non ripristinati"
+	}
 }
 
 func (r *Restorer) log() *slog.Logger {
@@ -108,10 +145,14 @@ func (r *Restorer) sleep(ctx context.Context, d time.Duration) error {
 //     meta-comandi);
 //  2. sospende l'istituto nel registro (se attivo), aspetta Drain e chiude
 //     le connessioni residue al suo database;
-//  3. salva uno snapshot del database attuale in <dir>/snapshots/;
+//  3. salva uno snapshot del database attuale (e dei file caricati, se
+//     l'archivio li sostituisce) in <dir>/snapshots/;
 //  4. carica il dump con psql in una sola transazione, dopo aver svuotato
 //     lo schema public: un errore lascia il database com'era;
-//  5. allinea le migrazioni (e la versione nel registro) e riattiva
+//  5. se l'archivio contiene uploads/, sostituisce la cartella dei file
+//     dell'istituto con quelli estratti al punto 1 (rename atomico); un
+//     archivio senza uploads/ lascia i file attuali;
+//  6. allinea le migrazioni (e la versione nel registro) e riattiva
 //     l'istituto se era attivo.
 //
 // Se qualcosa fallisce dopo la sospensione l'istituto resta sospeso: va
@@ -150,11 +191,35 @@ func (r *Restorer) Restore(ctx context.Context, opt RestoreOptions) (res Restore
 	if err := copyFile(src, private); err != nil {
 		return res, err
 	}
-	ex, err := Extract(private, work)
+	// I file caricati si estraggono subito, prima di toccare qualcosa, in
+	// una cartella temporanea accanto a quella dell'istituto (stesso
+	// filesystem): dopo il caricamento del dump la sostituzione è un rename.
+	var stage *uploadsStage
+	if !opt.DryRun && !opt.SkipUploads && r.Service.Config.UploadsDir != "" {
+		if stage, err = r.Service.newUploadsStage(t); err != nil {
+			return res, fmt.Errorf("cartella dei file caricati: %w", err)
+		}
+		defer stage.discard()
+	}
+	var ex Extracted
+	if stage != nil {
+		ex, err = ExtractUploads(private, work, stage.Dir)
+	} else {
+		ex, err = Extract(private, work)
+	}
 	if err != nil {
 		return res, err
 	}
-	res.Manifest, res.UploadsSkipped = ex.Manifest, ex.HasUploads
+	res.Manifest, res.HasUploads = ex.Manifest, ex.HasUploads
+	res.Uploads, res.UploadsIgnored = ex.Uploads, ex.UploadsSkipped
+	if m := ex.Manifest.Uploads; m != nil && *m != ex.Uploads {
+		return res, fmt.Errorf("%w: file caricati diversi dal manifest (%d file, %d byte; il manifest dice %d file, %d byte)",
+			ErrBadManifest, ex.Uploads.Files, ex.Uploads.Bytes, m.Files, m.Bytes)
+	}
+	if !ex.HasUploads {
+		stage.discard() // archivio senza file caricati: quelli attuali restano
+		stage = nil
+	}
 	hasGoose := ex.SQL.Tables["goose_db_version"]
 	if !hasGoose && !opt.Schema1x {
 		return res, errors.New("il dump non contiene goose_db_version (backup della 1.x): ripetere con -schema-1x")
@@ -211,7 +276,9 @@ func (r *Restorer) Restore(ctx context.Context, opt RestoreOptions) (res Restore
 
 	if !opt.NoSnapshot {
 		snap := filepath.Join(dir, "snapshots", "pre-restore-"+time.Now().In(loc).Format("20060102-150405")+".tar.gz")
-		if err := r.Service.dumpArchive(ctx, dsn, t, snap); err != nil {
+		// Con i file che stanno per essere sostituiti, lo snapshot li
+		// contiene sempre (anche con BACKUP_INCLUDE_UPLOADS=false).
+		if err := r.Service.dumpArchive(ctx, dsn, t, snap, stage != nil || r.Service.Config.IncludeUploads); err != nil {
 			return res, fmt.Errorf("snapshot del database attuale: %w", err)
 		}
 		res.Snapshot = snap
@@ -222,6 +289,18 @@ func (r *Restorer) Restore(ctx context.Context, opt RestoreOptions) (res Restore
 		return res, err
 	}
 	log.Info("dump caricato", "archivio", src)
+
+	if stage != nil {
+		leftover, err := stage.swap()
+		if err != nil {
+			return res, fmt.Errorf("database ripristinato, ma sostituzione dei file caricati fallita (file precedenti invariati): %w", err)
+		}
+		res.UploadsRestored, res.UploadsLeftover = true, leftover
+		log.Info("file caricati ripristinati", "file", res.Uploads.Files, "byte", res.Uploads.Bytes, "scartati", res.UploadsIgnored)
+		if leftover != "" {
+			log.Warn("cartella dei file precedenti non cancellata: rimuoverla a mano", "cartella", leftover)
+		}
+	}
 
 	res.SchemaVersion, err = r.migrate(ctx, dsn, !hasGoose)
 	if err != nil {

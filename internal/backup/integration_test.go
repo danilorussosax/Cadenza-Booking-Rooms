@@ -83,6 +83,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatal(err)
 	}
 	bcfg.Dir = t.TempDir()
+	bcfg.UploadsDir = t.TempDir()
 	bcfg.Timeout = 2 * time.Minute
 	return &testEnv{t: t, baseURL: dsn, admin: admin, repo: platform.NewRepository(pool), secrets: secrets, cfg: bcfg}
 }

@@ -59,6 +59,7 @@ func newGoBackups(t *testing.T, dir string) *goBackups {
 		t.Fatal(err)
 	}
 	cfg.Dir = dir
+	cfg.UploadsDir = filepath.Join(dir, "uploads")
 	cfg.Timeout = 2 * time.Minute
 	g := &goBackups{dsns: map[uuid.UUID]string{}}
 	g.svc = &backup.Service{Config: cfg, DSN: func(_ context.Context, id uuid.UUID) (string, error) {
