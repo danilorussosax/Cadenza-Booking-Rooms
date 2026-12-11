@@ -9,6 +9,8 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -30,10 +32,9 @@ type SecurityEmail struct {
 // codice non partirà: il login risponde 503 TWO_FA_SEND_FAILED e non emette
 // il tempToken.
 //
-// Il sottosistema mail della 2.0 non è ancora portato: l'implementazione
-// predefinita è OutboxSender, che accoda la mail in mail_outbox per il
-// worker. Quando ci sarà l'invio SMTP sincrono della 1.x (con ripiego sulla
-// coda) basterà un altro CodeSender.
+// L'implementazione predefinita è OutboxSender, che accoda la mail in
+// mail_outbox per il worker; con OutboxSender.Immediate prova anche l'invio
+// SMTP sincrono della 1.x, con ripiego sulla coda.
 type CodeSender interface {
 	SendSecurityEmail(ctx context.Context, msg SecurityEmail) error
 }
@@ -52,13 +53,25 @@ func (f CodeSenderFunc) SendSecurityEmail(ctx context.Context, msg SecurityEmail
 // filtro bounce o throttle), stato "pending", 5 tentativi, invio immediato,
 // replyTo delle impostazioni mail (cfg?.replyTo di enqueueMail).
 // La 1.x passa dalla coda solo se l'SMTP non è configurato o l'invio
-// sincrono fallisce; qui la coda è l'unica strada finché manca l'SMTP.
+// sincrono fallisce: lo stesso fa Immediate, se impostato.
 type OutboxSender struct {
 	// ReplyTo è il "replyTo" della riga; vuoto → quello delle impostazioni
 	// mail dell'istituto (SMTP del database attivo), altrimenti NULL.
 	ReplyTo string
 	// Now è l'orologio per nextAttemptAt/createdAt; nil → time.Now.
 	Now func() time.Time
+	// Immediate, se impostato, prova a spedire subito la riga appena
+	// accodata (sendSecurityEmail della 1.x: l'utente aspetta il codice).
+	// Se non riesce la riga resta in coda per il worker e l'invio vale
+	// comunque riuscito, come { ok: true, queued: true } della 1.x: il 503
+	// resta per la sola mail che non si riesce nemmeno ad accodare.
+	Immediate ImmediateDelivery
+}
+
+// ImmediateDelivery spedisce subito una riga di mail_outbox appena accodata
+// (outbox.Immediate). Un errore lascia la riga in coda.
+type ImmediateDelivery interface {
+	DeliverNow(ctx context.Context, db tenantdb.DBTX, id pgtype.UUID) error
 }
 
 // SendSecurityEmail implementa CodeSender.
@@ -84,7 +97,7 @@ func (s OutboxSender) SendSecurityEmail(ctx context.Context, msg SecurityEmail) 
 		}
 		replyTo = r
 	}
-	_, err := q.AuthEnqueueMail(ctx, tenantdb.AuthEnqueueMailParams{
+	id, err := q.AuthEnqueueMail(ctx, tenantdb.AuthEnqueueMailParams{
 		Kind:      "security",
 		Recipient: msg.To,
 		Subject:   msg.Subject,
@@ -95,6 +108,13 @@ func (s OutboxSender) SendSecurityEmail(ctx context.Context, msg SecurityEmail) 
 	})
 	if err != nil {
 		return fmt.Errorf("authapi: accodamento della mail: %w", err)
+	}
+	if s.Immediate != nil {
+		if db, ok := reqctx.TenantDB(ctx); ok {
+			// L'esito si registra nel log di DeliverNow: la mail è partita
+			// oppure è in coda.
+			_ = s.Immediate.DeliverNow(ctx, db, id)
+		}
 	}
 	return nil
 }
