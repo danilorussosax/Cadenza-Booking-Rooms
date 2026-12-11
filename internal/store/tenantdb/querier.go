@@ -157,6 +157,21 @@ type Querier interface {
 	// User.findOne({ where: { email } }): confronto esatto, case-sensitive come
 	// in Postgres; chi chiama normalizza l'email.
 	AuthUserByEmail(ctx context.Context, email string) (User, error)
+	// Tabelle dello schema public (countProdTables di backupVerifyScheduler.js).
+	BkCountTables(ctx context.Context) (int32, error)
+	// Backup dell'istituto (internal/backup): impostazioni della pianificazione
+	// (BackupSettings della 1.x, riga unica id = 1), lock di esecuzione e
+	// conteggio delle tabelle per la verifica d'integrità.
+	BkGetSettings(ctx context.Context) (BackupSetting, error)
+	// BackupSettings.create({ id: 1, ... }) della 1.x.
+	BkInsertSettings(ctx context.Context, arg BkInsertSettingsParams) error
+	// Backup in corso: qualcuno tiene il lock su questo database.
+	BkLockHeld(ctx context.Context, arg BkLockHeldParams) (bool, error)
+	// Lock di sessione del backup dell'istituto: uno alla volta fra core e
+	// worker, anche su macchine diverse. Va rilasciato sulla stessa connessione.
+	BkTryLock(ctx context.Context, arg BkTryLockParams) (bool, error)
+	BkUnlock(ctx context.Context, arg BkUnlockParams) (bool, error)
+	BkUpdateSettings(ctx context.Context, arg BkUpdateSettingsParams) error
 	BxBuildingsByIDs(ctx context.Context, ids []int32) ([]Building, error)
 	BxCheckInCandidates(ctx context.Context, arg BxCheckInCandidatesParams) ([]Booking, error)
 	// Prenotazioni: check-in, concerti, approvazioni, azioni admin, serie
