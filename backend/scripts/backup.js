@@ -14,13 +14,15 @@
  *
  * Variabili env opzionali:
  *   BACKUP_DIR      → dove salvare i file (default: project_root/backups)
- *   BACKUP_KEEP_DAILY   (default 30)
- *   BACKUP_KEEP_WEEKLY  (default 12)
- *   BACKUP_KEEP_MONTHLY (default 12)
+ *   BACKUP_KEEP_DAILY   (default 30, 1–365)
+ *   BACKUP_KEEP_WEEKLY  (default 12, 1–104)
+ *   BACKUP_KEEP_MONTHLY (default 12, 1–60)
+ * lette da lib/config.js: un valore non valido blocca l'avvio (ConfigError).
  *
  * La rotazione mantiene UN backup per giorno (ultimi 30), uno per
  * settimana ISO (ultime 12) e uno per mese (ultimi 12). Tutti gli altri
- * vengono eliminati al termine di ogni run.
+ * vengono eliminati al termine di ogni run. Le soglie effettive sono quelle
+ * salvate dall'admin (BackupSettings) se presenti, altrimenti quelle env.
  */
 
 require('dotenv').config({ quiet: true, path: require('path').join(__dirname, '..', '.env') });
@@ -47,9 +49,7 @@ const BACKUP_DIR = process.env.BACKUP_DIR
   : path.join(PROJECT_ROOT, 'backups');
 const UPLOADS_DIR = require('../services/storage').dir;
 
-const KEEP_DAILY = Number(process.env.BACKUP_KEEP_DAILY || 30);
-const KEEP_WEEKLY = Number(process.env.BACKUP_KEEP_WEEKLY || 12);
-const KEEP_MONTHLY = Number(process.env.BACKUP_KEEP_MONTHLY || 12);
+const { getConfig } = require('../lib/config');
 
 // backup-YYYY-MM-DD-HHmm.tar.gz; più backup nello stesso minuto prendono il
 // suffisso -2, -3… invece di sovrascriversi.
@@ -173,11 +173,12 @@ async function backupPostgres(stagingDir) {
 // ─────────────────────────────────────────────────────────────────────
 
 function rotate(opts = {}) {
-  // Override runtime: i tre KEEP_* sono catturati a load-time da env;
-  // l'admin può sovrascriverli da UI passando { keepDaily, keepWeekly, keepMonthly }.
-  const keepDaily = Number.isFinite(opts.keepDaily) ? opts.keepDaily : KEEP_DAILY;
-  const keepWeekly = Number.isFinite(opts.keepWeekly) ? opts.keepWeekly : KEEP_WEEKLY;
-  const keepMonthly = Number.isFinite(opts.keepMonthly) ? opts.keepMonthly : KEEP_MONTHLY;
+  // Soglie passate dal chiamante (config effettiva: DB > env); senza, il
+  // baseline env validato da lib/config.js.
+  const c = getConfig();
+  const keepDaily = Number.isFinite(opts.keepDaily) ? opts.keepDaily : c.BACKUP_KEEP_DAILY;
+  const keepWeekly = Number.isFinite(opts.keepWeekly) ? opts.keepWeekly : c.BACKUP_KEEP_WEEKLY;
+  const keepMonthly = Number.isFinite(opts.keepMonthly) ? opts.keepMonthly : c.BACKUP_KEEP_MONTHLY;
 
   if (!fs.existsSync(BACKUP_DIR)) return { kept: [], deleted: [] };
 
@@ -323,6 +324,13 @@ async function performBackup(opts = {}) {
   }
 }
 
+async function retentionFor(opts) {
+  const given = ['keepDaily', 'keepWeekly', 'keepMonthly'].every((k) => Number.isFinite(opts[k]));
+  // Require pigro: backupScheduler importa questo modulo.
+  const cfg = given ? opts : await require('../services/backupScheduler').loadEffectiveConfig();
+  return { keepDaily: cfg.keepDaily, keepWeekly: cfg.keepWeekly, keepMonthly: cfg.keepMonthly };
+}
+
 async function runBackup(opts, dialect) {
   ensureDir(BACKUP_DIR);
 
@@ -383,14 +391,11 @@ async function runBackup(opts, dialect) {
       ({ name: outputName, target: outputPath } = publishUnique(tmpPath, outputDir, timestamp()));
     }
 
-    // 5. rotazione (override runtime di keep* dalla UI quando passati)
+    // 5. rotazione con le soglie passate o, in loro assenza (POST /now, CLI),
+    // con quelle effettive dello scheduler: salvate dall'admin, altrimenti env.
     const rot = opts.skipRotation
       ? { kept: [outputPath], deleted: [] }
-      : rotate({
-          keepDaily: opts.keepDaily,
-          keepWeekly: opts.keepWeekly,
-          keepMonthly: opts.keepMonthly,
-        });
+      : rotate(await retentionFor(opts));
 
     const stats = fs.statSync(outputPath);
     const result = {
@@ -450,9 +455,6 @@ module.exports = {
   isBackupInProgress,
   FILENAME_REGEX,
   BACKUP_DIR,
-  KEEP_DAILY,
-  KEEP_WEEKLY,
-  KEEP_MONTHLY,
 };
 
 // ─────────────────────────────────────────────────────────────────────

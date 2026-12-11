@@ -39,15 +39,7 @@ const { getTimezone } = require('../lib/institutionTime');
 const { createJob } = require('../lib/jobRunner');
 const { getConfig } = require('../lib/config');
 const logger = require('../lib/logger').child({ scope: 'backupScheduler' });
-const {
-  performBackup,
-  listBackups,
-  isBackupInProgress,
-  BACKUP_DIR,
-  KEEP_DAILY,
-  KEEP_WEEKLY,
-  KEEP_MONTHLY,
-} = require('../scripts/backup');
+const { performBackup, listBackups, isBackupInProgress, BACKUP_DIR } = require('../scripts/backup');
 
 let inProgress = false;
 let lastRun = null; // { status, file, sizeBytes, deleted, durationMs, finishedAt, error? }
@@ -64,9 +56,9 @@ function envBaseline() {
     autoEnabled: c.BACKUP_AUTO_ENABLED,
     scheduledHour: c.BACKUP_TICK_HOUR,
     scheduledMinute: c.BACKUP_TICK_MINUTE,
-    keepDaily: KEEP_DAILY,
-    keepWeekly: KEEP_WEEKLY,
-    keepMonthly: KEEP_MONTHLY,
+    keepDaily: c.BACKUP_KEEP_DAILY,
+    keepWeekly: c.BACKUP_KEEP_WEEKLY,
+    keepMonthly: c.BACKUP_KEEP_MONTHLY,
     autoRestartEnabled: c.AUTO_RESTART_ENABLED,
     source: 'env',
   };

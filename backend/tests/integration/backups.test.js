@@ -250,6 +250,30 @@ describe('Backup endpoints', () => {
       expect(res.body.scheduler.nextRunAt).toBeNull();
     });
 
+    it.skipIf(!TAR_AVAILABLE)(
+      'POST /now ruota con le soglie salvate dall’admin, non con quelle env',
+      async () => {
+        const { authHeader } = await createAdmin();
+        const old = [
+          'backup-2025-01-06-0230.tar.gz',
+          'backup-2025-02-10-0230.tar.gz',
+          'backup-2025-03-17-0230.tar.gz',
+        ];
+        for (const f of old) fs.writeFileSync(path.join(TMP_BACKUP_DIR, f), 'vecchio');
+        const put = await request(app)
+          .put('/api/admin/backups/settings')
+          .set('Authorization', authHeader)
+          .send({ keepDaily: 1, keepWeekly: 1, keepMonthly: 1 });
+        expect(put.status).toBe(200);
+        const create = await request(app)
+          .post('/api/admin/backups/now')
+          .set('Authorization', authHeader);
+        expect(create.status).toBe(201);
+        expect(create.body.deleted.sort()).toEqual(old);
+        expect(fs.readdirSync(TMP_BACKUP_DIR)).toEqual([create.body.file]);
+      },
+    );
+
     it('richiede admin (401 senza auth)', async () => {
       const res = await request(app).put('/api/admin/backups/settings').send({ scheduledHour: 5 });
       expect(res.status).toBe(401);
