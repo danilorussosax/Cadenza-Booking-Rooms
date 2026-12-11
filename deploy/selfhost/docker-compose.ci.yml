@@ -1,0 +1,40 @@
+# Sovrapposizione per la CI (job «Cadenza 2.0 · immagine self-hosted»), da
+# NON usare in produzione:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.ci.yml --env-file ci.env …
+#
+# - immagine costruita dal job (cadenza:ci), niente build né pull;
+# - CADENZA_ENV=development con origin guard e rate limit spenti, come
+#   NODE_ENV=test nella 1.x: Playwright non manda Origin e fa molti login;
+# - PostgreSQL pubblicato su 127.0.0.1:55432 per caricare il seed dei test
+#   di contratto (cadenza-dev bootstrap) dal runner.
+x-ci-env: &ci-env
+  CADENZA_ENV: development
+  DISABLE_ORIGIN_GUARD: "true"
+  DISABLE_RATE_LIMIT: "true"
+  BCRYPT_COST: "4"
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:55432:5432"
+  core:
+    image: cadenza:ci
+    pull_policy: never
+    environment: *ci-env
+  worker:
+    image: cadenza:ci
+    pull_policy: never
+    environment: *ci-env
+  setup:
+    image: cadenza:ci
+    pull_policy: never
+    environment: *ci-env
+  cli:
+    image: cadenza:ci
+    pull_policy: never
+    environment: *ci-env
+  processor:
+    image: cadenza:ci
+    pull_policy: never
+    environment: *ci-env

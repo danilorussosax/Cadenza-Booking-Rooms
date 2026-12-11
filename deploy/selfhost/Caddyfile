@@ -1,0 +1,19 @@
+# Caddy davanti a Cadenza (profilo «caddy» di docker-compose.yml).
+#
+# L'indirizzo del sito è PUBLIC_URL: con https://… Caddy ottiene e rinnova da
+# solo il certificato Let's Encrypt e reindirizza http → https. Servono un
+# record DNS A/AAAA che punta al server e le porte 80 e 443 raggiungibili.
+#
+# Per ricevere gli avvisi di Let's Encrypt aggiungere in cima un blocco di
+# opzioni globali con la propria email:
+#   {
+#   	email informatica@conservatorio.it
+#   }
+
+{$PUBLIC_URL} {
+	encode zstd gzip
+
+	# Il core riceve l'host originale (Host) e l'IP del client
+	# (X-Forwarded-For); gli header di sicurezza li mette Cadenza stesso.
+	reverse_proxy core:3100
+}

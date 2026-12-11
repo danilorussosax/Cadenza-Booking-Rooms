@@ -1,0 +1,4 @@
+# Configurazione e backup locali dell'installazione: mai nel repository.
+.env
+import/*
+!import/.gitkeep

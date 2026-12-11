@@ -1,0 +1,225 @@
+# Cadenza 2.0 self-hosted: un istituto, un server.
+#
+#   cp .env.example .env            # e compilarlo (vedi i commenti)
+#   docker compose build            # oppure: docker compose pull, se l'immagine è pubblicata
+#   docker compose run --rm setup   # una volta: database, istituto, primo amministratore
+#   docker compose up -d
+#
+# Profili (COMPOSE_PROFILES nel file .env):
+#   postgres   PostgreSQL 18 interno (default); toglierlo per un PostgreSQL esterno
+#   caddy      HTTPS automatico con Let's Encrypt sulle porte 80/443
+#   excel      export Excel pianificato (processor), facoltativo
+#
+# Guida completa: docs/selfhost/README.md (italiano) e README.en.md (inglese).
+
+name: cadenza
+
+x-cadenza-image: &cadenza-image
+  image: ${CADENZA_IMAGE:-ghcr.io/danilorussosax/cadenza}:${CADENZA_VERSION:-latest}
+  build:
+    context: ../..
+    dockerfile: deploy/selfhost/Dockerfile
+    args:
+      VERSION: ${CADENZA_VERSION:-2.0.0-dev}
+
+# Ambiente comune: .env più le DSN costruite dalle variabili POSTGRES_*.
+# Registro (cadenza_platform) e database dell'istituto stanno sullo stesso
+# server PostgreSQL; il setup li crea.
+x-cadenza-env: &cadenza-env
+  CADENZA_MODE: selfhost
+  PLATFORM_DATABASE_URL: postgres://${POSTGRES_USER:-cadenza}:${POSTGRES_PASSWORD:?imposta POSTGRES_PASSWORD nel file .env}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_PLATFORM_DB:-cadenza_platform}?sslmode=${POSTGRES_SSLMODE:-disable}
+  TENANT_DSN_TEMPLATE: postgres://${POSTGRES_USER:-cadenza}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/{db}?sslmode=${POSTGRES_SSLMODE:-disable}
+  POSTGRES_ADMIN_URL: postgres://${POSTGRES_USER:-cadenza}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_ADMIN_DB:-postgres}?sslmode=${POSTGRES_SSLMODE:-disable}
+
+# Il database è facoltativo per le dipendenze: con un PostgreSQL esterno
+# (profilo postgres spento) il servizio non esiste e si parte lo stesso.
+x-depends-db: &depends-db
+  postgres:
+    condition: service_healthy
+    required: false
+
+# Log a rotazione: al massimo 3 × 10 MB per servizio.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    profiles: [postgres]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cadenza}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_ADMIN_DB:-postgres}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
+    volumes:
+      # PostgreSQL 18: i dati stanno in /var/lib/postgresql/18/docker.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: ${POSTGRES_MEMORY_LIMIT:-1g}
+
+  # API e interfaccia web. Le migrazioni mancanti (registro e istituto) si
+  # applicano all'avvio, con un lock: aggiornare = cambiare
+  # CADENZA_VERSION e docker compose up -d.
+  core:
+    <<: *cadenza-image
+    command: ["core"]
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    env_file: .env
+    environment:
+      <<: *cadenza-env
+      GOMEMLIMIT: ${CORE_GOMEMLIMIT:-400MiB}
+    depends_on: *depends-db
+    ports:
+      # Solo su localhost: davanti c'è Caddy (profilo caddy) o il reverse
+      # proxy del server. CORE_BIND=0.0.0.0 per esporla direttamente.
+      - "${CORE_BIND:-127.0.0.1}:${CORE_PORT:-3100}:3100"
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+      - exports:/data/exports
+    deploy:
+      resources:
+        limits:
+          memory: ${CORE_MEMORY_LIMIT:-512m}
+
+  # Mail, promemoria, retention e backup pianificati. Parte dopo il core,
+  # che ha già applicato le migrazioni.
+  worker:
+    <<: *cadenza-image
+    command: ["worker"]
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    env_file: .env
+    environment:
+      <<: *cadenza-env
+      GOMEMLIMIT: ${WORKER_GOMEMLIMIT:-200MiB}
+    depends_on:
+      <<: *depends-db
+      core:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+      - audit:/data/audit
+    deploy:
+      resources:
+        limits:
+          memory: ${WORKER_MEMORY_LIMIT:-256m}
+
+  # Export Excel pianificato (EXCEL_EXPORT_ENABLED=true), facoltativo.
+  processor:
+    <<: *cadenza-image
+    command: ["processor"]
+    profiles: [excel]
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    env_file: .env
+    environment:
+      <<: *cadenza-env
+      GOMEMLIMIT: ${PROCESSOR_GOMEMLIMIT:-200MiB}
+    depends_on:
+      core:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    volumes:
+      - exports:/data/exports
+    deploy:
+      resources:
+        limits:
+          memory: ${PROCESSOR_MEMORY_LIMIT:-256m}
+
+  # Job una tantum: docker compose run --rm setup
+  # Crea registro e database dell'istituto, applica le migrazioni, registra
+  # l'istituto (INSTITUTE_NAME, INSTITUTE_TIMEZONE, PUBLIC_URL) e il primo
+  # amministratore (ADMIN_EMAIL, ADMIN_PASSWORD o richiesta interattiva).
+  # Idempotente: rieseguirlo non cambia i dati esistenti.
+  setup:
+    <<: *cadenza-image
+    command: ["setup"]
+    profiles: [setup]
+    restart: "no"
+    env_file: .env
+    environment: *cadenza-env
+    depends_on: *depends-db
+    healthcheck:
+      disable: true
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+
+  # Comandi dell'amministratore, per esempio l'import dalla 1.x:
+  #   docker compose run --rm cli import-1x /import/backup-2026-12-01-0230.tar.gz
+  # con il backup copiato in deploy/selfhost/import/.
+  cli:
+    <<: *cadenza-image
+    command: ["help"]
+    profiles: [cli]
+    restart: "no"
+    env_file: .env
+    environment: *cadenza-env
+    depends_on: *depends-db
+    healthcheck:
+      disable: true
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+      - ./import:/import:ro
+
+  # HTTPS automatico: Caddy chiede e rinnova il certificato per l'host di
+  # PUBLIC_URL (serve che il DNS punti al server e le porte 80/443 aperte).
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?imposta PUBLIC_URL nel file .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      core:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: ${CADDY_MEMORY_LIMIT:-128m}
+
+volumes:
+  pgdata:
+  uploads:
+  backups:
+  exports:
+  audit:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,24 @@
+# Contesto dell'immagine self-hosted (deploy/selfhost/Dockerfile): solo ciò
+# che serve al build. Tutto il resto (backend 1.x, e2e, .git, segreti) resta
+# fuori.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!migrations/
+!frontend/
+!docs/MANUALE_ADMIN.md
+!docs/MANUALE_DOCENTE.md
+!docs/MANUALE_STUDENTE.md
+!docs/screenshots/
+
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+**/*_test.go
+**/testdata
+**/.env
+**/.env.*
+**/.DS_Store
