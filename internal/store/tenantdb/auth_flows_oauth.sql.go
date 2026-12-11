@@ -135,7 +135,7 @@ func (q *Queries) AuthFlowGroupRoleMaps(ctx context.Context) ([]AuthFlowGroupRol
 
 const authFlowOAuthSettings = `-- name: AuthFlowOAuthSettings :one
 
-SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt" FROM oauth_settings WHERE id = 1
+SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt", "googleGroupsKeyEncrypted", "googleGroupsAdminEmail" FROM oauth_settings WHERE id = 1
 `
 
 // Accesso con Google e Microsoft (internal/api/authapi, oauth.go): le
@@ -164,6 +164,8 @@ func (q *Queries) AuthFlowOAuthSettings(ctx context.Context) (OauthSetting, erro
 		&i.GroupDirezione,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GoogleGroupsKeyEncrypted,
+		&i.GoogleGroupsAdminEmail,
 	)
 	return i, err
 }

@@ -317,6 +317,15 @@ Regole di sicurezza del login con provider:
 2. Nella tabella collega ogni **gruppo Microsoft 365** a un **ruolo in Cadenza**. Se l'elenco dei gruppi è disponibile scegli il gruppo dal menu, altrimenti scrivi il nome esatto. Per avere il menu, concedi all'app il permesso `Group.Read.All` di tipo applicazione nel portale Azure.
 3. Premi **Salva gruppi**: vale dal prossimo accesso dell'utente.
 
+**Con Google Workspace** (card **Gruppi Google Workspace**, dentro la stessa scheda): Google non manda i gruppi all'accesso, quindi Cadenza li legge con un **account di servizio**. Serve un Super Admin di Workspace:
+
+1. Nella Google Cloud Console, nello stesso progetto dell'accesso, abilita **Admin SDK API**, crea un account di servizio e aggiungi una chiave **JSON**.
+2. In admin.google.com → **Account → Ruoli di amministratore** assegna il ruolo **Lettore gruppi** all'email dell'account di servizio.
+3. Incolla il contenuto del file JSON nella card e salva (la chiave resta cifrata, non è più visibile). Con la delega a livello di dominio, indica anche l'amministratore da impersonare.
+4. Prova con l'email di un utente: la card mostra i gruppi trovati.
+
+Nelle regole puoi scrivere il **nome** o l'**email** del gruppo Google. Se la lettura dei gruppi fallisce, l'utente accede comunque e tiene il ruolo che ha. Il gruppo vale per chi accede con Google o con Microsoft.
+
 Se un utente appartiene a più gruppi, **vale il ruolo più alto**: amministratore, poi docente, poi studente. Un docente che è anche in _Direzione_ diventa quindi amministratore.
 
 **Verifica sugli utenti** — colonne **Utente**, **Gruppi**, **Ruolo attuale**, **Ruolo dai gruppi**, **Stato**:

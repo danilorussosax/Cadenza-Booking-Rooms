@@ -20,9 +20,22 @@ export interface UpsertOAuthSettings {
   groupDocenti?: string;
   groupAmministrazione?: string;
   groupDirezione?: string;
+  /** Chiave JSON dell'account di servizio; stringa vuota = rimuovi; assente = non modificare. */
+  googleGroupsKey?: string;
+  googleGroupsAdminEmail?: string;
+}
+
+export interface GoogleGroupsCheck {
+  ok: boolean;
+  groups: string[];
 }
 
 export const oauthSettingsApi = {
+  checkGoogleGroups: (email: string) =>
+    api<GoogleGroupsCheck>('/api/admin/oauth-settings/google-groups-check', {
+      method: 'POST',
+      body: { email },
+    }),
   get: () => api<{ settings: OAuthSettings }>('/api/admin/oauth-settings'),
   update: (payload: UpsertOAuthSettings) =>
     api<{ settings: OAuthSettings; restartRequired: boolean }>('/api/admin/oauth-settings', {

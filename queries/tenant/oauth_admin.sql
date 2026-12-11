@@ -40,6 +40,8 @@ UPDATE oauth_settings SET
   "groupDocenti" = @group_docenti,
   "groupAmministrazione" = @group_amministrazione,
   "groupDirezione" = @group_direzione,
+  "googleGroupsKeyEncrypted" = @google_groups_key_encrypted,
+  "googleGroupsAdminEmail" = @google_groups_admin_email,
   "updatedAt" = @now
 WHERE id = 1
 RETURNING *;

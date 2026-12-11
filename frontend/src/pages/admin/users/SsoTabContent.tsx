@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { GoogleBadge, MicrosoftBadge } from './SsoBadges';
 import { ProviderConfigCard } from './sso/ProviderConfigCard';
-import { MicrosoftGroupsCard } from './sso/MicrosoftGroupsCard';
+import { GroupsCard } from './sso/GroupsCard';
 import { providerConfigured, type SsoProvider } from './sso/providers';
 
 // =====================================================
@@ -216,15 +216,11 @@ export function SsoTabContent() {
       )}
 
       {s.microsoftEnabled && (
-        <>
-          <ProviderConfigCard provider="microsoft" settings={s} saving={saving} onSave={save} />
-          <MicrosoftGroupsCard
-            enabled={s.groupGateEnabled}
-            credentialsSet={providerConfigured(s, 'microsoft')}
-            saving={saving}
-            onSaveSettings={save}
-          />
-        </>
+        <ProviderConfigCard provider="microsoft" settings={s} saving={saving} onSave={save} />
+      )}
+
+      {(s.googleEnabled || s.microsoftEnabled) && (
+        <GroupsCard settings={s} saving={saving} onSaveSettings={save} />
       )}
 
       {(s.googleEnabled || s.microsoftEnabled) && (

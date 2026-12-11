@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/oauth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/settingscrypt"
 )
 
@@ -47,6 +48,9 @@ type Deps struct {
 	// TenantGroups elenca i gruppi del tenant Microsoft per la tendina delle
 	// regole. Nil → HTTPTenantGroups con gli URL di produzione.
 	TenantGroups TenantGroups
+	// GoogleGroups legge i gruppi Google Workspace per la prova della
+	// chiave. Nil → HTTPGoogleGroups con gli URL di produzione.
+	GoogleGroups oauth.GoogleGroups
 	// Logger; nil → slog.Default().
 	Logger *slog.Logger
 	// Now è l'orologio; nil → time.Now.
@@ -56,6 +60,7 @@ type Deps struct {
 type handlers struct {
 	key    settingscrypt.Key
 	groups TenantGroups
+	gg     oauth.GoogleGroups
 	log    *slog.Logger
 	now    func() time.Time
 }
@@ -67,9 +72,12 @@ func Register(mux configkit.Mux, deps Deps) {
 	if !deps.SettingsKey.Valid() {
 		panic("oauthadminapi: Deps.SettingsKey obbligatoria")
 	}
-	h := &handlers{key: deps.SettingsKey, groups: deps.TenantGroups, log: deps.Logger, now: deps.Now}
+	h := &handlers{key: deps.SettingsKey, groups: deps.TenantGroups, gg: deps.GoogleGroups, log: deps.Logger, now: deps.Now}
 	if h.groups == nil {
 		h.groups = HTTPTenantGroups{}
+	}
+	if h.gg == nil {
+		h.gg = oauth.HTTPGoogleGroups{}
 	}
 	if h.log == nil {
 		h.log = slog.Default()
@@ -79,6 +87,7 @@ func Register(mux configkit.Mux, deps Deps) {
 	}
 	rt.Admin("GET /api/admin/oauth-settings", h.getSettings)
 	rt.Admin("PUT /api/admin/oauth-settings", h.putSettings)
+	rt.Admin("POST /api/admin/oauth-settings/google-groups-check", h.checkGoogleGroups)
 	rt.Admin("GET /api/admin/group-role-map", h.getGroupRoleMap)
 	rt.Admin("PUT /api/admin/group-role-map", h.putGroupRoleMap)
 }

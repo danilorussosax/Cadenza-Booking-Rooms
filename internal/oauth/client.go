@@ -68,6 +68,8 @@ type Options struct {
 	HTTPClient *http.Client
 	// Graph legge profilo e gruppi Microsoft; nil → HTTPGraph.
 	Graph Graph
+	// GoogleGroups legge i gruppi Google Workspace; nil → HTTPGoogleGroups.
+	GoogleGroups GoogleGroups
 	// Now è l'orologio della verifica dell'id_token; nil → time.Now.
 	Now func() time.Time
 }
@@ -80,6 +82,7 @@ type Client struct {
 	msAuthority  string
 	http         *http.Client
 	graph        Graph
+	gGroups      GoogleGroups
 	now          func() time.Time
 
 	mu        sync.Mutex
@@ -102,6 +105,7 @@ func NewClient(o Options) *Client {
 		msAuthority:  strings.TrimSuffix(o.MicrosoftAuthority, "/"),
 		http:         o.HTTPClient,
 		graph:        o.Graph,
+		gGroups:      o.GoogleGroups,
 		now:          o.Now,
 		providers:    map[string]*cachedProvider{},
 	}
@@ -117,6 +121,9 @@ func NewClient(o Options) *Client {
 	if c.graph == nil {
 		c.graph = HTTPGraph{Client: c.http}
 	}
+	if c.gGroups == nil {
+		c.gGroups = HTTPGoogleGroups{Client: c.http}
+	}
 	if c.now == nil {
 		c.now = time.Now
 	}
@@ -125,6 +132,9 @@ func NewClient(o Options) *Client {
 
 // Graph restituisce il lettore di Microsoft Graph.
 func (c *Client) Graph() Graph { return c.graph }
+
+// GoogleGroups restituisce il lettore dei gruppi Google Workspace.
+func (c *Client) GoogleGroups() GoogleGroups { return c.gGroups }
 
 func (c *Client) ctx(ctx context.Context) context.Context {
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, c.http)

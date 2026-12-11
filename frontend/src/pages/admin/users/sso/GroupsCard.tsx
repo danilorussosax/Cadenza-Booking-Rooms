@@ -19,7 +19,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { MicrosoftBadge } from '../SsoBadges';
+import type { OAuthSettings } from '@/types';
+import { GoogleBadge, MicrosoftBadge } from '../SsoBadges';
+import { GoogleGroupsSetup } from './GoogleGroupsSetup';
+import { providerConfigured } from './providers';
 
 const ROLES: CadenzaRole[] = ['admin', 'docente', 'studente'];
 
@@ -50,21 +53,25 @@ interface Row {
 }
 
 /**
- * Ruolo dai gruppi Microsoft 365: interruttore, una sola tabella gruppo →
- * ruolo e la verifica sugli utenti. Fra più gruppi vince il ruolo più alto.
+ * Ruolo dai gruppi (Microsoft 365 e Google Workspace): interruttore, una sola
+ * tabella gruppo → ruolo e la verifica sugli utenti. Fra più gruppi vince il
+ * ruolo più alto. Con Google i gruppi si leggono con un account di servizio.
  */
-export function MicrosoftGroupsCard({
-  enabled,
-  credentialsSet,
+export function GroupsCard({
+  settings,
   saving,
   onSaveSettings,
 }: {
-  enabled: boolean;
-  credentialsSet: boolean;
+  settings: OAuthSettings;
   saving: boolean;
-  onSaveSettings: (payload: UpsertOAuthSettings) => void;
+  onSaveSettings: (payload: UpsertOAuthSettings, message?: string) => void;
 }) {
   const { t } = useTranslation();
+  const enabled = settings.groupGateEnabled;
+  const microsoft = settings.microsoftEnabled;
+  const google = settings.googleEnabled;
+  // L'elenco dei gruppi del tenant esiste solo per Microsoft.
+  const credentialsSet = microsoft && providerConfigured(settings, 'microsoft');
   const [rows, setRows] = useState<Row[]>([]);
   const [tenantGroups, setTenantGroups] = useState<TenantGroup[] | null>(null);
   const [loadingRows, setLoadingRows] = useState(true);
@@ -154,7 +161,8 @@ export function MicrosoftGroupsCard({
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-3 font-display text-lg">
           <span className="flex items-center gap-2">
-            <MicrosoftBadge />
+            {microsoft && <MicrosoftBadge />}
+            {google && <GoogleBadge />}
             {t('admin.sso.groups_title')}
           </span>
         </CardTitle>
@@ -181,6 +189,9 @@ export function MicrosoftGroupsCard({
 
         {enabled && (
           <>
+            {google && (
+              <GoogleGroupsSetup settings={settings} saving={saving} onSave={onSaveSettings} />
+            )}
             <div className="space-y-3">
               {credentialsSet && tenantGroups === null && !loadingRows && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">

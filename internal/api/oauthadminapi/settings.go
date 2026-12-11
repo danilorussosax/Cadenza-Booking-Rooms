@@ -20,11 +20,13 @@ const secretPlaceholder = "__unchanged__"
 // dynamicFields sono i campi che la 1.x applica senza riavvio (letti a ogni
 // login): cambiare solo questi non chiede il riavvio.
 var dynamicFields = map[string]bool{
-	"allowedEmailDomains":  true,
-	"groupStudenti":        true,
-	"groupDocenti":         true,
-	"groupAmministrazione": true,
-	"groupDirezione":       true,
+	"allowedEmailDomains":      true,
+	"groupStudenti":            true,
+	"groupDocenti":             true,
+	"groupAmministrazione":     true,
+	"groupDirezione":           true,
+	"googleGroupsKeyEncrypted": true,
+	"googleGroupsAdminEmail":   true,
 }
 
 // safeSettings è toSafe della 1.x: tutti i campi, secret mascherati.
@@ -45,6 +47,11 @@ type safeSettings struct {
 	GroupDocenti             string   `json:"groupDocenti"`
 	GroupAmministrazione     string   `json:"groupAmministrazione"`
 	GroupDirezione           string   `json:"groupDirezione"`
+	// Gruppi Google Workspace: la chiave non esce mai, solo se c'è e
+	// l'email dell'account di servizio (per ricordare quale è).
+	GoogleGroupsKeySet       bool   `json:"googleGroupsKeySet"`
+	GoogleGroupsServiceEmail string `json:"googleGroupsServiceEmail"`
+	GoogleGroupsAdminEmail   string `json:"googleGroupsAdminEmail"`
 }
 
 func or(p *string, def string) string {
@@ -55,6 +62,29 @@ func or(p *string, def string) string {
 }
 
 func isTrue(p *bool) bool { return p != nil && *p }
+
+// serviceEmail è l'email dell'account di servizio dentro la chiave cifrata.
+func (h *handlers) serviceEmail(s tenantdb.OauthSetting) string {
+	enc := or(s.GoogleGroupsKeyEncrypted, "")
+	if enc == "" {
+		return ""
+	}
+	raw, ok := h.key.Decrypt(enc)
+	if !ok {
+		return ""
+	}
+	k, err := oauth.ParseServiceAccountKey(raw)
+	if err != nil {
+		return ""
+	}
+	return k.ClientEmail
+}
+
+func (h *handlers) toSafe(s tenantdb.OauthSetting) safeSettings {
+	out := toSafe(s)
+	out.GoogleGroupsServiceEmail = h.serviceEmail(s)
+	return out
+}
 
 func toSafe(s tenantdb.OauthSetting) safeSettings {
 	domains := oauth.ParseAllowedDomains(or(s.AllowedEmailDomains, ""))
@@ -78,6 +108,8 @@ func toSafe(s tenantdb.OauthSetting) safeSettings {
 		GroupDocenti:             or(s.GroupDocenti, "Docenti"),
 		GroupAmministrazione:     or(s.GroupAmministrazione, "Amministrazione"),
 		GroupDirezione:           or(s.GroupDirezione, "Direzione"),
+		GoogleGroupsKeySet:       or(s.GoogleGroupsKeyEncrypted, "") != "",
+		GoogleGroupsAdminEmail:   or(s.GoogleGroupsAdminEmail, ""),
 	}
 }
 
@@ -105,7 +137,7 @@ func (h *handlers) getSettings(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return configkit.WriteJSON(w, http.StatusOK, map[string]any{"settings": toSafe(s)})
+	return configkit.WriteJSON(w, http.StatusOK, map[string]any{"settings": h.toSafe(s)})
 }
 
 // update è un campo da scrivere: chiave della 1.x (per restartRequired) e
@@ -203,6 +235,22 @@ func (h *handlers) putSettings(w http.ResponseWriter, r *http.Request) error {
 		}
 		ups = append(ups, update{"microsoftClientSecretEncrypted", func(p *tenantdb.OAuthAdminUpdateSettingsParams) { p.MicrosoftClientSecretEncrypted = enc }})
 	}
+	if v, ok := str("googleGroupsKey"); ok && v != secretPlaceholder {
+		t := configkit.JSTrim(v)
+		if t != "" {
+			if _, err := oauth.ParseServiceAccountKey(t); err != nil {
+				return apierror.New(apierror.CodeValidationFailed, "Chiave dell'account di servizio non valida: "+err.Error())
+			}
+		}
+		enc, err := secret(t)
+		if err != nil {
+			return err
+		}
+		ups = append(ups, update{"googleGroupsKeyEncrypted", func(p *tenantdb.OAuthAdminUpdateSettingsParams) { p.GoogleGroupsKeyEncrypted = enc }})
+	}
+	if v, ok := str("googleGroupsAdminEmail"); ok {
+		ups = append(ups, update{"googleGroupsAdminEmail", func(p *tenantdb.OAuthAdminUpdateSettingsParams) { p.GoogleGroupsAdminEmail = trimOrNil(v) }})
+	}
 	if raw, ok := body["allowedEmailDomains"]; ok {
 		d := normalizeAllowedDomains(raw)
 		ups = append(ups, update{"allowedEmailDomains", func(p *tenantdb.OAuthAdminUpdateSettingsParams) { p.AllowedEmailDomains = d }})
@@ -260,7 +308,7 @@ func (h *handlers) putSettings(w http.ResponseWriter, r *http.Request) error {
 	return configkit.WriteJSON(w, http.StatusOK, struct {
 		Settings        safeSettings `json:"settings"`
 		RestartRequired bool         `json:"restartRequired"`
-	}{toSafe(saved), restart})
+	}{h.toSafe(saved), restart})
 }
 
 func paramsFrom(s tenantdb.OauthSetting) tenantdb.OAuthAdminUpdateSettingsParams {
@@ -280,6 +328,8 @@ func paramsFrom(s tenantdb.OauthSetting) tenantdb.OAuthAdminUpdateSettingsParams
 		GroupDocenti:                   s.GroupDocenti,
 		GroupAmministrazione:           s.GroupAmministrazione,
 		GroupDirezione:                 s.GroupDirezione,
+		GoogleGroupsKeyEncrypted:       s.GoogleGroupsKeyEncrypted,
+		GoogleGroupsAdminEmail:         s.GoogleGroupsAdminEmail,
 	}
 }
 

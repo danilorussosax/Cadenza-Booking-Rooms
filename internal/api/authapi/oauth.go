@@ -253,6 +253,20 @@ func (o *oauthHandler) app(s *tenantdb.OauthSetting, provider string) (oauth.App
 	return app, callback, true
 }
 
+// googleGroupsKey è la chiave JSON dell'account di servizio decifrata, o ""
+// se non è configurata o non si decifra.
+func (o *oauthHandler) googleGroupsKey(s *tenantdb.OauthSetting) string {
+	enc := deref(s.GoogleGroupsKeyEncrypted)
+	if enc == "" || !o.key.Valid() {
+		return ""
+	}
+	key, ok := o.key.Decrypt(enc)
+	if !ok {
+		return ""
+	}
+	return key
+}
+
 // redirectURI risolve il callback configurato sull'origine dell'istituto,
 // come passport (url.resolve sull'URL della richiesta).
 func (o *oauthHandler) redirectURI(r *http.Request, callback string) (string, error) {
@@ -408,11 +422,24 @@ func (o *oauthHandler) callback(provider string) http.HandlerFunc {
 		// decidono ruolo e istantanea; se Graph fallisce si prosegue senza
 		// (comportamento legacy, il gate dominio resta la prima linea).
 		var groups []string
-		if provider == providerMicrosoft && s != nil && isTrue(s.GroupGateEnabled) {
-			if g, err := o.client.Graph().GroupNames(ctx, profile.AccessToken); err == nil {
-				groups = g
-			} else {
-				slog.Default().WarnContext(ctx, "gruppi M365 non letti: accesso senza gate gruppi", "err", err)
+		if s != nil && isTrue(s.GroupGateEnabled) {
+			switch provider {
+			case providerMicrosoft:
+				if g, err := o.client.Graph().GroupNames(ctx, profile.AccessToken); err == nil {
+					groups = g
+				} else {
+					slog.Default().WarnContext(ctx, "gruppi M365 non letti: accesso senza gate gruppi", "err", err)
+				}
+			case providerGoogle:
+				// Solo con la chiave dell'account di servizio: senza,
+				// l'accesso con Google resta com'era (nessun ruolo dai gruppi).
+				if key := o.googleGroupsKey(s); key != "" {
+					if g, err := o.client.GoogleGroups().GroupNames(ctx, key, deref(s.GoogleGroupsAdminEmail), profile.Email); err == nil {
+						groups = g
+					} else {
+						slog.Default().WarnContext(ctx, "gruppi Google non letti: accesso senza gate gruppi", "err", err)
+					}
+				}
 			}
 		}
 		trusted := oauth.EmailTrusted(app, profile)

@@ -2781,6 +2781,8 @@ type OauthSetting struct {
 	GroupDirezione                 *string
 	CreatedAt                      time.Time
 	UpdatedAt                      time.Time
+	GoogleGroupsKeyEncrypted       *string
+	GoogleGroupsAdminEmail         *string
 }
 
 type PasswordResetToken struct {

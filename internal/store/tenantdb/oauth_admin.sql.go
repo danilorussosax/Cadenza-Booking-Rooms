@@ -96,7 +96,7 @@ func (q *Queries) OAuthAdminInsertGroupRoleMap(ctx context.Context, arg OAuthAdm
 }
 
 const oAuthAdminLockSettings = `-- name: OAuthAdminLockSettings :one
-SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt" FROM oauth_settings WHERE id = 1 FOR UPDATE
+SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt", "googleGroupsKeyEncrypted", "googleGroupsAdminEmail" FROM oauth_settings WHERE id = 1 FOR UPDATE
 `
 
 // La riga da aggiornare, bloccata: due PUT concorrenti non si perdono i
@@ -123,13 +123,15 @@ func (q *Queries) OAuthAdminLockSettings(ctx context.Context) (OauthSetting, err
 		&i.GroupDirezione,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GoogleGroupsKeyEncrypted,
+		&i.GoogleGroupsAdminEmail,
 	)
 	return i, err
 }
 
 const oAuthAdminSettings = `-- name: OAuthAdminSettings :one
 
-SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt" FROM oauth_settings WHERE id = 1
+SELECT id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt", "googleGroupsKeyEncrypted", "googleGroupsAdminEmail" FROM oauth_settings WHERE id = 1
 `
 
 // Impostazioni OAuth e regole gruppo M365 → ruolo degli admin
@@ -158,6 +160,8 @@ func (q *Queries) OAuthAdminSettings(ctx context.Context) (OauthSetting, error) 
 		&i.GroupDirezione,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GoogleGroupsKeyEncrypted,
+		&i.GoogleGroupsAdminEmail,
 	)
 	return i, err
 }
@@ -179,9 +183,11 @@ UPDATE oauth_settings SET
   "groupDocenti" = $13,
   "groupAmministrazione" = $14,
   "groupDirezione" = $15,
-  "updatedAt" = $16
+  "googleGroupsKeyEncrypted" = $16,
+  "googleGroupsAdminEmail" = $17,
+  "updatedAt" = $18
 WHERE id = 1
-RETURNING id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt"
+RETURNING id, "googleEnabled", "googleClientId", "googleClientSecretEncrypted", "googleCallbackUrl", "microsoftEnabled", "microsoftClientId", "microsoftClientSecretEncrypted", "microsoftCallbackUrl", "microsoftTenant", "allowedEmailDomains", "groupGateEnabled", "groupStudenti", "groupDocenti", "groupAmministrazione", "groupDirezione", "createdAt", "updatedAt", "googleGroupsKeyEncrypted", "googleGroupsAdminEmail"
 `
 
 type OAuthAdminUpdateSettingsParams struct {
@@ -200,6 +206,8 @@ type OAuthAdminUpdateSettingsParams struct {
 	GroupDocenti                   *string
 	GroupAmministrazione           *string
 	GroupDirezione                 *string
+	GoogleGroupsKeyEncrypted       *string
+	GoogleGroupsAdminEmail         *string
 	Now                            time.Time
 }
 
@@ -222,6 +230,8 @@ func (q *Queries) OAuthAdminUpdateSettings(ctx context.Context, arg OAuthAdminUp
 		arg.GroupDocenti,
 		arg.GroupAmministrazione,
 		arg.GroupDirezione,
+		arg.GoogleGroupsKeyEncrypted,
+		arg.GoogleGroupsAdminEmail,
 		arg.Now,
 	)
 	var i OauthSetting
@@ -244,6 +254,8 @@ func (q *Queries) OAuthAdminUpdateSettings(ctx context.Context, arg OAuthAdminUp
 		&i.GroupDirezione,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GoogleGroupsKeyEncrypted,
+		&i.GoogleGroupsAdminEmail,
 	)
 	return i, err
 }

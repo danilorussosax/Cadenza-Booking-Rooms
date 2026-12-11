@@ -474,6 +474,10 @@ export interface OAuthSettings {
   groupDocenti: string;
   groupAmministrazione: string;
   groupDirezione: string;
+  /** Gruppi Google Workspace: la chiave dell'account di servizio non esce mai dal server. */
+  googleGroupsKeySet: boolean;
+  googleGroupsServiceEmail: string;
+  googleGroupsAdminEmail: string;
 }
 
 export interface BookingUsage {
