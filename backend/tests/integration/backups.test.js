@@ -274,6 +274,36 @@ describe('Backup endpoints', () => {
       },
     );
 
+    it('la prima PUT parte dalla configurazione env: salvare un campo non cambia gli altri', async () => {
+      const { authHeader } = await createAdmin();
+      const env = {
+        BACKUP_AUTO_ENABLED: 'false',
+        BACKUP_TICK_HOUR: '5',
+        BACKUP_KEEP_DAILY: '7',
+      };
+      const prev = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+      Object.assign(process.env, env);
+      try {
+        const res = await request(app)
+          .put('/api/admin/backups/settings')
+          .set('Authorization', authHeader)
+          .send({ keepWeekly: 3 });
+        expect(res.status).toBe(200);
+        const s = res.body.scheduler;
+        expect(s.config.source).toBe('db');
+        expect(s.autoEnabledEnv).toBe(false);
+        expect(s.enabled).toBe(false);
+        expect(s.scheduledHour).toBe(5);
+        expect(s.config.keepDaily).toBe(7);
+        expect(s.config.keepWeekly).toBe(3);
+      } finally {
+        for (const [k, v] of Object.entries(prev)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    });
+
     it('richiede admin (401 senza auth)', async () => {
       const res = await request(app).put('/api/admin/backups/settings').send({ scheduledHour: 5 });
       expect(res.status).toBe(401);

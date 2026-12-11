@@ -64,6 +64,12 @@ function envBaseline() {
   };
 }
 
+/** Valori iniziali della riga BackupSettings: la configurazione env in vigore. */
+function envSettings() {
+  const { source: _source, ...settings } = envBaseline();
+  return settings;
+}
+
 /**
  * Carica/aggiorna la cache di EffectiveConfig.
  * Prova prima la riga BackupSettings (id=1); se manca o errore, usa env+default.
@@ -256,4 +262,12 @@ function getStatus() {
   };
 }
 
-module.exports = { start, stop, tick, getStatus, reschedule, loadEffectiveConfig };
+module.exports = {
+  start,
+  stop,
+  tick,
+  getStatus,
+  reschedule,
+  loadEffectiveConfig,
+  envSettings,
+};

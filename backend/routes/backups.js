@@ -110,12 +110,14 @@ router.put('/settings', authenticate, requireRole('admin'), async (req, res, nex
     }
 
     const { BackupSettings } = require('../models');
-    let row = await BackupSettings.findByPk(1);
-    if (row) {
-      await row.update(updates);
-    } else {
-      row = await BackupSettings.create({ id: 1, ...updates });
-    }
+    // La prima PUT crea la riga partendo dalla configurazione in vigore
+    // (env), non dai default del modello: salvare un campo non deve
+    // cambiare gli altri (es. riaccendere il backup con BACKUP_AUTO_ENABLED=false).
+    const [row] = await BackupSettings.findOrCreate({
+      where: { id: 1 },
+      defaults: { id: 1, ...backupScheduler.envSettings() },
+    });
+    await row.update(updates);
 
     // Riprogramma il prossimo tick con i nuovi valori (autoEnabled / hour / minute).
     await backupScheduler.reschedule();
