@@ -399,7 +399,14 @@ jobs:
       - name: Avvio di core e worker
         working-directory: deploy/selfhost
         run: |
-          docker compose $COMPOSE_FILES up -d --wait core worker
+          # --wait solo sul core: il worker non espone HTTP e non ha un
+          # healthcheck; si controlla che resti in esecuzione senza riavvii.
+          docker compose $COMPOSE_FILES up -d --wait core
+          docker compose $COMPOSE_FILES up -d worker
+          sleep 10
+          state=$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$(docker compose $COMPOSE_FILES ps -q worker)")
+          echo "worker: $state"
+          [ "$state" = "running 0" ]
           docker compose $COMPOSE_FILES ps
 
       - name: Interfaccia web, API e host
