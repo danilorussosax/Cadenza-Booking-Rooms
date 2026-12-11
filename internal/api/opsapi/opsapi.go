@@ -22,15 +22,18 @@
 //     grandi). Ogni istituto ha il proprio database, quindi nessuna riga di
 //     altri istituti;
 //   - mailOutbox: la coda mail_outbox del database dell'istituto;
-//   - vps: la macchina è condivisa, quindi di default non è esposta
-//     (hostname vuoto, carico, memoria, disco e uptime a zero): restano
-//     piattaforma, architettura e CPU, l'uptime del processo e la versione
-//     di Go al posto di quella di Node. Deps.Host la espone (SystemHost),
-//     ma è pensata per la console della piattaforma, non per gli istituti;
-//   - backups e schedulers: nella 2.0 sono della piattaforma (worker,
+//   - vps: in SaaS la macchina è condivisa, quindi di default non è
+//     esposta (hostname vuoto, carico, memoria, disco e uptime a zero):
+//     restano piattaforma, architettura e CPU, l'uptime del processo e la
+//     versione di Go nel campo nodeVersion della 1.x (la UI lo chiama
+//     «Runtime»). Deps.Host la espone (SystemHost): cmd/core lo fa in
+//     self-hosted, dove la macchina è dell'istituto;
+//   - backups e schedulers: in SaaS sono della piattaforma (worker,
 //     processor), non del processo che risponde. Senza Deps.Backups la
 //     sezione risponde con un errore esplicito (la card della UI lo mostra
-//     così com'è), senza Deps.Schedulers l'elenco è vuoto;
+//     così com'è), senza Deps.Schedulers l'elenco è vuoto. In self-hosted
+//     cmd/core monta SelfHostBackups e SelfHostSchedulers (selfhost.go):
+//     backup della cartella dell'istituto e turni del worker;
 //   - slow-queries: la 1.x registra in memoria le query del processo oltre
 //     SLOW_QUERY_MS. Qui si leggono da pg_stat_statements, filtrate sul
 //     database dell'istituto (dbid = current_database()), se l'estensione
@@ -51,6 +54,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
@@ -62,11 +66,14 @@ type Deps struct {
 	// Host legge lo stato della macchina; nil → non esposto (vedi il
 	// commento del pacchetto). SystemHost legge quello del sistema.
 	Host func(ctx context.Context) HostStats
-	// Backups è la sezione backups dello snapshot; nil → un errore che dice
-	// che i backup sono della piattaforma.
-	Backups func(ctx context.Context) any
+	// Backups è la sezione backups dello snapshot, letta con db (il
+	// database dell'istituto della richiesta); nil → un errore che dice che
+	// i backup sono della piattaforma. SelfHostBackups la legge dal
+	// servizio dei backup.
+	Backups func(ctx context.Context, db tenantdb.DBTX) any
 	// Schedulers è la sezione schedulers; nil → elenco vuoto.
-	Schedulers func(ctx context.Context) []any
+	// SelfHostSchedulers la legge dai turni del worker.
+	Schedulers func(ctx context.Context, db tenantdb.DBTX) []any
 	// SlowQueryThreshold è la soglia delle query lente (SLOW_QUERY_MS della
 	// 1.x); 0 → 500 ms.
 	SlowQueryThreshold time.Duration

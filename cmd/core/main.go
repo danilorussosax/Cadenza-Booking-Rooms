@@ -348,6 +348,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			Codes:       codes,
 			EnvSMTP:     secMail.SMTP.Host != "",
 			Web:         webUI,
+			SelfHost:    cfg.Mode == config.ModeSelfHost,
 		}, extra...),
 	}, nil
 }
@@ -426,6 +427,10 @@ type routeDeps struct {
 	EnvSMTP bool
 	// Web serve l'interfaccia (WEB_DIR); nil = solo API.
 	Web *web.Handler
+	// SelfHost dice se l'installazione è self-hosted (CADENZA_MODE=selfhost):
+	// la macchina, i backup e il worker sono dell'unico istituto, quindi
+	// il pannello operativo li mostra.
+	SelfHost bool
 }
 
 // routes compone l'handler HTTP del core.
@@ -615,10 +620,9 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		PublicOrigin: d.Origins,
 	})
 
-	// Statistiche, pannello operativo e backup (solo admin). Le metriche
-	// dell'host non si espongono agli istituti (Host nil).
+	// Statistiche, pannello operativo e backup (solo admin).
 	analyticsapi.Register(tenant, analyticsapi.Deps{Authenticate: d.Stack.RequireUser})
-	opsapi.Register(tenant, opsapi.Deps{Authenticate: d.Stack.RequireUser})
+	opsapi.Register(tenant, opsDeps(d))
 	backupsapi.Register(tenant, backupsapi.Deps{Authenticate: d.Stack.RequireUser, Service: d.Backups})
 
 	for _, f := range extra {
@@ -630,6 +634,21 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		rt.Web(d.Web, web.Accepts)
 	}
 	return rt.Handler()
+}
+
+// opsDeps sono le dipendenze del pannello operativo. In SaaS macchina,
+// backup e worker sono della piattaforma e non si espongono agli istituti
+// (Host, Backups e Schedulers nil); in self-hosted sono dell'unico istituto
+// e si mostrano: stato della macchina (dentro il container /proc è quello
+// dell'host), backup della sua cartella e turni del worker.
+func opsDeps(d routeDeps) opsapi.Deps {
+	deps := opsapi.Deps{Authenticate: d.Stack.RequireUser}
+	if d.SelfHost {
+		deps.Host = opsapi.SystemHost
+		deps.Backups = opsapi.SelfHostBackups(d.Backups, nil)
+		deps.Schedulers = opsapi.SelfHostSchedulers(d.Backups, nil)
+	}
+	return deps
 }
 
 // readiness risponde come /api/ready della 1.x:

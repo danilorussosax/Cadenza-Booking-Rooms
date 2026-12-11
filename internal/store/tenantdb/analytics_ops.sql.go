@@ -60,3 +60,39 @@ func (q *Queries) OpsOldestPendingMail(ctx context.Context) (time.Time, error) {
 	err := row.Scan(&createdAt)
 	return createdAt, err
 }
+
+const opsSchedulerLeases = `-- name: OpsSchedulerLeases :many
+SELECT name, "holderId", "acquiredAt", "renewedAt", "leaseUntil", "lastReleaseReason"
+FROM scheduler_leases
+WHERE name LIKE 'worker:%'
+ORDER BY name
+`
+
+// Turni dei job pianificati del worker (cmd/worker, righe "worker:<job>"),
+// per gli scheduler interni dello snapshot in self-hosted.
+func (q *Queries) OpsSchedulerLeases(ctx context.Context) ([]SchedulerLease, error) {
+	rows, err := q.db.Query(ctx, opsSchedulerLeases)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SchedulerLease
+	for rows.Next() {
+		var i SchedulerLease
+		if err := rows.Scan(
+			&i.Name,
+			&i.HolderId,
+			&i.AcquiredAt,
+			&i.RenewedAt,
+			&i.LeaseUntil,
+			&i.LastReleaseReason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -75,7 +75,7 @@ export function VpsCard({ data }: { data: OpsSnapshot['vps'] }) {
           value={<span className="tabular-nums">{fmtDuration(data.processUptimeSec)}</span>}
         />
         <Row
-          label={t('admin.ops.vps.node_version')}
+          label={t('admin.ops.vps.runtime')}
           value={<code className="rounded bg-muted px-1.5 py-0.5 text-xs">{data.nodeVersion}</code>}
         />
       </CardContent>

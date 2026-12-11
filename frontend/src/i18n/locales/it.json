@@ -812,7 +812,7 @@
         "disk": "Disco",
         "uptime_system": "Uptime macchina",
         "uptime_process": "Uptime processo",
-        "node_version": "Versione Node"
+        "runtime": "Runtime"
       },
       "postgres": {
         "title": "Database",

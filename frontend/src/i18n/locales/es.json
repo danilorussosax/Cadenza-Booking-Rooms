@@ -1660,7 +1660,7 @@
         "disk": "Disco",
         "uptime_system": "Tiempo de actividad del equipo",
         "uptime_process": "Tiempo de actividad del proceso",
-        "node_version": "Versión de Node"
+        "runtime": "Runtime"
       },
       "postgres": {
         "title": "Base de datos",

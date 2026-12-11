@@ -53,12 +53,14 @@ func TestIntegrazionePermessiESentry(t *testing.T) {
 	}
 }
 
-// TestIntegrazioneSnapshotPerIstituto: ogni istituto vede il suo database
-// e la sua coda delle mail; la macchina non è esposta; cache e force.
+// TestIntegrazioneSnapshotPerIstituto (SaaS, Deps senza Host, Backups e
+// Schedulers): ogni istituto vede il suo database e la sua coda delle
+// mail; macchina, backup e turni del worker non sono esposti anche se ci
+// sono; cache e force.
 func TestIntegrazioneSnapshotPerIstituto(t *testing.T) {
 	clock := now
 	deps := opsapi.Deps{Now: func() time.Time { return clock }, StartedAt: now.Add(-90 * time.Second)}
-	a := newEnv(t, deps, mailSeed(3))
+	a := newEnv(t, deps, mailSeed(3)+leaseSeed)
 	b := newEnv(t, deps, mailSeed(0)+`CREATE TABLE solo_b (id int); INSERT INTO solo_b SELECT generate_series(1, 500); ANALYZE solo_b;`)
 
 	snap := func(env *confronto.GoEnv, q string) map[string]any {
@@ -107,7 +109,10 @@ func TestIntegrazioneSnapshotPerIstituto(t *testing.T) {
 	if vps["hostname"] != "" || vps["disk"] != nil || vps["processUptimeSec"].(float64) != 90 {
 		t.Errorf("vps: %v", vps)
 	}
-	if sa["backups"].(map[string]any)["error"] == "" {
+	if vps["uptimeSec"].(float64) != 0 || jsonOf(vps["memory"]) != `{"freeBytes":0,"totalBytes":0,"usedBytes":0,"usedPercent":null}` {
+		t.Errorf("vps esposta: %v", vps)
+	}
+	if sa["backups"].(map[string]any)["error"] != "Backup gestiti dalla piattaforma: stato non disponibile per l'istituto" {
 		t.Errorf("backups: %v", sa["backups"])
 	}
 	if s := sa["schedulers"].([]any); len(s) != 0 {

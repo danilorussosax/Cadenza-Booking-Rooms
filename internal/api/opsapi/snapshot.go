@@ -114,12 +114,12 @@ func (h *handlers) build(ctx context.Context, r *http.Request) (Snapshot, error)
 		Schedulers: []any{},
 	}
 	if h.deps.Backups != nil {
-		snap.Backups = h.deps.Backups(ctx)
+		snap.Backups = h.deps.Backups(ctx, db)
 	} else {
 		snap.Backups = sectionError{Error: msgBackups}
 	}
 	if h.deps.Schedulers != nil {
-		if s := h.deps.Schedulers(ctx); s != nil {
+		if s := h.deps.Schedulers(ctx, db); s != nil {
 			snap.Schedulers = s
 		}
 	}

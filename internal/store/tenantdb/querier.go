@@ -1154,6 +1154,9 @@ type Querier interface {
 	OpsMailOutbox(ctx context.Context) (OpsMailOutboxRow, error)
 	// La mail in attesa più vecchia (nessuna riga se la coda è vuota).
 	OpsOldestPendingMail(ctx context.Context) (time.Time, error)
+	// Turni dei job pianificati del worker (cmd/worker, righe "worker:<job>"),
+	// per gli scheduler interni dello snapshot in self-hosted.
+	OpsSchedulerLeases(ctx context.Context) ([]SchedulerLease, error)
 	// Worker di invio delle mail (internal/outbox): prelievo e aggiornamento delle
 	// righe di mail_outbox come services/mailOutboxScheduler.js della 1.x, più la
 	// pulizia delle righe inviate di services/retentionScheduler.js.

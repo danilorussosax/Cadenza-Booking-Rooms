@@ -18,3 +18,11 @@ FROM mail_outbox;
 -- name: OpsOldestPendingMail :one
 -- La mail in attesa più vecchia (nessuna riga se la coda è vuota).
 SELECT "createdAt" FROM mail_outbox WHERE status = 'pending' ORDER BY "createdAt" ASC LIMIT 1;
+
+-- name: OpsSchedulerLeases :many
+-- Turni dei job pianificati del worker (cmd/worker, righe "worker:<job>"),
+-- per gli scheduler interni dello snapshot in self-hosted.
+SELECT name, "holderId", "acquiredAt", "renewedAt", "leaseUntil", "lastReleaseReason"
+FROM scheduler_leases
+WHERE name LIKE 'worker:%'
+ORDER BY name;

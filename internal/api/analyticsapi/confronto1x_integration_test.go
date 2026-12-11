@@ -14,6 +14,8 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/analyticsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit/confronto"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/opsapi"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/backup"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/config"
 )
 
 // TestIntegrazioneConfronto1xAnalytics confronta le statistiche con la 1.x
@@ -31,7 +33,8 @@ import (
 //     fuso del processo (difetto, vedi il commento del pacchetto): il test
 //     lo verifica e non lo conta come differenza.
 //
-// Inoltre la prova di Sentry (identica) e la forma dello snapshot di ops.
+// Inoltre la prova di Sentry (identica) e la forma dello snapshot di ops,
+// anche in self-hosted (backup e scheduler interni come la 1.x).
 //
 //	CADENZA_CONFRONTO_1X=1 CADENZA_TEST_DATABASE_URL=… go test ./internal/api/analyticsapi -run Confronto1x
 func TestIntegrazioneConfronto1xAnalytics(t *testing.T) {
@@ -54,6 +57,12 @@ func TestIntegrazioneConfronto1xAnalytics(t *testing.T) {
 			sameTZ := cfg.institute == cfg.process
 			confrontaAnalytics(t, node, goEnv, sameTZ)
 			confrontaOps(t, node, goEnv)
+			if cfg.name == "Roma" {
+				goSelf := confronto.NewGoEnv(t, func(mux *http.ServeMux, authenticate func(http.Handler) http.Handler) {
+					opsapi.Register(mux, selfHostOpsDeps(t, authenticate))
+				}, seed)
+				confrontaOpsSelfHost(t, node, goSelf)
+			}
 		})
 	}
 }
@@ -253,6 +262,54 @@ func confrontaOps(t *testing.T, node *node1x, goEnv *confronto.GoEnv) {
 			}
 		}
 	})
+}
+
+// selfHostOpsDeps sono le dipendenze di ops di cmd/core in self-hosted.
+func selfHostOpsDeps(t *testing.T, authenticate func(http.Handler) http.Handler) opsapi.Deps {
+	t.Helper()
+	cfg, err := config.LoadBackup(func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Dir = t.TempDir()
+	svc := &backup.Service{Config: cfg}
+	return opsapi.Deps{Authenticate: authenticate, Host: opsapi.SystemHost,
+		Backups: opsapi.SelfHostBackups(svc, nil), Schedulers: opsapi.SelfHostSchedulers(svc, nil)}
+}
+
+// confrontaOpsSelfHost: in self-hosted lo snapshot ha le chiavi della 1.x
+// anche in backups e negli scheduler (differenza voluta: la 2.0 non ha gli
+// scheduler mailOutbox, backupVerify ed excelExport, vedi opsapi).
+func confrontaOpsSelfHost(t *testing.T, node *node1x, goEnv *confronto.GoEnv) {
+	t.Helper()
+	var a, b map[string]any
+	_ = json.Unmarshal(node.do(t, "GET", "/api/admin/ops/snapshot?force=1", "admin").Body, &a)
+	_ = json.Unmarshal(goEnv.Do(t, "GET", "/api/admin/ops/snapshot?force=1", "admin", nil).Body, &b)
+	for _, k := range []string{"", "vps", "vps.memory", "backups", "backups.verify"} {
+		if ka, kb := keysAt(a, k), keysAt(b, k); !slices.Equal(ka, kb) {
+			t.Errorf("self-hosted, chiavi di %q: 1.x %v, 2.0 %v", k, ka, kb)
+		}
+	}
+	byName := func(m map[string]any) map[string]map[string]any {
+		out := map[string]map[string]any{}
+		l, _ := m["schedulers"].([]any)
+		for _, x := range l {
+			if s, ok := x.(map[string]any); ok {
+				out[s["name"].(string)] = s
+			}
+		}
+		return out
+	}
+	sa, sb := byName(a), byName(b)
+	for _, name := range []string{"reminder", "retention", "backup"} {
+		if _, ok := sb[name]; !ok {
+			t.Errorf("self-hosted: scheduler %q assente nella 2.0", name)
+			continue
+		}
+		if ka, kb := keysAt(sa[name], ""), keysAt(sb[name], ""); !slices.Equal(ka, kb) {
+			t.Errorf("self-hosted, chiavi dello scheduler %q: 1.x %v, 2.0 %v", name, ka, kb)
+		}
+	}
 }
 
 func keysAt(m map[string]any, path string) []string {

@@ -14,6 +14,8 @@ export interface OpsVps {
   };
   uptimeSec: number;
   processUptimeSec: number;
+  // Versione del runtime del server (nome della 1.x): `go1.27.5` dalla 2.0,
+  // `v20.x` dalla 1.x. La UI la mostra come «Runtime».
   nodeVersion: string;
   disk: {
     totalBytes: number;
