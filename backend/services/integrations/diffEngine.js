@@ -314,6 +314,20 @@ function computeDiff(
 
     matchedLocalIds.add(local.id);
 
+    // Un admin non viene mai modificato dall'import (né ruolo, né stato, né
+    // legame al provider): la riga è ignorata e segnalata negli avvisi, così
+    // un'email o una matricola in comune non lo declassa a docente/studente.
+    if (local.role === 'admin') {
+      warnings.push({
+        code: 'IMPORT_ADMIN_SKIPPED',
+        userId: local.id,
+        email: local.email ?? null,
+        matricola: snap.matricola ?? null,
+        msg: `L'utente ${local.email} è un amministratore: la riga con matricola ${snap.matricola ?? '—'} (${snap.lastName ?? ''} ${snap.firstName ?? ''}) non viene importata e l'utente resta invariato.`,
+      });
+      continue;
+    }
+
     const localSnap = localToSnapshot(local);
     const fieldsChanged = diffFields(localSnap, snap);
 
@@ -328,7 +342,7 @@ function computeDiff(
 
   // Orphan: locali con externalSource=source che non sono stati matchati.
   // Esclude gli admin: non vogliamo mai disabilitare un admin per un import
-  // di studenti/docenti.
+  // di studenti/docenti (né modificarlo, vedi sopra).
   const toOrphan = localUsers.filter(
     (u) => u.externalSource === source && u.role !== 'admin' && !matchedLocalIds.has(u.id),
   );

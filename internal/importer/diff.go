@@ -33,12 +33,60 @@ type UpdateItem struct {
 	LinkChanged   bool
 }
 
-// SoftWarning è un avviso del diff (codice corso sconosciuto).
+// SoftWarning è un avviso non bloccante del diff: UNKNOWN_COURSE_CODE
+// (codice corso sconosciuto: CourseCode, Count) o IMPORT_ADMIN_SKIPPED
+// (riga che corrisponde a un admin, lasciato invariato: UserID, Email,
+// Matricola).
 type SoftWarning struct {
-	Code       string `json:"code"`
-	CourseCode string `json:"courseCode"`
-	Count      int    `json:"count"`
-	Msg        string `json:"msg"`
+	Code       string
+	CourseCode string
+	Count      int
+	UserID     int32
+	Email      *string
+	Matricola  *string
+	Msg        string
+}
+
+// MarshalJSON rende i campi del tipo di avviso, nell'ordine della 1.x.
+func (w SoftWarning) MarshalJSON() ([]byte, error) {
+	if w.Code == codeImportAdminSkipped {
+		return marshalJS(struct {
+			Code      string  `json:"code"`
+			UserID    int32   `json:"userId"`
+			Email     *string `json:"email"`
+			Matricola *string `json:"matricola"`
+			Msg       string  `json:"msg"`
+		}{w.Code, w.UserID, w.Email, w.Matricola, w.Msg})
+	}
+	return marshalJS(struct {
+		Code       string `json:"code"`
+		CourseCode string `json:"courseCode"`
+		Count      int    `json:"count"`
+		Msg        string `json:"msg"`
+	}{w.Code, w.CourseCode, w.Count, w.Msg})
+}
+
+// codeImportAdminSkipped: un admin non viene mai modificato dall'import
+// (correzione 12c8be0 della 1.x).
+const codeImportAdminSkipped = "IMPORT_ADMIN_SKIPPED"
+
+// adminSkipped è l'avviso per la riga che corrisponde all'admin local.
+func adminSkipped(local tenantdb.User, snap snapshot) SoftWarning {
+	email := local.Email
+	mat := "—"
+	if snap.matricola != nil {
+		mat = *snap.matricola
+	}
+	last, first := "", ""
+	if snap.lastName != nil {
+		last = *snap.lastName
+	}
+	if snap.firstName != nil {
+		first = *snap.firstName
+	}
+	return SoftWarning{Code: codeImportAdminSkipped, UserID: local.ID, Email: &email, Matricola: snap.matricola,
+		Msg: fmt.Sprintf("L'utente %s è un amministratore: la riga con matricola %s (%s %s) non viene importata e l'utente resta invariato.",
+			local.Email, mat, last, first)}
 }
 
 // Diff è il risultato di computeDiff.
@@ -207,6 +255,12 @@ func computeDiff(externals []*ExternalUser, locals []tenantdb.User, source strin
 		}
 		local := locals[idx]
 		matched[local.ID] = true
+		// Un admin non si modifica mai (né ruolo, né stato, né legame al
+		// provider): la riga è ignorata e segnalata negli avvisi.
+		if local.Role == tenantdb.EnumUsersRoleAdmin {
+			d.Warnings = append(d.Warnings, adminSkipped(local, snap))
+			continue
+		}
 		fields := diffFields(localSnapshot(local), snap)
 		linkChanged := local.ExternalSource == nil || *local.ExternalSource != source ||
 			local.ExternalId == nil || *local.ExternalId != ext.ExternalID

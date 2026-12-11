@@ -37,6 +37,8 @@ npm run format:check      # prettier --check (CI gate)
 
 npm --prefix backend run seed             # re-seed admin + default rules
 npm --prefix backend run db:migrate       # DB_SYNC_MODE=alter node server.js: apply model schema changes (development)
+node scripts/build-manuali.mjs            # manual PDFs (needs pandoc + typst) → docs/manuale/output/
+node e2e/screenshots-manuali.mjs          # student/teacher manual screenshots on fake E2E data (after npm run build)
 ```
 
 ## Commit convention
@@ -136,13 +138,14 @@ Frontend component coverage scope excludes page-level components and admin dialo
 
 ## CI (GitHub Actions)
 
-`.github/workflows/ci.yml` runs 6 job instances (5 job definitions; the first four run in parallel):
+`.github/workflows/ci.yml` runs 7 job instances (6 job definitions; all but E2E run in parallel):
 
 1. **gitleaks** — full history secrets scan
 2. **Backend · lint + test + coverage** — matrix: TZ=Europe/Rome and TZ=UTC (timezone-sensitive tests), 2 instances
 3. **Backend · Postgres-only tests** — EXCLUDE constraint + analytics queries
 4. **Frontend · typecheck + test + build** — also runs `format:check`, lint and coverage thresholds
-5. **E2E · Playwright** — pinned to `ubuntu-24.04` (Playwright does not support the newer `ubuntu-latest` image yet); needs backend + frontend; runs only on push or on PRs labelled `e2e`; runs the `e2e/` suite plus `monte-ore.spec.ts` and `qr-codes.spec.ts` from `frontend/`
+5. **Manuali · PDF (Typst)** — builds the three manual PDFs from `docs/MANUALE_*.md` with pinned pandoc and Typst; uploads them as the `manuali-pdf` artifact
+6. **E2E · Playwright** — pinned to `ubuntu-24.04` (Playwright does not support the newer `ubuntu-latest` image yet); needs backend + frontend; runs only on push or on PRs labelled `e2e`; runs the `e2e/` suite plus `monte-ore.spec.ts` and `qr-codes.spec.ts` from `frontend/`
 
 CI runs on push to `main`/`develop` and on all PRs. Concurrency group cancels redundant runs. Also present: `.github/workflows/audit.yml` (weekly and on dependency changes: audit of production deps, fails on high/critical) and `.github/dependabot.yml` (weekly minor/patch PRs per workspace, majors separate).
 

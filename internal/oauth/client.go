@@ -47,10 +47,14 @@ type Profile struct {
 	// ID è l'identificativo stabile: il "sub" di Google (profile.id di
 	// passport-google-oauth20), l'id di Graph per Microsoft (profile.id di
 	// passport-microsoft, l'object id dell'utente).
-	ID         string
-	Email      string
-	GivenName  string
-	FamilyName string
+	ID    string
+	Email string
+	// EmailVerified è email_verified dell'id_token Google (nil se il claim
+	// manca); sempre nil per Microsoft. Solo un false dichiarato rende
+	// l'email inaffidabile (profile.emails[0].verified !== false della 1.x).
+	EmailVerified *bool
+	GivenName     string
+	FamilyName    string
 	// AccessToken serve alle chiamate a Graph (gruppi).
 	AccessToken string
 }
@@ -283,18 +287,21 @@ func (c *Client) Exchange(ctx context.Context, app App, code string, f Flow) (Pr
 		return Profile{}, fmt.Errorf("%w: nonce diverso", ErrIDToken)
 	}
 	var claims struct {
-		Sub        string `json:"sub"`
-		Email      string `json:"email"`
-		GivenName  string `json:"given_name"`
-		FamilyName string `json:"family_name"`
-		TenantID   string `json:"tid"`
+		Sub   string `json:"sub"`
+		Email string `json:"email"`
+		// email_verified: booleano, ma Google in passato l'ha mandato
+		// anche come stringa.
+		EmailVerified any    `json:"email_verified"`
+		GivenName     string `json:"given_name"`
+		FamilyName    string `json:"family_name"`
+		TenantID      string `json:"tid"`
 	}
 	if err := idt.Claims(&claims); err != nil {
 		return Profile{}, fmt.Errorf("%w: %w", ErrIDToken, err)
 	}
 	if app.Provider == Google {
-		return Profile{ID: claims.Sub, Email: claims.Email, GivenName: claims.GivenName,
-			FamilyName: claims.FamilyName, AccessToken: tok.AccessToken}, nil
+		return Profile{ID: claims.Sub, Email: claims.Email, EmailVerified: claimBool(claims.EmailVerified),
+			GivenName: claims.GivenName, FamilyName: claims.FamilyName, AccessToken: tok.AccessToken}, nil
 	}
 	if err := checkMicrosoftIssuer(cp.issuer, idt.Issuer, claims.TenantID, app.Tenant); err != nil {
 		return Profile{}, err
@@ -329,4 +336,26 @@ func checkMicrosoftIssuer(template, iss, tid, tenant string) error {
 		return fmt.Errorf("%w: tenant %s, atteso %s", ErrIDToken, tid, tenant)
 	}
 	return nil
+}
+
+// claimBool legge un claim booleano che può arrivare anche come stringa
+// ("true"/"false"); nil se manca o non è riconoscibile.
+func claimBool(v any) *bool {
+	var b bool
+	switch t := v.(type) {
+	case bool:
+		b = t
+	case string:
+		switch strings.ToLower(strings.TrimSpace(t)) {
+		case "true":
+			b = true
+		case "false":
+			b = false
+		default:
+			return nil
+		}
+	default:
+		return nil
+	}
+	return &b
 }

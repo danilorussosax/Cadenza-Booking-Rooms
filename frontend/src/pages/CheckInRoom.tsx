@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, Clock, LoaderCircle, MapPin } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, LoaderCircle, MapPin, QrCode } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { bookingsApi } from '@/api/bookings';
+import { useAuth } from '@/contexts/auth';
 import { httpErrorMessage } from '@/lib/api';
 import { dayjs, formatTime } from '@/lib/date';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -44,11 +45,16 @@ export default function CheckInRoom() {
   const { id } = useParams<{ id: string }>();
   const roomId = Number(id);
   const qc = useQueryClient();
-  // Token QR letto da `?t=...`. Quando presente, viene inoltrato al backend
-  // che lo confronta con Room.qrToken corrente — invalida i QR stampati prima
-  // dell'ultima rigenerazione (vedi /admin/server-settings tab "QR Code").
+  const { user } = useAuth();
+  // Token QR letto da `?t=...` e inoltrato al backend, che lo confronta con
+  // Room.qrToken corrente (invalida i QR stampati prima dell'ultima
+  // rigenerazione). È la prova di presenza: senza, chi non è admin approvato
+  // non può confermare (il server risponde CHECKIN_QR_REQUIRED).
   const [searchParams] = useSearchParams();
-  const qrToken = searchParams.get('t');
+  const rawQrToken = searchParams.get('t')?.trim() ?? '';
+  const qrToken = rawQrToken.length > 0 ? rawQrToken : null;
+  const canConfirmWithoutQr = user?.role === 'admin' && user.status === 'approved';
+  const qrMissing = !qrToken && !canConfirmWithoutQr;
 
   // Live clock per aggiornare la phase ogni secondo
   const [now, setNow] = useState(() => dayjs());
@@ -125,6 +131,15 @@ export default function CheckInRoom() {
         </Alert>
       )}
 
+      {!roomCheckInDisabled && qrMissing && (
+        <Alert variant="warning">
+          <AlertDescription className="inline-flex items-start gap-1.5">
+            <QrCode className="mt-0.5 h-4 w-4 shrink-0" />
+            {t('check_in.scan_qr_required')}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {query.isLoading && (
         <div className="space-y-2">
           {[0, 1].map((i) => (
@@ -158,6 +173,7 @@ export default function CheckInRoom() {
             now={now}
             graceMinutes={config.graceMinutes}
             busy={checkinMutation.isPending}
+            qrMissing={qrMissing}
             onCheckin={() => {
               checkinMutation.mutate(b.id);
             }}
@@ -174,6 +190,7 @@ function BookingCheckinCard({
   now,
   graceMinutes,
   busy,
+  qrMissing,
   onCheckin,
 }: {
   booking: Booking;
@@ -181,6 +198,7 @@ function BookingCheckinCard({
   now: ReturnType<typeof dayjs>;
   graceMinutes: number;
   busy: boolean;
+  qrMissing: boolean;
   onCheckin: () => void;
 }) {
   const { t } = useTranslation();
@@ -248,7 +266,7 @@ function BookingCheckinCard({
             size="lg"
             className="w-full"
             onClick={onCheckin}
-            disabled={status !== 'open' || busy}
+            disabled={status !== 'open' || busy || qrMissing}
           >
             {busy ? (
               <LoaderCircle className="h-5 w-5 animate-spin" />

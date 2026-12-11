@@ -22,6 +22,8 @@ const (
 	CodeEmptyPlan                = "EMPTY_PLAN"
 	CodeStaleGrid                = "STALE_GRID"
 	CodeWorkingDaysOutOfRange    = "WORKING_DAYS_OUT_OF_RANGE"
+	CodeImportUserNotTeacher     = "IMPORT_USER_NOT_TEACHER"
+	CodeImportPlanGenerated      = "IMPORT_PLAN_GENERATED"
 	CodeHoursAboveLimit          = "HOURS_ABOVE_LIMIT"
 	CodeHoursNotMatchingContract = "HOURS_NOT_MATCHING_CONTRACT"
 	CodeHoursBelowThreshold      = "HOURS_BELOW_THRESHOLD"

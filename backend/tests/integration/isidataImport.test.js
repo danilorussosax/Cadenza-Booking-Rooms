@@ -525,4 +525,146 @@ describe('POST /api/admin/integrations/isidata-csv', () => {
     expect(created).toBeTruthy();
     expect(created.courseId).toBe(course.id);
   });
+
+  // Comportamento per riga (la variante PostgreSQL, dove il difetto annullava
+  // l'intero import, è in integrationsImportSavepoint.postgres.test.js).
+  it('apply: una riga in errore è scartata per intero e riportata fra gli errori per riga', async () => {
+    const { token: adminTok } = await createAdmin();
+    const ghost = await createUser({ email: 'ghost@x.test', role: 'studente' });
+    await ghost.destroy();
+
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Corso'],
+      ['R001', 'Bianchi', 'Anna', 'anna@x.test', 'studente', ''],
+      ['R002', 'Fantasma', 'Riga', 'ghost@x.test', 'studente', 'Corso Fantasma'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('partial');
+    expect(res.body.summary).toMatchObject({ created: 1, errors: 1 });
+    // Anche il corso creato al volo per la riga scartata è annullato.
+    expect(await Course.count({ where: { name: 'Corso Fantasma' } })).toBe(0);
+    expect(res.body.rowErrors).toEqual([
+      expect.objectContaining({ kind: 'create', matricola: 'R002', email: 'ghost@x.test' }),
+    ]);
+    const anna = await User.findOne({ where: { matricola: 'R001' } });
+    expect(res.body.createdUserIds).toEqual([anna.id]);
+
+    const { IntegrationSyncRun } = require('../../models');
+    const run = await IntegrationSyncRun.findByPk(res.body.runId);
+    expect(run.diffSnapshot.toCreate.map((e) => e.matricola)).toEqual(['R001']);
+  });
+
+  it('apply: la tipologia di contratto dei docenti usa Collaborazione e Tempo definito', async () => {
+    const { token: adminTok } = await createAdmin();
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Tipo contratto'],
+      ['D001', 'Rossi', 'Ada', 'ada@x.test', 'docente', 'Collaborazione'],
+      ['D002', 'Neri', 'Bea', 'bea@x.test', 'docente', 'Tempo definito'],
+      ['D003', 'Gialli', 'Cleo', 'cleo@x.test', 'docente', 'Contratto orario'],
+      ['D004', 'Blu', 'Dora', 'dora@x.test', 'docente', 'Titolare di cattedra'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+    expect(res.status).toBe(201);
+
+    const byMatricola = Object.fromEntries(
+      (await User.findAll({ where: { role: 'docente' } })).map((u) => [
+        u.matricola,
+        u.contractType,
+      ]),
+    );
+    expect(byMatricola).toEqual({
+      D001: 'collaborazione',
+      D002: 'tempo_definito',
+      D003: 'contratto_orario',
+      D004: 'titolare',
+    });
+  });
+
+  it('apply: un admin con email o matricola del file non viene declassato e compare negli avvisi', async () => {
+    const { token: adminTok, user: admin } = await createAdmin({
+      email: 'segreteria@x.test',
+      matricola: 'ADM1',
+    });
+    const other = await createUser({
+      email: 'altro.admin@x.test',
+      role: 'admin',
+      matricola: 'ADM2',
+    });
+    const buf = await buildXlsxBuffer([
+      ['Matricola', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Stato'],
+      ['D900', 'Segreteria', 'Uno', 'segreteria@x.test', 'docente', 'attivo'],
+      ['ADM2', 'Altro', 'Admin', 'diverso@x.test', 'studente', 'cessato'],
+    ]);
+    const preview = await request(app)
+      .post('/api/admin/integrations/isidata-csv/preview')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .attach('file', buf, 'isidata.xlsx');
+    expect(preview.status).toBe(200);
+    expect(preview.body.summary).toMatchObject({ toCreate: 0, toUpdate: 0 });
+    expect(preview.body.softWarnings.map((w) => [w.code, w.userId])).toEqual([
+      ['IMPORT_ADMIN_SKIPPED', admin.id],
+      ['IMPORT_ADMIN_SKIPPED', other.id],
+    ]);
+
+    const res = await request(app)
+      .post('/api/admin/integrations/isidata-csv/apply')
+      .set('Authorization', `Bearer ${adminTok}`)
+      .send({ token: preview.body.token, confirmedDiffHash: preview.body.hash });
+    expect(res.status).toBe(201);
+    expect(res.body.softWarnings).toHaveLength(2);
+
+    for (const u of [admin, other]) {
+      const fresh = await User.findByPk(u.id);
+      expect(fresh.role).toBe('admin');
+      expect(fresh.isActive).toBe(true);
+      expect(fresh.externalSource).toBeNull();
+    }
+  });
+
+  // Prima gli errori di multer non avevano uno stato e diventavano 500.
+  describe.each(['isidata', 'esse3'])('preview %s: errori di caricamento del file', (source) => {
+    it('tipo di file non ammesso → 400 con messaggio chiaro', async () => {
+      const { token: adminTok } = await createAdmin();
+      const res = await request(app)
+        .post(`/api/admin/integrations/${source}-csv/preview`)
+        .set('Authorization', `Bearer ${adminTok}`)
+        .attach('file', Buffer.from('%PDF-1.4'), {
+          filename: 'anagrafica.pdf',
+          contentType: 'application/pdf',
+        });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('UPLOAD_FAILED');
+      expect(res.body.error).toMatch(/non supportato/i);
+    });
+
+    it('file oltre 10 MB → 413 FILE_TOO_LARGE', async () => {
+      const { token: adminTok } = await createAdmin();
+      const res = await request(app)
+        .post(`/api/admin/integrations/${source}-csv/preview`)
+        .set('Authorization', `Bearer ${adminTok}`)
+        .attach('file', Buffer.alloc(10 * 1024 * 1024 + 1, 'a'), {
+          filename: 'anagrafica.csv',
+          contentType: 'text/csv',
+        });
+      expect(res.status).toBe(413);
+      expect(res.body.code).toBe('FILE_TOO_LARGE');
+      expect(res.body.error).toMatch(/10 MB/);
+    });
+  });
 });

@@ -45,8 +45,8 @@ export function ProtectedRoute({ roles, requireProfile = true, requireApproved =
     return <Navigate to="/pending-approval" replace />;
   }
 
-  // Account rifiutato dall'admin
-  if (requireApproved && !isApproved && !isPendingApproval && !isAdminUser(user)) {
+  // Account rifiutato dall'admin (vale anche per un admin rifiutato)
+  if (requireApproved && !isApproved && !isPendingApproval) {
     return <Navigate to="/pending-approval" replace />;
   }
 
@@ -58,16 +58,15 @@ export function ProtectedRoute({ roles, requireProfile = true, requireApproved =
 }
 
 export function RequireAdmin({ children }: { children: ReactNode }) {
-  const { hasRole, loading } = useAuth();
+  const { user, loading } = useAuth();
   if (loading) return null;
-  if (!hasRole('admin')) return <Navigate to="/dashboard" replace />;
+  if (!isAdminUser(user)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
 export function PublicOnlyRoute() {
   const location = useLocation();
-  const { loading, isAuthenticated, isProfileComplete, isPendingApproval, isApproved, user } =
-    useAuth();
+  const { loading, isAuthenticated, isProfileComplete, isPendingApproval, isApproved } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center text-muted-foreground">
@@ -79,7 +78,7 @@ export function PublicOnlyRoute() {
     const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
     let dest = from && /^\/(?![/\\])/.test(from) ? from : '/dashboard';
     if (!isProfileComplete) dest = '/complete-profile';
-    else if (!isAdminUser(user) && (isPendingApproval || !isApproved)) dest = '/pending-approval';
+    else if (isPendingApproval || !isApproved) dest = '/pending-approval';
     return <Navigate to={dest} replace />;
   }
   return <Outlet />;

@@ -302,6 +302,12 @@ func passiConfronto(t *testing.T, node *backend) []passo {
 			"Anagrafica!A1": "Anno Accademico", "Anagrafica!B1": yearA, "Anagrafica!A2": " EMAIL ", "Anagrafica!B2": "studente@test.local",
 			"Anagrafica!A3": "Soglia ore", "Anagrafica!B3": 12, "Anagrafica!A4": "Note", "Anagrafica!B4": "  ",
 		})))})
+	// Solo docenti, 2–4 giorni controllati prima di scrivere (864acaa).
+	add(passo{name: "import per un admin", req: postFile(pathImport, xlsxUpload("admin.xlsx", planFile(t, "admin@test.local", yearA, valid)))})
+	add(passo{name: "import con cinque giorni", req: postFile(pathImport, xlsxUpload("cinque.xlsx", doc(map[string]any{
+		"C3": "09:00-10:00", "D3": "09:00-10:00", "E3": "09:00-10:00", "F3": "09:00-10:00", "G3": "09:00-10:00",
+	})))})
+	add(passo{name: "import senza fasce", req: postFile(pathImport, xlsxUpload("vuoto.xlsx", doc(map[string]any{})))})
 	add(passo{name: "import valido con avvisi", req: postFile(pathImport, xlsxUpload("piano Doc.xlsx", doc(valid)))})
 	add(passo{name: "reimport senza sovrascrivere", req: postFile(pathImport, xlsxUpload("piano.xlsx", doc(valid)), [2]string{"overwrite", "FALSE"})})
 	add(passo{name: "reimport che sovrascrive", req: postFile(pathImport, xlsxUpload("piano2.xlsx", doc(map[string]any{
@@ -349,12 +355,20 @@ func passiConfronto(t *testing.T, node *backend) []passo {
 		";Senza;Matricola;;;;;;\n" +
 		"2003;;;x@y.it;;;;;\n" +
 		"2004;Errato;Email;non-una-email;Studente;;XYZ;;\n" +
+		// Un admin (matricola 1005) non si modifica mai: IMPORT_ADMIN_SKIPPED.
+		"1005;Admin;Ivo;admin.isi@isi.it;Docente;Cessato;;;\n" +
+		// Tipologie del Monte Ore (88f7dad).
+		"2005;Collab;Ora;ora.collab@isi.it;Docente;;;;Collaborazione\n" +
+		"2006;Tempo;Teo;teo.tempo@isi.it;Docente;;;;Titolare a tempo definito\n" +
+		// Email di un utente cancellato: errore per riga (rowErrors).
+		"2007;Uscente;Olga;old@test.local;Docente;;;;\n" +
 		"\n"
 	add(passo{name: "anteprima senza file", req: postJSON(pathIsiPrev, map[string]any{})})
 	add(passo{name: "anteprima con override non JSON", req: postFile(pathIsiPrev, csvUpload("isi.csv", isidata), [2]string{"mappingOverrides", "{boh"})})
 	add(passo{name: "anteprima con override non oggetto", req: postFile(pathIsiPrev, csvUpload("isi.csv", isidata), [2]string{"mappingOverrides", "[1]"})})
-	add(passo{name: "anteprima con un tipo non ammesso", req: postFile(pathIsiPrev, &upload{field: "file", name: "foto.png", mime: "image/png", data: []byte("x")}),
-		diverso: "la 1.x risponde 500 all'errore del fileFilter", statusGo: 400})
+	add(passo{name: "anteprima con un tipo non ammesso", req: postFile(pathIsiPrev, &upload{field: "file", name: "foto.png", mime: "image/png", data: []byte("x")})})
+	add(passo{name: "anteprima con un campo inatteso", req: postFile(pathIsiPrev, &upload{field: "documento", name: "isi.csv", mime: "text/csv", data: []byte(isidata)})})
+	add(passo{name: "anteprima di un file oltre 10 MB", req: postFile(pathIsiPrev, csvUpload("grande.csv", strings.Repeat("x", 10*1024*1024+1)))})
 	add(passo{name: "anteprima Isidata", req: postFile(pathIsiPrev, csvUpload("export isidata.csv", isidata),
 		[2]string{"mappingOverrides", `{"courseName":"Corso","boh":"x","email":"  "}`}), after: saveToken})
 	add(passo{name: "applica senza token", req: postJSON(pathIsiApply, map[string]any{})})

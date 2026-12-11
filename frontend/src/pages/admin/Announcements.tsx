@@ -57,6 +57,7 @@ import {
 } from '@/components/ui/select';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { qk } from '@/lib/queryKeys';
+import { MarkdownText } from '@/components/MarkdownText';
 import { invalidateAnnouncements } from '@/lib/invalidation';
 
 const AUDIENCE_KINDS: AudienceKind[] = ['all', 'role', 'course', 'building'];
@@ -239,9 +240,9 @@ function AnnouncementRow({
               )}
             </div>
             <h3 className="font-medium">{announcement.title}</h3>
-            <p className="line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">
+            <MarkdownText className="line-clamp-2 text-sm text-muted-foreground">
               {announcement.body}
-            </p>
+            </MarkdownText>
             <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
               <Calendar className="h-3 w-3" />
               {dayjs(announcement.publishedAt).format('DD MMM YYYY')}

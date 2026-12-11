@@ -193,55 +193,64 @@ function DailyConstraintsSection({
   form: Partial<MonteOreSettings>;
   update: <K extends keyof MonteOreSettings>(k: K, v: MonteOreSettings[K]) => void;
 }) {
+  const { t } = useTranslation();
   const breakError = hasBreakCoherenceError(form);
+  // maxHoursPerDay è il TOTALE delle ore del giorno (backend
+  // monteOreDailyValidator, Z2), non un blocco di ore consecutive.
   return (
     <div className="rounded-md border border-border/60 bg-muted/30 p-4 space-y-4">
       <div>
-        <h3 className="text-sm font-medium">Vincoli giornalieri (opzionali)</h3>
+        <h3 className="text-sm font-medium">{t('admin.monte_ore_settings.daily.title')}</h3>
         <p className="text-xs text-muted-foreground mt-1">
-          Limiti sul singolo giorno di lezione. Esempio: il Regolamento Tchaikovsky 2019 prevede max
-          9h/giorno e pausa di 30 min dopo 7h consecutive. Adatta i valori al regolamento del tuo
-          istituto. Lascia vuoti i campi per non applicare il vincolo.
+          {t('admin.monte_ore_settings.daily.description')}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <Label htmlFor="maxHoursPerDay">Max ore consecutive in un giorno</Label>
+          <Label htmlFor="maxHoursPerDay">
+            {t('admin.monte_ore_settings.daily.max_hours_per_day')}
+          </Label>
           <Input
             id="maxHoursPerDay"
             type="number"
             min={1}
             max={24}
             step={0.5}
-            placeholder="es. 9"
+            placeholder={t('admin.monte_ore_settings.daily.placeholder_example', { value: 9 })}
             value={form.maxHoursPerDay ?? ''}
             onChange={(e) => update('maxHoursPerDay', emptyToNull(e.target.value))}
           />
-          <p className="text-[11px] text-muted-foreground mt-1">vuoto = nessun limite</p>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            {t('admin.monte_ore_settings.daily.max_hours_per_day_help')}
+          </p>
         </div>
         <div>
-          <Label htmlFor="dailyBreakAfterHours">Pausa obbligatoria dopo (ore)</Label>
+          <Label htmlFor="dailyBreakAfterHours">
+            {t('admin.monte_ore_settings.daily.break_after_hours')}
+          </Label>
           <Input
             id="dailyBreakAfterHours"
             type="number"
             min={1}
             max={24}
             step={0.5}
-            placeholder="es. 7"
+            placeholder={t('admin.monte_ore_settings.daily.placeholder_example', { value: 7 })}
             value={form.dailyBreakAfterHours ?? ''}
             onChange={(e) => update('dailyBreakAfterHours', emptyToNull(e.target.value))}
             aria-invalid={breakError}
           />
         </div>
         <div>
-          <Label htmlFor="dailyBreakMinutes">Durata pausa (minuti)</Label>
+          <Label htmlFor="dailyBreakMinutes">
+            {t('admin.monte_ore_settings.daily.break_minutes')}
+          </Label>
           <Input
             id="dailyBreakMinutes"
             type="number"
             min={1}
             max={480}
             step={1}
-            placeholder="es. 30"
+            placeholder={t('admin.monte_ore_settings.daily.placeholder_example', { value: 30 })}
             value={form.dailyBreakMinutes ?? ''}
             onChange={(e) => update('dailyBreakMinutes', emptyToNull(e.target.value))}
             aria-invalid={breakError}
@@ -252,7 +261,7 @@ function DailyConstraintsSection({
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Compila entrambi i campi della pausa (ore + minuti), oppure lasciali entrambi vuoti.
+            {t('admin.monte_ore_settings.daily.break_incoherent')}
           </AlertDescription>
         </Alert>
       )}

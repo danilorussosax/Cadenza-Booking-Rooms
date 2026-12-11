@@ -42,6 +42,7 @@ const (
 	CodeCheckinInvalidStatus          Code = "CHECKIN_INVALID_STATUS"
 	CodeCheckinNetworkRestricted      Code = "CHECKIN_NETWORK_RESTRICTED"
 	CodeCheckinNotRequired            Code = "CHECKIN_NOT_REQUIRED"
+	CodeCheckinQRRequired             Code = "CHECKIN_QR_REQUIRED"
 	CodeCheckinTooEarly               Code = "CHECKIN_TOO_EARLY"
 	CodeCheckinTooLate                Code = "CHECKIN_TOO_LATE"
 	CodeCheckViolation                Code = "CHECK_VIOLATION"
@@ -81,6 +82,9 @@ const (
 	CodeHoursBelowThreshold           Code = "HOURS_BELOW_THRESHOLD"
 	CodeHoursNotMatchingContract      Code = "HOURS_NOT_MATCHING_CONTRACT"
 	CodeImpactConfirmRequired         Code = "IMPACT_CONFIRM_REQUIRED"
+	CodeImportAdminSkipped            Code = "IMPORT_ADMIN_SKIPPED"
+	CodeImportPlanGenerated           Code = "IMPORT_PLAN_GENERATED"
+	CodeImportUserNotTeacher          Code = "IMPORT_USER_NOT_TEACHER"
 	CodeIncompleteProfile             Code = "INCOMPLETE_PROFILE"
 	CodeInstrumentCodeDuplicate       Code = "INSTRUMENT_CODE_DUPLICATE"
 	CodeInstrumentNotAllowedForCourse Code = "INSTRUMENT_NOT_ALLOWED_FOR_COURSE"
@@ -139,6 +143,7 @@ const (
 	CodeNoInstitute                   Code = "NO_INSTITUTE"
 	CodeNoUpdates                     Code = "NO_UPDATES"
 	CodeOAuthDomainNotAllowed         Code = "OAUTH_DOMAIN_NOT_ALLOWED"
+	CodeOAuthEmailUntrusted           Code = "OAUTH_EMAIL_UNTRUSTED"
 	CodeOAuthOnly                     Code = "OAUTH_ONLY"
 	CodeOriginForbidden               Code = "ORIGIN_FORBIDDEN"
 	CodeOutsideSubmissionWindow       Code = "OUTSIDE_SUBMISSION_WINDOW"
@@ -270,6 +275,7 @@ var allCodes = []Code{
 	CodeCheckinInvalidStatus,
 	CodeCheckinNetworkRestricted,
 	CodeCheckinNotRequired,
+	CodeCheckinQRRequired,
 	CodeCheckinTooEarly,
 	CodeCheckinTooLate,
 	CodeCheckViolation,
@@ -309,6 +315,9 @@ var allCodes = []Code{
 	CodeHoursBelowThreshold,
 	CodeHoursNotMatchingContract,
 	CodeImpactConfirmRequired,
+	CodeImportAdminSkipped,
+	CodeImportPlanGenerated,
+	CodeImportUserNotTeacher,
 	CodeIncompleteProfile,
 	CodeInstrumentCodeDuplicate,
 	CodeInstrumentNotAllowedForCourse,
@@ -367,6 +376,7 @@ var allCodes = []Code{
 	CodeNoInstitute,
 	CodeNoUpdates,
 	CodeOAuthDomainNotAllowed,
+	CodeOAuthEmailUntrusted,
 	CodeOAuthOnly,
 	CodeOriginForbidden,
 	CodeOutsideSubmissionWindow,

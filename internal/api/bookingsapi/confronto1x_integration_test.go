@@ -116,6 +116,9 @@ func TestIntegrazioneConfronto1xScritture(t *testing.T) {
 		{"slot liberato", "POST", "/api/bookings", auth.RoleDocente, with(s2, "roomId", 1)}, // id 6
 		{"admin annulla altrui", "DELETE", "/api/bookings/6", auth.RoleAdmin, nil},
 		{"crea senza tipo", "POST", "/api/bookings", auth.RoleDocente, with(s5, "roomId", 2)}, // id 7
+		// Ritiro di una richiesta in attesa da parte del proprietario (6d0656c).
+		{"richiesta da ritirare", "POST", "/api/bookings", auth.RoleStudente, with(s5, "roomId", 3, "type", "prova")}, // id 8
+		{"ritira la richiesta in attesa", "DELETE", "/api/bookings/8", auth.RoleStudente, map[string]any{"reason": "non serve più"}},
 	}
 	for _, c := range casi {
 		t.Run(c.name, func(t *testing.T) {

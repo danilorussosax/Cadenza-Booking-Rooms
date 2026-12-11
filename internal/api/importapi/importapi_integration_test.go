@@ -136,7 +136,7 @@ func TestIntegrazioneIsidataErroreDelDatabase(t *testing.T) {
 	if err := pool.QueryRow(context.Background(), `SELECT "errorPayload"::text FROM integration_sync_runs ORDER BY id DESC LIMIT 1`).Scan(&payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload != `[{"kind":"create","externalId":"3002","msg":"Validation error"}]` {
+	if payload != `[{"kind":"create","externalId":"3002","matricola":"3002","email":"old@test.local","msg":"Valore già usato da un altro utente (anche cancellato): email"}]` {
 		t.Errorf("errorPayload: %s", payload)
 	}
 }

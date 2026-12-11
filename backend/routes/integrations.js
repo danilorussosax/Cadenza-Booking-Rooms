@@ -26,6 +26,23 @@ const upload = multer({
   },
 });
 
+// Gli errori di multer (tipo non ammesso, file oltre il limite) sono errori
+// del client: senza uno stato diventavano 500 nel gestore centrale.
+function uploadFile(req, res, next) {
+  upload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      const maxMb = Math.round(csvImporter.MAX_BYTES / (1024 * 1024));
+      return next(
+        domainError('FILE_TOO_LARGE', `File troppo grande (massimo ${maxMb} MB)`, {
+          status: 413,
+        }),
+      );
+    }
+    return next(domainError('UPLOAD_FAILED', err.message || 'Caricamento del file non riuscito'));
+  });
+}
+
 // =====================================================
 // Adapter HTTP sottili sul servizio importWorkflow (parametrici sul `source`:
 // Isidata, ESSE3 e futuri provider). Logica di import, token/hash e
@@ -46,9 +63,6 @@ function makePreviewHandler(source) {
       );
       res.json(body);
     } catch (err) {
-      if (err && /multer/i.test(err.name || '')) {
-        return next(domainError('UPLOAD_FAILED', err.message));
-      }
       next(err);
     }
   };
@@ -72,7 +86,7 @@ router.post(
   '/isidata-csv/preview',
   authenticate,
   requireRole('admin'),
-  upload.single('file'),
+  uploadFile,
   makePreviewHandler('isidata'),
 );
 router.post('/isidata-csv/apply', authenticate, requireRole('admin'), makeApplyHandler('isidata'));
@@ -80,7 +94,7 @@ router.post(
   '/esse3-csv/preview',
   authenticate,
   requireRole('admin'),
-  upload.single('file'),
+  uploadFile,
   makePreviewHandler('esse3'),
 );
 router.post('/esse3-csv/apply', authenticate, requireRole('admin'), makeApplyHandler('esse3'));

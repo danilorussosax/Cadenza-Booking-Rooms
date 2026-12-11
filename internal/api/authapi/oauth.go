@@ -42,22 +42,30 @@ import (
 // nell'autorizzazione viaggia nel cookie di flusso e lo scambio del codice
 // ripete esattamente quello.
 //
-// Sicurezza in più rispetto alla 1.x, che con session:false non usa né
-// state né nonce: state, nonce e PKCE in un cookie cifrato, HttpOnly,
-// SameSite=Lax, limitato a /api/auth/, legato a provider e host e valido 10
-// minuti.
+// State, nonce e PKCE stanno in un cookie cifrato, HttpOnly, SameSite=Lax,
+// limitato a /api/auth/, legato a provider e host e valido 10 minuti (la
+// 1.x, dalla correzione 9b5728a, usa un cookie HttpOnly monouso per lo
+// state; nonce e PKCE sono in più).
+//
+// Collegamento sicuro degli account (nOAuth, 9b5728a): con un'authority
+// Microsoft multi-tenant (common, organizations, consumers) o con un'email
+// Google dichiarata non verificata, l'email del profilo non collega né crea
+// account: entra solo chi è già collegato a quell'ID del provider.
 //
 // Esiti, identici alla 1.x (redirect verso il frontend dell'istituto):
 //
 //	provider non configurato  → /auth/oauth-unavailable?provider=<p>
 //	dominio non ammesso       → /login?error=oauth_domain_not_allowed&domain=<d>
+//	email non affidabile      → /login?error=oauth_email_untrusted
 //	altri errori              → /login?error=oauth_failed
+//	2FA attiva                → /oauth-callback.html#twoFa=1&tempToken=<jwt>&sentTo=<email>&expiresInMinutes=<n>
+//	codice 2FA non inviato    → /login?error=twofa_send_failed
 //	successo                  → /oauth-callback.html#token=<jwt>&needsProfile=<bool>
 //
-// Come la 1.x, l'accesso OAuth non chiede il secondo fattore (la 2FA email
-// vale per il login con password). Diversamente dalla 1.x, un utente
-// disattivato non riceve un token (che non potrebbe comunque usare) ma
-// oauth_failed.
+// Chi ha attivato la 2FA la completa anche dopo Google/Microsoft, come dopo
+// la password: codice via email e tempToken pre-2FA per POST
+// /api/auth/2fa/verify. Diversamente dalla 1.x, un utente disattivato non
+// riceve un token (che non potrebbe comunque usare) ma oauth_failed.
 
 const (
 	providerGoogle    = oauth.Google
@@ -126,6 +134,43 @@ type errDomainNotAllowed struct{ domain string }
 
 func (e errDomainNotAllowed) Error() string {
 	return "Dominio email non autorizzato: " + e.domain
+}
+
+// errEmailUntrusted è OAuthEmailUntrustedError della 1.x: l'email del
+// profilo non identifica l'utente e l'account non è già collegato.
+type errEmailUntrusted struct{ provider string }
+
+func (e errEmailUntrusted) Error() string {
+	return "Email del profilo " + e.provider + " non affidabile per collegare l'account"
+}
+
+// formEncode è URLSearchParams.toString(): coppie nell'ordine dato, spazi
+// come "+", lasciati in chiaro solo alfanumerici e *-._.
+func formEncode(pairs ...[2]string) string {
+	var b strings.Builder
+	esc := func(s string) {
+		for i := 0; i < len(s); i++ {
+			c := s[i]
+			switch {
+			case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9',
+				c == '*', c == '-', c == '.', c == '_':
+				b.WriteByte(c)
+			case c == ' ':
+				b.WriteByte('+')
+			default:
+				fmt.Fprintf(&b, "%%%02X", c)
+			}
+		}
+	}
+	for i, p := range pairs {
+		if i > 0 {
+			b.WriteByte('&')
+		}
+		esc(p[0])
+		b.WriteByte('=')
+		esc(p[1])
+	}
+	return b.String()
 }
 
 // settings legge oauth_settings (nil se la riga non c'è).
@@ -349,15 +394,23 @@ func (o *oauthHandler) callback(provider string) http.HandlerFunc {
 				slog.Default().WarnContext(ctx, "gruppi M365 non letti: accesso senza gate gruppi", "err", err)
 			}
 		}
+		trusted := oauth.EmailTrusted(app, profile)
 		var user tenantdb.User
 		err = serializable(ctx, false, func(q *tenantdb.Queries) error {
 			var err error
-			user, err = o.findOrCreate(ctx, q, s, provider, profile, groups)
+			user, err = o.findOrCreate(ctx, q, s, provider, profile, groups, trusted)
 			return err
 		})
 		var denied errDomainNotAllowed
 		if errors.As(err, &denied) {
-			o.redirect(w, r, o.h.frontendURL(r)+"/login?error=oauth_domain_not_allowed&domain="+url.QueryEscape(denied.domain))
+			o.redirect(w, r, o.h.frontendURL(r)+"/login?"+formEncode(
+				[2]string{"error", "oauth_domain_not_allowed"}, [2]string{"domain", denied.domain}))
+			return
+		}
+		var untrusted errEmailUntrusted
+		if errors.As(err, &untrusted) {
+			slog.Default().WarnContext(ctx, "accesso OAuth rifiutato: email non affidabile", "provider", provider)
+			o.redirect(w, r, o.h.frontendURL(r)+"/login?error=oauth_email_untrusted")
 			return
 		}
 		if err != nil {
@@ -371,6 +424,10 @@ func (o *oauthHandler) callback(provider string) http.HandlerFunc {
 		q, err := queries(ctx)
 		if err != nil {
 			o.fail(w, r, provider, err)
+			return
+		}
+		if user.TwoFaEnabled {
+			o.startTwoFA(w, r, q, provider, user)
 			return
 		}
 		fresh, err := q.AuthStartSession(ctx, tenantdb.AuthStartSessionParams{Now: o.h.clock(), ID: user.ID})
@@ -390,6 +447,29 @@ func (o *oauthHandler) callback(provider string) http.HandlerFunc {
 	}
 }
 
+// startTwoFA chiude il login OAuth di chi ha attivato la 2FA (finishOAuthLogin
+// della 1.x): codice via email e tempToken pre-2FA nel frammento; se il
+// codice non parte, nessun tempToken e /login?error=twofa_send_failed.
+func (o *oauthHandler) startTwoFA(w http.ResponseWriter, r *http.Request, q *tenantdb.Queries, provider string, user tenantdb.User) {
+	res, err := o.h.issueAndSend(r.Context(), q, user, "login")
+	if errors.Is(err, errSendFailed) {
+		o.redirect(w, r, o.h.frontendURL(r)+"/login?error=twofa_send_failed")
+		return
+	}
+	if err != nil {
+		o.fail(w, r, provider, err)
+		return
+	}
+	temp, err := o.h.auth.SignPre2FA(int64(user.ID), int64(user.TokenVersion))
+	if err != nil {
+		o.fail(w, r, provider, err)
+		return
+	}
+	o.redirect(w, r, o.h.frontendURL(r)+"/oauth-callback.html#"+formEncode(
+		[2]string{"twoFa", "1"}, [2]string{"tempToken", temp}, [2]string{"sentTo", res.SentTo},
+		[2]string{"expiresInMinutes", strconv.Itoa(res.ExpiresInMinutes)}))
+}
+
 // needsProfile replica authSession.needsProfile: profilo da completare se
 // l'utente è in attesa, senza corso o studente senza matricola.
 func needsProfile(u tenantdb.User) bool {
@@ -400,10 +480,10 @@ func needsProfile(u tenantdb.User) bool {
 
 // findOrCreate replica findOrCreateOAuthUser: whitelist dei domini prima di
 // tutto, ruolo dai gruppi (se letti), poi l'utente con quell'ID del
-// provider, altrimenti quello con la stessa email (a cui si collega l'ID),
-// altrimenti un utente nuovo: approvato con il ruolo mappato, oppure
-// studente in attesa.
-func (o *oauthHandler) findOrCreate(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSetting, provider string, p oauth.Profile, groups []string) (tenantdb.User, error) {
+// provider, altrimenti (solo con un'email affidabile, emailTrusted) quello
+// con la stessa email (a cui si collega l'ID), altrimenti un utente nuovo:
+// approvato con il ruolo mappato, oppure studente in attesa.
+func (o *oauthHandler) findOrCreate(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSetting, provider string, p oauth.Profile, groups []string, emailTrusted bool) (tenantdb.User, error) {
 	if p.Email == "" {
 		return tenantdb.User{}, fmt.Errorf("email non disponibile dal profilo %s", provider)
 	}
@@ -440,6 +520,10 @@ func (o *oauthHandler) findOrCreate(ctx context.Context, q *tenantdb.Queries, s 
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return tenantdb.User{}, err
+	}
+	// Email non affidabile: entrano solo gli account già collegati.
+	if !emailTrusted {
+		return tenantdb.User{}, errEmailUntrusted{provider}
 	}
 	u, err = q.AuthUserByEmail(ctx, email)
 	if err == nil {
@@ -482,7 +566,10 @@ func (o *oauthHandler) findOrCreate(ctx context.Context, q *tenantdb.Queries, s 
 // syncUser replica syncExistingOAuthUser: collega l'ID del provider,
 // aggiorna l'istantanea dei gruppi (se letti) e allinea il ruolo a quello
 // mappato (in attesa → approvato; mai toccato "rejected"). Senza ruolo
-// mappato ruolo e stato restano com'erano.
+// mappato ruolo e stato restano com'erano. Anti-lockout (1d995a2 della
+// 1.x): se togliere il ruolo admin lascerebbe l'istituto senza admin attivi
+// e approvati, il ruolo resta admin e il login prosegue; stesso lock
+// advisory di usersapi, nella stessa transazione del salvataggio.
 func (o *oauthHandler) syncUser(ctx context.Context, q *tenantdb.Queries, u tenantdb.User, provider, providerID, mapped string, snapshot []string) (tenantdb.User, error) {
 	next := tenantdb.AuthFlowSyncOAuthUserParams{
 		GoogleID: u.GoogleId, MicrosoftID: u.MicrosoftId, M365Groups: u.M365Groups,
@@ -501,13 +588,33 @@ func (o *oauthHandler) syncUser(ctx context.Context, q *tenantdb.Queries, u tena
 		next.MicrosoftID, changed = &id, true
 	}
 	if mapped != "" && string(u.Role) != mapped {
-		slog.Default().InfoContext(ctx, "OAuth M365: ruolo allineato dal gruppo",
-			"userId", u.ID, "from", u.Role, "to", mapped)
-		next.Role = tenantdb.EnumUsersRole(mapped)
-		if u.Status == tenantdb.EnumUsersStatusPending {
-			next.Status = tenantdb.EnumUsersStatusApproved
+		keepAdmin := false
+		if u.Role == tenantdb.EnumUsersRoleAdmin {
+			// Righe → advisory, lo stesso ordine di usersapi: niente stalli.
+			if err := q.UsersAdminLockUsers(ctx, []int32{u.ID}); err != nil {
+				return tenantdb.User{}, err
+			}
+			if err := q.UsersAdminLockAdminChanges(ctx); err != nil {
+				return tenantdb.User{}, err
+			}
+			others, err := q.UsersAdminCountOtherActiveAdmins(ctx, u.ID)
+			if err != nil {
+				return tenantdb.User{}, err
+			}
+			keepAdmin = others == 0
 		}
-		changed = true
+		if keepAdmin {
+			slog.Default().WarnContext(ctx, "OAuth M365: ruolo admin mantenuto, è l'ultimo amministratore attivo",
+				"userId", u.ID, "from", u.Role, "to", mapped)
+		} else {
+			slog.Default().InfoContext(ctx, "OAuth M365: ruolo allineato dal gruppo",
+				"userId", u.ID, "from", u.Role, "to", mapped)
+			next.Role = tenantdb.EnumUsersRole(mapped)
+			if u.Status == tenantdb.EnumUsersStatusPending {
+				next.Status = tenantdb.EnumUsersStatusApproved
+			}
+			changed = true
+		}
 	}
 	if !changed {
 		return u, nil

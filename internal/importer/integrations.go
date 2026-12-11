@@ -29,15 +29,16 @@ import (
 // Import anagrafico da Isidata ed ESSE3 con anteprima e applicazione:
 // services/integrations/importWorkflow.js della 1.x.
 //
+// Ogni utente si applica in un savepoint, come nella 1.x dalla correzione
+// df7b1c1: un errore del database su un utente (email o matricola già usate
+// da un utente cancellato, testo troppo lungo) annulla solo quell'utente e
+// finisce fra gli errori per riga (rowErrors nella risposta, errorPayload
+// nel run). Conteggi, diffSnapshot e createdUserIds riflettono solo ciò che
+// è stato salvato. Un admin che corrisponde a una riga non si modifica mai
+// (avviso IMPORT_ADMIN_SKIPPED, 12c8be0).
+//
 // Differenze volute rispetto alla 1.x:
 //
-//   - ogni utente si applica in un savepoint: un errore del database su un
-//     utente (email o matricola già usate da un utente cancellato, testo
-//     troppo lungo) annulla solo quell'utente. Nella 1.x il primo errore del
-//     database interrompe la transazione: gli utenti successivi falliscono
-//     con "current transaction is aborted…" e il COMMIT finale diventa un
-//     ROLLBACK silenzioso, mentre il run e la risposta riportano come creati
-//     utenti che non esistono;
 //   - la transazione SERIALIZABLE si ripete (fino a 5 volte) su un
 //     fallimento di serializzazione, invece di fallire alla prima;
 //   - un errore fatale registra nel run { kind: "fatal", msg } senza lo
@@ -356,10 +357,14 @@ type ApplySummary struct {
 
 // ApplyResponse è la risposta 201.
 type ApplyResponse struct {
-	RunID          int32        `json:"runId"`
-	Status         string       `json:"status"`
-	Summary        ApplySummary `json:"summary"`
-	CreatedUserIDs []int32      `json:"createdUserIds"`
+	RunID   int32        `json:"runId"`
+	Status  string       `json:"status"`
+	Summary ApplySummary `json:"summary"`
+	// RowErrors sono gli utenti scartati (gli altri sono stati salvati).
+	RowErrors []any `json:"rowErrors"`
+	// SoftWarnings sono gli avvisi non bloccanti del diff applicato.
+	SoftWarnings   []SoftWarning `json:"softWarnings"`
+	CreatedUserIDs []int32       `json:"createdUserIds"`
 }
 
 var hashRE = regexp.MustCompile(`(?i)^[a-f0-9]{64}$`)
@@ -493,10 +498,14 @@ func (in *Integrations) Apply(ctx context.Context, db TxDB, a ApplyInput) (*Appl
 	if ids == nil {
 		ids = []int32{}
 	}
+	rowErrors := res.errorPayload
+	if rowErrors == nil {
+		rowErrors = []any{}
+	}
 	return &ApplyResponse{RunID: runID, Status: status, CreatedUserIDs: ids, Summary: ApplySummary{
 		Fetched: len(b.externals), Created: res.created, Updated: res.updated, Orphaned: res.orphaned,
 		Errors: res.errors, Warnings: b.warnings,
-	}}, nil
+	}, RowErrors: rowErrors, SoftWarnings: res.diff.Warnings}, nil
 }
 
 // checkTokenRequest è assertTokenRequest: token e hash presenti e ben
@@ -522,12 +531,22 @@ func checkTokenRequest(a ApplyInput) (token, hash string, err error) {
 	return token, hash, nil
 }
 
-// applyResult è l'esito di applyDiffInTransaction.
+// applyResult è l'esito di applyDiffInTransaction. diff contiene solo le
+// operazioni salvate (le righe scartate stanno in errorPayload).
 type applyResult struct {
 	created, updated, orphaned, errors int
 	errorPayload                       []any
 	diff                               Diff
 	createdIDs                         []int32
+}
+
+// rowWho identifica l'utente di un errore per riga (rowError della 1.x):
+// userId solo per un utente esistente.
+type rowWho struct {
+	userID     *int32
+	externalID *string
+	matricola  *string
+	email      *string
 }
 
 // applyWithRetry ripete la transazione SERIALIZABLE sui fallimenti di
@@ -565,32 +584,51 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 	if err != nil {
 		return res, err
 	}
-	res.diff = computeDiff(externals, locals, source, codes)
+	diff := computeDiff(externals, locals, source, codes)
+	res.diff = Diff{ToCreate: []*ExternalUser{}, ToUpdate: []UpdateItem{}, ToOrphan: []tenantdb.User{}, Warnings: diff.Warnings}
 	now := in.now()
 	label := source
 	if p, ok := Profiles[source]; ok {
 		label = p.DisplayName
 	}
-	record := func(kind string, key string, keyValue any, fn func() error) (bool, error) {
+	record := func(kind string, who func() rowWho, fn func() error) (bool, error) {
 		ok, err := savepoint(ctx, tx, fn)
 		if err != nil {
 			return false, err
 		}
 		if !ok.ok {
 			res.errors++
+			w := who()
 			p := NewPairs()
 			p.Set("kind", kind)
-			p.Set(key, keyValue)
+			if w.userID != nil {
+				p.Set("userId", *w.userID)
+			}
+			p.Set("externalId", w.externalID)
+			p.Set("matricola", w.matricola)
+			p.Set("email", w.email)
 			p.Set("msg", ok.msg)
 			res.errorPayload = append(res.errorPayload, p)
 			in.log().WarnContext(ctx, "import: utente non applicato", "source", source, "kind", kind, "err", ok.msg)
 		}
 		return ok.ok, nil
 	}
+	// existing è l'identità di un utente locale; Sequelize assegna i valori
+	// all'istanza prima di salvarla, quindi un errore di update riporta
+	// quelli nuovi.
+	existing := func(u *tenantdb.User) func() rowWho {
+		return func() rowWho {
+			id := u.ID
+			return rowWho{userID: &id, externalID: u.ExternalId, matricola: u.Matricola, email: &u.Email}
+		}
+	}
 
-	for _, ext := range res.diff.ToCreate {
+	for _, ext := range diff.ToCreate {
 		var newID int32
-		ok, err := record("create", "externalId", ext.ExternalID, func() error {
+		ok, err := record("create", func() rowWho {
+			id := ext.ExternalID
+			return rowWho{externalID: &id, matricola: ext.Matricola, email: ext.Email}
+		}, func() error {
 			courseID := ext.CourseID
 			if courseID == nil && (ext.CourseCode != nil || ext.CourseName != nil) {
 				id, err := resolveCourse(ctx, q, ext.CourseCode, ext.CourseName, now)
@@ -623,12 +661,14 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 		if ok {
 			res.created++
 			res.createdIDs = append(res.createdIDs, newID)
+			res.diff.ToCreate = append(res.diff.ToCreate, ext)
 		}
 	}
 
-	for _, item := range res.diff.ToUpdate {
+	for _, item := range diff.ToUpdate {
 		u, ext := item.Local, item.External
-		ok, err := record("update", "userId", u.ID, func() error {
+		reported := u
+		ok, err := record("update", existing(&reported), func() error {
 			next := u
 			next.ExternalSource = &source
 			if ext.ExternalID != "" {
@@ -670,6 +710,7 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 					next.CourseId = id
 				}
 			}
+			reported = next
 			// Sequelize valida solo i campi cambiati.
 			if emailChanged && !configkit.IsEmail(next.Email) {
 				return errInvalidEmail
@@ -685,12 +726,15 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 		}
 		if ok {
 			res.updated++
+			// Come l'istanza di Sequelize dopo update: i valori salvati.
+			item.Local = reported
+			res.diff.ToUpdate = append(res.diff.ToUpdate, item)
 		}
 	}
 
 	note := fmt.Sprintf("Non più presente nell'export %s del %s", label, now.UTC().Format(time.DateOnly))
-	for _, u := range res.diff.ToOrphan {
-		ok, err := record("orphan", "userId", u.ID, func() error {
+	for _, u := range diff.ToOrphan {
+		ok, err := record("orphan", existing(&u), func() error {
 			return q.ImpOrphanUser(ctx, tenantdb.ImpOrphanUserParams{Note: &note, Now: &now, ID: u.ID})
 		})
 		if err != nil {
@@ -698,6 +742,7 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 		}
 		if ok {
 			res.orphaned++
+			res.diff.ToOrphan = append(res.diff.ToOrphan, u)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -708,6 +753,10 @@ func (in *Integrations) applyOnce(ctx context.Context, db TxDB, externals []*Ext
 
 // errInvalidEmail è il SequelizeValidationError del validatore isEmail.
 var errInvalidEmail = errors.New("Validation error: Validation isEmail on email failed")
+
+// msgInvalidEmail è errInvalidEmail come lo descrive describeDbError
+// ("path: message" degli errori di validazione).
+const msgInvalidEmail = "email: Validation isEmail on email failed"
 
 type recordOutcome struct {
 	ok  bool
@@ -742,13 +791,31 @@ func savepoint(ctx context.Context, tx pgx.Tx, fn func() error) (recordOutcome, 
 	return recordOutcome{msg: recordErrorMessage(err)}, nil
 }
 
-// recordErrorMessage è err.message di Sequelize: "Validation error" per un
-// vincolo UNIQUE, il messaggio di PostgreSQL per gli altri.
+// recordErrorMessage è describeDbError della 1.x: per un vincolo UNIQUE i
+// campi coinvolti, per la validazione "campo: messaggio", altrimenti il
+// messaggio di PostgreSQL.
 func recordErrorMessage(err error) string {
+	if errors.Is(err, errInvalidEmail) {
+		return msgInvalidEmail
+	}
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
 		if pg.Code == "23505" {
-			return "Validation error"
+			var fields []string
+			if m := uniqueKeyRE.FindStringSubmatch(strings.ReplaceAll(pg.Detail, `"`, "")); m != nil {
+				seen := map[string]bool{}
+				for _, f := range strings.Split(m[1], ", ") {
+					if f != "" && !seen[f] {
+						seen[f] = true
+						fields = append(fields, f)
+					}
+				}
+			}
+			list := strings.Join(fields, ", ")
+			if list == "" {
+				list = "vincolo unico"
+			}
+			return "Valore già usato da un altro utente (anche cancellato): " + list
 		}
 		return pg.Message
 	}
@@ -848,12 +915,17 @@ func diffSnapshot(d Diff, warnings []MappingWarning) ([]byte, error) {
 		Matricola  *string `json:"matricola"`
 		ExternalID *string `json:"externalId"`
 	}
+	soft := d.Warnings
+	if soft == nil {
+		soft = []SoftWarning{}
+	}
 	snap := struct {
-		ToCreate []create         `json:"toCreate"`
-		ToUpdate []update         `json:"toUpdate"`
-		ToOrphan []orphan         `json:"toOrphan"`
-		Warnings []MappingWarning `json:"warnings"`
-	}{[]create{}, []update{}, []orphan{}, warnings}
+		ToCreate     []create         `json:"toCreate"`
+		ToUpdate     []update         `json:"toUpdate"`
+		ToOrphan     []orphan         `json:"toOrphan"`
+		Warnings     []MappingWarning `json:"warnings"`
+		SoftWarnings []SoftWarning    `json:"softWarnings"`
+	}{[]create{}, []update{}, []orphan{}, warnings, soft}
 	for _, e := range d.ToCreate {
 		snap.ToCreate = append(snap.ToCreate, create{e.Matricola, e.ExternalID, e.Email, e.Role})
 	}

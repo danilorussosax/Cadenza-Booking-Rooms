@@ -45,7 +45,7 @@ func (h *handlers) deleteRequest(w http.ResponseWriter, r *http.Request) error {
 	// lock-out, catena di responsabilità). Un admin non approvato non è un
 	// admin (isAdmin della 1.23.2) e può cancellarsi.
 	if u.IsAdmin() {
-		h.writeAudit(r, "GDPR_DELETE_DENIED", http.StatusForbidden, audit.NullValue())
+		h.writeAudit(r, "GDPR_DEL_DENIED", http.StatusForbidden, audit.NullValue())
 		return apierror.New(apierror.CodeAdminSelfDeleteForbidden, msgAdminSelfDelete, apierror.WithStatus(http.StatusForbidden))
 	}
 	uid, err := userID(u)

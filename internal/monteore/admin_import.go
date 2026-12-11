@@ -28,6 +28,8 @@ type ImportSchedule struct {
 // ImportInput sono i dati dell'import già validati dalla rotta.
 type ImportInput struct {
 	TeacherID         int32
+	TeacherEmail      string // per il messaggio di IMPORT_USER_NOT_TEACHER
+	TeacherRole       string // solo "docente" è ammesso
 	AcademicYear      string
 	ActorID           int32
 	Schedules         []ImportSchedule
@@ -52,9 +54,17 @@ func JSToFixed(x float64, digits int) string { return jsToFixed(x, digits) }
 // ImportPlanAsSubmitted è importPlanAsSubmitted: crea o sostituisce la
 // proposta del docente per l'anno, già inviata e marcata come importata,
 // con i pattern del file (senza aula), la griglia rigenerata con tutte le
-// date libere selezionate e i campi di invio. Il piano è validato solo per i
-// contratti exact e maximum: un import sotto soglia "minimum" resta ammesso.
+// date libere selezionate e i campi di invio. Il piano è validato per
+// intero solo per i contratti exact e maximum: un import sotto soglia
+// "minimum" resta ammesso. Valgono sempre (correzione 864acaa della 1.x):
+// solo docenti, 2–4 giorni settimanali (salvo esenzione del contratto)
+// controllati prima di scrivere, nessuna sostituzione di un piano generato.
 func (s *Service) ImportPlanAsSubmitted(ctx context.Context, db DB, in ImportInput) (ImportResult, error) {
+	if in.TeacherRole != "docente" {
+		return ImportResult{}, failCode(fmt.Sprintf(
+			"L'email %s del foglio Anagrafica appartiene a un utente con ruolo «%s»: il Monte Ore si importa solo per i docenti",
+			in.TeacherEmail, in.TeacherRole), CodeImportUserNotTeacher)
+	}
 	defaults, err := DefaultSettingsFor(in.AcademicYear)
 	if err != nil {
 		return ImportResult{}, err
@@ -67,6 +77,25 @@ func (s *Service) ImportPlanAsSubmitted(ctx context.Context, db DB, in ImportInp
 	var out ImportResult
 	err = s.transact(ctx, db, func(tx pgx.Tx) error {
 		q := tenantdb.New(tx)
+		rule, err := resolveThreshold(ctx, q, int64(in.TeacherID), in.AcademicYear)
+		if err != nil {
+			return err
+		}
+		// Stessa regola dell'invio, prima di scrivere: per i contratti
+		// "minimum" la validazione completa è saltata e il conteggio finiva
+		// nel vincolo del modello.
+		days := map[int]bool{}
+		for _, sc := range in.Schedules {
+			days[sc.DayOfWeek] = true
+		}
+		if n := len(days); !rule.BypassDayConstraint && (n < 2 || n > 4) {
+			word := "giorni"
+			if n == 1 {
+				word = "giorno"
+			}
+			return failCode(fmt.Sprintf("Il file prevede lezioni in %d %s della settimana: il piano richiede da 2 a 4 giorni settimanali", n, word),
+				CodeWorkingDaysOutOfRange)
+		}
 		now := s.now()
 		existing, err := optional(q.MoProposalByUserYear(ctx, tenantdb.MoProposalByUserYearParams{
 			UserID: in.TeacherID, AcademicYear: in.AcademicYear,
@@ -90,7 +119,10 @@ func (s *Service) ImportPlanAsSubmitted(ctx context.Context, db DB, in ImportInp
 				return newError(409, "ALREADY_EXISTS", "Proposta già esistente per questo docente e AA")
 			}
 			if p.Status == tenantdb.EnumMonteOreProposalsStatusGenerated {
-				return failCode("Annulla la generazione prima di sostituire il piano via import", CodeInvalidState)
+				// Nemmeno con force: lo sblocco passa da «Annulla generazione».
+				// 400 e non 409: il 409 propone «Forza import».
+				return failCode("Il piano ha già le prenotazioni create: l’import non lo sostituisce, nemmeno con «Forza sovrascrittura». Usa prima «Annulla generazione» sul piano, poi ripeti l’import",
+					CodeImportPlanGenerated)
 			}
 			if !IsImportReplaceable(string(p.Status)) && !in.Force {
 				return newError(409, "INVALID_STATE_FOR_OVERWRITE",
@@ -130,10 +162,6 @@ func (s *Service) ImportPlanAsSubmitted(ctx context.Context, db DB, in ImportInp
 			return err
 		}
 		plan, err := s.loadPlan(ctx, q, int64(p.ID), false)
-		if err != nil {
-			return err
-		}
-		rule, err := resolveThreshold(ctx, q, int64(in.TeacherID), in.AcademicYear)
 		if err != nil {
 			return err
 		}

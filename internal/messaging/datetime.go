@@ -163,10 +163,8 @@ func isoWeekday(iso string) int {
 // giorno (prossima occorrenza, oggi compreso) o una data in uno dei formati
 // di dateFormats; "" se non riconosciuta.
 //
-// Nella 1.x i nomi dei giorni sono le chiavi di un oggetto JavaScript, che
-// eredita quelle di Object.prototype: "constructor" e "__proto__" entrano
-// in un ciclo che blocca il processo per secondi e finisce in eccezione
-// (nessuna risposta). Qui sono date non valide.
+// Nomi come "constructor" o "__proto__" sono date non valide, come nella
+// 1.x dalla correzione 04651e7 (DAY_NAMES è una Map).
 func (c Clock) parseDayQuery(s string) string {
 	term := strings.ToLower(jsTrim(s))
 	if term == "" {

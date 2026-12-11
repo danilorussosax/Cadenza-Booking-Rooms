@@ -41,7 +41,17 @@ const baseSettings = {
  * Tutte e due le celle vengono scelte tra quelle libere (non rosse / non
  * sospensioni). Ritorna anche le ore totali del pattern per assert.
  */
-async function buildImportBuffer({ academicYear = '2026/2027', email, materia, note } = {}) {
+async function buildImportBuffer({
+  academicYear = '2026/2027',
+  email,
+  materia,
+  note,
+  // Celle della prima riga libera: [colonna, testo] (3 = Lunedì, 4 = Martedì).
+  cells = [
+    [3, '14:00-16:00 (A12)'],
+    [4, '09:00-10:30'],
+  ],
+} = {}) {
   const wb = await buildTemplateWorkbook({
     academicYear,
     settings: { ...baseSettings, academicYear },
@@ -76,8 +86,7 @@ async function buildImportBuffer({ academicYear = '2026/2027', email, materia, n
   }
   if (!firstFree) throw new Error('Nessuna riga libera nel template');
 
-  ws.getRow(firstFree).getCell(3).value = '14:00-16:00 (A12)'; // Lunedì
-  ws.getRow(firstFree).getCell(4).value = '09:00-10:30'; // Martedì
+  for (const [col, text] of cells) ws.getRow(firstFree).getCell(col).value = text;
 
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf);
@@ -276,5 +285,79 @@ describe('POST /api/admin/monte-ore/import', () => {
     });
     expect(schedulesAfter).toHaveLength(2);
     // Niente "duplicazione" (4 righe).
+  });
+
+  async function importFile(adminHeader, buf, query = '') {
+    return request(app)
+      .post(`/api/admin/monte-ore/import${query}`)
+      .set('Authorization', adminHeader)
+      .attach('file', buf, {
+        filename: 'monteore.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+  }
+
+  // Prima l'import accettava qualunque utente e creava una proposta Monte Ore
+  // anche per uno studente o un admin.
+  it.each(['studente', 'admin'])(
+    '400 se l’email appartiene a un %s, non a un docente',
+    async (role) => {
+      await setupSettings('2026/2027');
+      const { user } = await createAuthedUser({ role, email: 'non.docente@x.it' });
+      const { authHeader: adminHeader } = await createAdmin();
+
+      const res = await importFile(
+        adminHeader,
+        await buildImportBuffer({ email: 'non.docente@x.it' }),
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('IMPORT_USER_NOT_TEACHER');
+      expect(res.body.error).toMatch(/non.docente@x\.it/);
+      expect(await MonteOreProposal.count({ where: { userId: user.id } })).toBe(0);
+    },
+  );
+
+  // Prima: 400 con il messaggio di Sequelize «Validation min on
+  // workingDaysCount failed» per un contratto 'minimum' con un solo giorno.
+  it('400 di dominio se il file ha meno giorni settimanali del minimo (contratto minimum)', async () => {
+    await setupSettings('2026/2027');
+    const { user: doc } = await createAuthedUser({ role: 'docente', email: 'test@x.it' });
+    const { authHeader: adminHeader } = await createAdmin();
+
+    const res = await importFile(
+      adminHeader,
+      await buildImportBuffer({ email: 'test@x.it', cells: [[3, '09:00-13:00']] }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('WORKING_DAYS_OUT_OF_RANGE');
+    expect(res.body.error).toMatch(/1 giorno/);
+    expect(await MonteOreProposal.count({ where: { userId: doc.id } })).toBe(0);
+  });
+
+  // L'interfaccia offre «Forza sovrascrittura» solo sul 409; un piano con
+  // prenotazioni generate non si sostituisce mai (MANUALE_ADMIN §8.11):
+  // prima arrivava un generico INVALID_STATE («Operazione non consentita
+  // nello stato attuale»), ora un codice che dice cosa fare.
+  it('piano con prenotazioni generate: niente sovrascrittura nemmeno con force, messaggio esplicito', async () => {
+    await setupSettings('2026/2027');
+    const { user: doc } = await createAuthedUser({ role: 'docente', email: 'test@x.it' });
+    const { authHeader: adminHeader } = await createAdmin();
+    const plan = await MonteOreProposal.create({
+      userId: doc.id,
+      academicYear: '2026/2027',
+      validFrom: '2026-11-02',
+      validTo: '2027-10-31',
+      status: 'generated',
+    });
+
+    const res = await importFile(
+      adminHeader,
+      await buildImportBuffer({ email: 'test@x.it' }),
+      '?force=true',
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('IMPORT_PLAN_GENERATED');
+    expect(res.body.error).toMatch(/Annulla generazione/);
+    expect((await MonteOreProposal.findByPk(plan.id)).status).toBe('generated');
   });
 });

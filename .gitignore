@@ -49,3 +49,7 @@ repomix-output.xml
 cadenza-repomix-compressed.md
 graphify-out/
 .repowise/
+
+# Manuali in PDF: file intermedi e PDF generati da scripts/build-manuali.mjs
+docs/manuale/build/
+docs/manuale/output/

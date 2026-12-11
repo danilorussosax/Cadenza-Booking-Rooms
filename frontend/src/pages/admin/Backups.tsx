@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Database,
@@ -10,7 +9,6 @@ import {
   HardDriveDownload,
   Loader2 as LoaderCircle,
   Pencil,
-  Power,
   RefreshCw,
   Save,
   Trash2,
@@ -35,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
+import { RestoreInstructionsDialog } from '@/components/admin/RestoreInstructionsDialog';
 import { qk } from '@/lib/queryKeys';
 import { invalidateBackups } from '@/lib/invalidation';
 import { saveBlob } from '@/lib/download';
@@ -48,8 +47,8 @@ import { saveBlob } from '@/lib/download';
 //   - Trigger manuale "Backup adesso"
 //   - Download archivio
 //   - Upload backup esterno (es. trasferimento da altro server)
-//   - Restore con doppia conferma + esecuzione di pre-restore snapshot
-//   - Riavvio backend (solo se AUTO_RESTART_ENABLED=true lato server)
+//   - Istruzioni di ripristino: il server lo consente solo offline
+//     (409 RESTORE_OFFLINE_REQUIRED), via backend/scripts/restore.js --offline
 // =============================================================================
 
 function formatBytes(b: number): string {
@@ -64,11 +63,6 @@ export default function AdminBackups() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [restoreTarget, setRestoreTarget] = useState<BackupItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BackupItem | null>(null);
-  const [showRestartConfirm, setShowRestartConfirm] = useState(false);
-  const [restoreResult, setRestoreResult] = useState<{
-    file: string;
-    preSnapshot: string;
-  } | null>(null);
 
   const query = useQuery({
     queryKey: qk.admin.backups(),
@@ -100,32 +94,6 @@ export default function AdminBackups() {
     onSuccess: (res) => {
       toast.success(t('admin.backups.toast.uploaded', { file: res.file }));
       void invalidateBackups(qc);
-    },
-    onError: (err) => toast.error(httpErrorMessage(err)),
-  });
-
-  const restoreMutation = useMutation({
-    mutationFn: (file: string) => backupsApi.restore(file),
-    onSuccess: (res) => {
-      setRestoreTarget(null);
-      setRestoreResult({ file: res.restoredFile, preSnapshot: res.preRestoreSnapshot });
-      toast.success(t('admin.backups.toast.restored'));
-      void invalidateBackups(qc);
-    },
-    onError: (err) => toast.error(httpErrorMessage(err)),
-  });
-
-  const restartMutation = useMutation({
-    mutationFn: () => backupsApi.restart(),
-    onSuccess: (res) => {
-      toast.message(res.message, {
-        description: t('admin.backups.restart.reload_hint'),
-        duration: 8000,
-      });
-      // Aspetta qualche secondo poi forza il reload
-      setTimeout(() => {
-        window.location.reload();
-      }, 4000);
     },
     onError: (err) => toast.error(httpErrorMessage(err)),
   });
@@ -343,63 +311,12 @@ export default function AdminBackups() {
         </CardContent>
       </Card>
 
-      {/* Restore success card with restart prompt */}
-      {restoreResult && (
-        <Card className="border-amber-300/60 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <CardContent className="space-y-3 p-4 sm:p-6">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <div className="space-y-1">
-                <p className="font-semibold">
-                  {t('admin.backups.restore_success.title', { file: restoreResult.file })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t('admin.backups.restore_success.pre_snapshot', {
-                    file: restoreResult.preSnapshot,
-                  })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t('admin.backups.restore_success.help')}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => {
-                  setShowRestartConfirm(true);
-                }}
-              >
-                <Power className="h-4 w-4" />
-                {t('admin.backups.restart.button')}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRestoreResult(null);
-                }}
-              >
-                {t('common.close')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Restore confirm dialog */}
-      <ConfirmDeleteDialog
-        open={!!restoreTarget}
-        onOpenChange={(o) => {
-          if (!o) setRestoreTarget(null);
-        }}
-        title={t('admin.backups.restore_dialog.title', { file: restoreTarget?.file ?? '' })}
-        description={t('admin.backups.restore_dialog.description')}
-        confirmLabel={t('admin.backups.restore_dialog.confirm')}
-        loading={restoreMutation.isPending}
-        onConfirm={() => {
-          if (restoreTarget) restoreMutation.mutate(restoreTarget.file);
+      {/* Ripristino: solo istruzioni per la procedura offline. */}
+      <RestoreInstructionsDialog
+        file={restoreTarget?.file ?? null}
+        backupDir={query.data?.backupDir}
+        onClose={() => {
+          setRestoreTarget(null);
         }}
       />
 
@@ -416,27 +333,6 @@ export default function AdminBackups() {
           if (deleteTarget) deleteMutation.mutate(deleteTarget.file);
         }}
       />
-
-      {/* Restart confirm dialog */}
-      <ConfirmDeleteDialog
-        open={showRestartConfirm}
-        onOpenChange={setShowRestartConfirm}
-        title={t('admin.backups.restart.confirm_title')}
-        description={t('admin.backups.restart.confirm_description')}
-        confirmLabel={t('admin.backups.restart.button')}
-        variant="default"
-        loading={restartMutation.isPending}
-        onConfirm={() => {
-          restartMutation.mutate();
-        }}
-      >
-        <Alert variant="warning">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription className="text-xs">
-            {t('admin.backups.restart.warning')}
-          </AlertDescription>
-        </Alert>
-      </ConfirmDeleteDialog>
     </div>
   );
 }

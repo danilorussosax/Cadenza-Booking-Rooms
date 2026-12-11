@@ -196,7 +196,7 @@
     },
     "pending": {
       "title": "Warten auf Genehmigung",
-      "subtitle": "Ihr Dozentenkonto wurde erfolgreich registriert. Ein Administrator wird es in Kürze prüfen: Sobald es genehmigt ist, erhalten Sie vollen Zugriff.",
+      "subtitle": "Ihr Konto wurde erfolgreich registriert. Ein Administrator wird es in Kürze prüfen: Sobald es genehmigt ist, erhalten Sie vollen Zugriff.",
       "rejected_title": "Konto abgelehnt",
       "rejected_subtitle": "Der Administrator hat Ihre Registrierungsanfrage abgelehnt. Wenden Sie sich für weitere Informationen an das Sekretariat.",
       "verify_status": "Status prüfen",
@@ -229,20 +229,19 @@
       "email_institutional": "Institutionelle E-Mail",
       "email_placeholder": "vorname.nachname@konservatorium.de",
       "password": "Passwort",
-      "password_placeholder_min": "Mindestens 8 Zeichen",
       "role": "Rolle",
       "matricola": "Matrikelnummer",
       "matricola_placeholder": "z. B. 12345",
       "course": "Studiengang",
       "course_placeholder": "Studiengang auswählen",
       "course_placeholder_optional": "Auswählen (optional)",
-      "course_loading": "Studiengänge werden geladen…"
+      "course_loading": "Studiengänge werden geladen…",
+      "password_hint": "Mindestens 10 Zeichen, mit einem Großbuchstaben und einer Ziffer"
     },
     "validation": {
       "email_invalid": "Ungültige E-Mail",
       "email_required": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
       "password_required": "Das Passwort ist erforderlich",
-      "password_min": "Das Passwort muss mindestens 8 Zeichen lang sein",
       "password_min_length": "Das Passwort muss mindestens 10 Zeichen lang sein",
       "password_complexity": "Das Passwort muss mindestens einen Großbuchstaben und eine Zahl enthalten",
       "password_mismatch": "Die Passwörter stimmen nicht überein",
@@ -251,7 +250,8 @@
       "matricola_required_student": "Die Matrikelnummer ist für Studierende erforderlich",
       "course_required": "Wählen Sie Ihren Studiengang aus",
       "passwords_mismatch": "Die Passwörter stimmen nicht überein",
-      "confirm_password_required": "Bestätigen Sie das neue Passwort"
+      "confirm_password_required": "Bestätigen Sie das neue Passwort",
+      "password_policy": "Das Passwort muss mindestens 10 Zeichen lang sein und mindestens einen Großbuchstaben und eine Ziffer enthalten"
     },
     "auth_layout": {
       "tagline": "Studieren, proben, auftreten.",
@@ -550,6 +550,34 @@
       "cancelled": "Storniert",
       "completed": "Abgeschlossen",
       "no_show": "Nicht erschienen"
+    },
+    "untitled": "Buchung",
+    "action_cancel": "Stornieren",
+    "action_withdraw": "Zurückziehen",
+    "cancel_dialog": {
+      "title": "Buchung stornieren?",
+      "title_pending": "Anfrage zurückziehen?",
+      "description": "Der Raum wird für andere Nutzer wieder verfügbar. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "description_pending": "Die Anfrage wurde noch nicht genehmigt: Wenn Sie sie zurückziehen, muss die Verwaltung sie nicht mehr prüfen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "reason_label": "Begründung (optional)",
+      "reason_placeholder": "Z. B. kurzfristiger Termin",
+      "keep": "Behalten",
+      "confirm": "Buchung stornieren",
+      "confirm_pending": "Anfrage zurückziehen"
+    },
+    "rule_hint": {
+      "title": "Grenzen Ihrer Rolle ({{role}})",
+      "minutes": "{{count}} Min.",
+      "hours": "{{count}} Std.",
+      "advance_hours": "{{count}} Std.",
+      "advance_days": "{{count}} T.",
+      "duration": "Dauer: {{min}} – {{max}}",
+      "advance": "Vorlauf: zwischen {{min}} und {{days}} Tagen vor Beginn",
+      "window": "Zeitfenster: {{start}} – {{end}}",
+      "maximums": "Höchstwerte: {{active}} aktive Buchungen · {{week}} Std./Woche · {{day}} Std./Tag",
+      "cancellation": "Stornierung: mindestens {{hours}} Std. vor Beginn",
+      "interval": "Mindestabstand zwischen Buchungen: {{duration}}",
+      "recurring": "Wöchentliche Wiederholungen erlaubt"
     }
   },
   "rooms": {
@@ -616,7 +644,10 @@
       "matricola": "Matrikelnummer",
       "course": "Studiengang",
       "save": "Änderungen speichern",
-      "saved": "Profil aktualisiert"
+      "saved": "Profil aktualisiert",
+      "email": "E-Mail",
+      "email_readonly": "Die E-Mail-Adresse kann nicht geändert werden. Wenden Sie sich an einen Administrator.",
+      "no_course": "Kein Studiengang"
     },
     "notifications": {
       "title": "E-Mail-Benachrichtigungen",
@@ -641,7 +672,9 @@
       "matricola": "Matrikelnummer",
       "last_login": "Letzte Anmeldung",
       "registered": "Registriert",
-      "providers": "Verbundene Anbieter"
+      "providers": "Verbundene Anbieter",
+      "id": "ID",
+      "refresh": "Daten neu laden"
     },
     "bot_bindings": {
       "title": "Messaging-Bot",
@@ -702,6 +735,50 @@
         "disabled": "2FA deaktiviert",
         "recovery_regenerated": "Neue Wiederherstellungscodes generiert"
       }
+    },
+    "password": {
+      "title": "Sicherheit · Passwort ändern",
+      "oauth_notice": "Sie haben sich über einen externen Anbieter (Google/Microsoft) angemeldet. Legen Sie ein Passwort fest, wenn Sie sich auch mit E-Mail und Passwort anmelden möchten — das aktuelle Passwort kann leer bleiben, wenn Sie nie eines festgelegt haben.",
+      "current": "Aktuelles Passwort",
+      "current_placeholder_oauth": "Leer lassen, wenn Sie nie eines festgelegt haben",
+      "new": "Neues Passwort",
+      "confirm": "Neues Passwort bestätigen",
+      "confirm_placeholder": "Neues Passwort wiederholen",
+      "submit": "Passwort aktualisieren"
+    },
+    "photo": {
+      "change": "Ändern",
+      "upload": "Foto hochladen",
+      "remove": "Foto entfernen",
+      "alt": "Profilfoto",
+      "formats": "PNG · JPG · WEBP · max. 2 MB"
+    },
+    "privacy": {
+      "title": "Datenschutz und persönliche Daten",
+      "documents": "Dokumente",
+      "privacy_policy": "Datenschutzerklärung (v. {{version}})",
+      "terms": "Nutzungsbedingungen (v. {{version}})",
+      "consents_title": "Ihre Einwilligungen",
+      "consent_privacy": "Datenschutzhinweis",
+      "consent_terms": "Nutzungsbedingungen",
+      "consent_marketing": "Werbemitteilungen (Marketing)",
+      "consent_none": "— keine Auswahl erfasst",
+      "consent_granted": "akzeptiert",
+      "consent_refused": "abgelehnt",
+      "marketing_title": "Werbemitteilungen",
+      "marketing_help": "Newsletter zu Initiativen der Einrichtung. Jederzeit widerrufbar.",
+      "marketing_aria": "Marketing-Einwilligung",
+      "gdpr_title": "DSGVO-Rechte",
+      "gdpr_help": "Sie können jederzeit eine Kopie Ihrer Daten herunterladen oder die Löschung Ihres Kontos beantragen.",
+      "export": "Meine Daten herunterladen (JSON)",
+      "delete": "Mein Konto löschen",
+      "admin_cannot_delete": "Administratorkonten können sich nicht selbst löschen: Wenden Sie sich für die Löschung an einen anderen Administrator."
+    },
+    "delete_dialog": {
+      "title": "Konto endgültig löschen?",
+      "description": "Dieser Vorgang ist unumkehrbar. Ihre persönlichen Daten werden anonymisiert, künftige Buchungen storniert und die aktuelle Sitzung beendet. Vergangene Buchungen und Audit-Logs werden für die gesetzlich vorgesehenen Fristen ohne Bezug zu Ihrer Person aufbewahrt.",
+      "confirm_label": "Geben Sie zur Bestätigung Ihre E-Mail-Adresse ein:",
+      "confirm": "Endgültig löschen"
     }
   },
   "admin": {
@@ -810,12 +887,14 @@
         "new_password": "Neues Passwort",
         "active": "Konto aktiv",
         "submit_create": "Benutzer erstellen",
-        "submit_update": "Änderungen speichern"
+        "submit_update": "Änderungen speichern",
+        "password_initial": "Anfangspasswort",
+        "password_new": "Neues Passwort (leer lassen, um es nicht zu ändern)"
       }
     },
     "backups": {
       "title": "Backup und Wiederherstellung",
-      "subtitle": "Automatische tägliche Snapshots von Datenbank und Fotos. Wiederherstellung mit expliziter Bestätigung und Sicherheits-Snapshot vor dem Restore.",
+      "subtitle": "Automatische tägliche Snapshots von Datenbank und Fotos. Die Wiederherstellung erfolgt bei gestopptem Dienst über die Kommandozeile des Servers.",
       "create_now": "Jetzt sichern",
       "upload": "Externes Backup hochladen",
       "scheduler": {
@@ -844,7 +923,7 @@
         "f_keep_weekly": "Wöchentliche Backups",
         "f_keep_monthly": "Monatliche Backups",
         "f_auto_restart": "Backend-Neustart aktiviert",
-        "f_auto_restart_help": "Aktiviert die Schaltfläche \"Neu starten\" in der Karte nach dem Restore (erfordert Process Manager).",
+        "f_auto_restart_help": "Erlaubt den Neustart des Backends über die API (POST /api/admin/backups/restart); erfordert einen Prozessmanager.",
         "f_dir": "Backup-Ordner"
       },
       "list": {
@@ -855,34 +934,26 @@
         "col_size": "Größe",
         "col_actions": "Aktionen",
         "download": "Herunterladen",
-        "restore": "Wiederherstellen"
-      },
-      "restore_dialog": {
-        "title": "{{file}} wiederherstellen?",
-        "description": "Es wird ein Sicherheits-Snapshot vor dem Restore erstellt, dann werden DB und Fotos durch den Inhalt des Backups ersetzt. Der Vorgang ist unumkehrbar, außer durch erneutes Verwenden des Pre-Restore-Snapshots.",
-        "confirm": "Ja, jetzt wiederherstellen"
+        "restore": "Wiederherstellen: Anleitung"
       },
       "delete_dialog": {
         "title": "Backup {{file}} löschen?",
         "description": "Die Datei wird endgültig von der Festplatte entfernt."
       },
-      "restore_success": {
-        "title": "Wiederherstellung abgeschlossen: {{file}}",
-        "pre_snapshot": "Pre-Restore-Snapshot erstellt: {{file}}. Verwenden Sie ihn, falls ein Rollback erforderlich ist.",
-        "help": "Um das aktuelle Schema anzuwenden und den DB-Pool neu zu laden, starten Sie das Backend neu."
-      },
-      "restart": {
-        "button": "Backend neu starten",
-        "confirm_title": "Backend neu starten?",
-        "confirm_description": "Der Prozess wird beendet; der Process Manager (systemd / pm2) startet ihn automatisch neu.",
-        "warning": "Wenn Sie keinen Process Manager konfiguriert haben, bleibt der Server aus. Nur verwenden, wenn Sie wissen, was Sie tun.",
-        "reload_hint": "Die Seite wird in wenigen Sekunden automatisch neu geladen."
-      },
       "toast": {
         "created": "Backup erstellt: {{file}}",
         "deleted": "Backup gelöscht",
-        "uploaded": "Backup hochgeladen: {{file}}",
-        "restored": "Wiederherstellung abgeschlossen"
+        "uploaded": "Backup hochgeladen: {{file}}"
+      },
+      "restore_help": {
+        "title": "{{file}} wiederherstellen",
+        "intro": "Eine Wiederherstellung ersetzt Datenbank und Fotos und kann daher nicht von hier gestartet werden: Sie wird bei gestopptem Dienst von der Person ausgeführt, die den Backend-Server verwaltet.",
+        "step_stop": "Stoppen Sie alle Backend-Instanzen und jeden anderen Prozess, der in dieselbe Datenbank schreibt (Bots, Scheduler). Mit PM2: pm2 stop cadenza-backend.",
+        "step_run": "Führen Sie im Anwendungsordner aus:",
+        "step_snapshot": "Das Skript prüft das Archiv, speichert einen Snapshot vor der Wiederherstellung in backend/data/snapshots/ und stellt dann Datenbank und Fotos wieder her.",
+        "step_restart": "Wenn es fehlerfrei endet, starten Sie die Instanzen neu und prüfen Sie /api/ready. Bei einem Fehler lassen Sie den Dienst gestoppt: Die Datei backend/data/restore-maintenance.lock verhindert neue Starts, bis Sie die Daten geprüft haben.",
+        "copy": "Befehl kopieren",
+        "copied": "Befehl kopiert"
       }
     },
     "messaging": {
@@ -1494,7 +1565,7 @@
         "audience": "Zielgruppe",
         "audience_target": "Empfänger",
         "body": "Inhalt",
-        "body_help": "Freier Text. Zeilenumbrüche werden beibehalten.",
+        "body_help": "Unterstützt Markdown: **fett**, *kursiv*, Aufzählungen und Links. Zeilenumbrüche werden beibehalten; HTML ist nicht erlaubt.",
         "expires_at": "Läuft ab am",
         "expires_at_help": "Leer lassen, damit nie abläuft",
         "pinned": "Hervorgehoben",
@@ -1634,6 +1705,21 @@
           "excelExport": "Regelmäßiger Excel-Export"
         }
       }
+    },
+    "monte_ore_settings": {
+      "daily": {
+        "title": "Tägliche Grenzen (optional)",
+        "description": "Grenzen für einen einzelnen Unterrichtstag. Beispiel: Die Tchaikovsky-Ordnung 2019 sieht max. 9 Std./Tag und eine Pause von 30 Min. nach 7 aufeinanderfolgenden Stunden vor. Passen Sie die Werte an die Ordnung Ihrer Einrichtung an. Lassen Sie die Felder leer, um keine Grenze anzuwenden.",
+        "max_hours_per_day": "Max. Gesamtstunden pro Tag",
+        "max_hours_per_day_help": "Summe aller Zeitfenster desselben Tages, auch nicht aufeinanderfolgend. Leer = keine Grenze",
+        "break_after_hours": "Pflichtpause nach (aufeinanderfolgenden Stunden)",
+        "break_minutes": "Pausendauer (Minuten)",
+        "break_incoherent": "Füllen Sie beide Pausenfelder aus (Stunden + Minuten) oder lassen Sie beide leer.",
+        "placeholder_example": "z. B. {{value}}"
+      }
+    },
+    "monte_ore_import": {
+      "force_overwrite": "Überschreiben auch bereits genehmigter Vorschläge erzwingen. Ein Plan mit erzeugten Buchungen wird nie überschrieben: Zuerst ist «Erzeugung aufheben» nötig."
     }
   },
   "waitlist": {
@@ -1680,9 +1766,10 @@
     "dashboard_card_title": "Check-in erforderlich",
     "dashboard_card_help_one": "Sie haben eine bevorstehende Buchung, die einen Check-in benötigt.",
     "dashboard_card_help_other": "Sie haben {{count}} bevorstehende Buchungen, die einen Check-in benötigen.",
-    "dashboard_card_action": "Jetzt bestätigen",
+    "dashboard_card_scan_hint": "Um Ihre Anwesenheit zu bestätigen, scannen Sie mit dem Handy den QR-Code, der außen am Raum angebracht ist.",
     "missed_checkin_badge": "Ohne Check-in",
     "missed_checkin_help": "Für diese Buchung wurde kein Check-in registriert.",
+    "scan_qr_required": "Diese Seite wurde ohne den QR-Code des Raums geöffnet: Um Ihre Anwesenheit zu bestätigen, scannen Sie mit dem Handy den QR-Code, der außen am Raum angebracht ist.",
     "room_check_in_disabled": "Für diesen Raum ist kein Check-in erforderlich: Ihre Buchung bleibt auch ohne QR-Scan gültig."
   },
   "admin_structure_qr": {
@@ -1952,6 +2039,7 @@
       "ORIGIN_FORBIDDEN": "Herkunft der Anfrage nicht zugelassen.",
       "TOO_MUCH_CONTENTION": "Zu viele gleichzeitige Vorgänge: bitte gleich nochmals versuchen.",
       "ACCOUNT_LOCKED": "Konto wegen zu vieler Fehlversuche vorübergehend gesperrt.",
+      "OAUTH_EMAIL_UNTRUSTED": "Dieses Konto kann nicht sicher verknüpft werden. Melde dich mit E-Mail und Passwort an oder wende dich an die Verwaltung deiner Einrichtung.",
       "TWO_FA_SEND_FAILED": "Der Bestätigungscode konnte nicht gesendet werden. Bitte gleich nochmals versuchen.",
       "TWO_FA_BAD_TEMP_TOKEN": "Temporäres Token ungültig oder abgelaufen: bitte erneut anmelden.",
       "PASSWORD_POLICY": "Das Passwort muss mindestens 10 Zeichen, einen Großbuchstaben und eine Ziffer enthalten.",
@@ -1963,6 +2051,7 @@
       "CHECKED_IN": "Buchungen mit bereits erfolgtem Check-in können nicht getauscht werden.",
       "CHECKIN_NOT_REQUIRED": "Für diesen Raum ist kein Check-in erforderlich.",
       "CHECKIN_INVALID_QR_TOKEN": "QR-Code ungültig oder abgelaufen: bitte bei der Verwaltung den aktuellen anfordern.",
+      "CHECKIN_QR_REQUIRED": "Um Ihre Anwesenheit zu bestätigen, scannen Sie den QR-Code, der außen am Raum angebracht ist.",
       "CHECKIN_NETWORK_RESTRICTED": "Der Check-in ist nur aus dem Netzwerk des Instituts möglich.",
       "USER_NOT_AVAILABLE": "Benutzer nicht freigegeben oder nicht aktiv.",
       "RECURRENCE_EMPTY": "Die Wiederholungsregel erzeugt keine Termine.",
@@ -2050,6 +2139,7 @@
       "INVALID_TTL": "Ungültige Gültigkeitsdauer: außerhalb der erlaubten Grenzen.",
       "INVALID_YEAR": "Studienjahr fehlt oder ist ungültig (erwartet JJJJ/JJJJ, zweites Jahr = erstes + 1).",
       "IN_USE": "Eintrag wird von Lehrkräften verwendet: Weise sie vor dem Löschen neu zu.",
+      "IMPORT_ADMIN_SKIPPED": "Ein Administrator entspricht einer Zeile der Datei: Der Import ändert ihn nicht.",
       "LABEL_REQUIRED": "Die Bezeichnung ist erforderlich.",
       "LABEL_TOO_LONG": "Die Bezeichnung ist zu lang.",
       "NOT_BLOCK_KIND": "Aktion nur für Regeln vom Typ Sperre verfügbar.",
@@ -2063,6 +2153,8 @@
       "SEND_FAILED": "Senden fehlgeschlagen.",
       "SETTINGS_INCOMPLETE": "Die Einstellungen des Stundenkontos fehlen: Vervollständige sie vor dem Fortfahren.",
       "TEACHER_NOT_FOUND": "Keine Lehrkraft mit dieser E-Mail gefunden.",
+      "IMPORT_USER_NOT_TEACHER": "Die E-Mail im Blatt Anagrafica gehört zu einem Benutzer, der keine Lehrkraft ist: Monte Ore kann nur für Lehrkräfte importiert werden.",
+      "IMPORT_PLAN_GENERATED": "Für den Plan wurden bereits Buchungen erstellt: Der Import ersetzt ihn nicht, auch nicht mit «Forza sovrascrittura». Verwende zuerst «Annulla generazione» am Plan und wiederhole dann den Import.",
       "TELEGRAM_TOKEN_INVALID": "Ungültiges Telegram-Token-Format: erwartet wird \"<botId>:<Geheimnis>\" von @BotFather.",
       "TOKEN_EXPIRED": "Datei abgelaufen oder nicht gefunden: Lade sie erneut hoch und starte den Vorgang neu.",
       "TOKEN_FOREIGN": "Das Token gehört nicht zum aktuellen Administrator.",
@@ -2300,7 +2392,16 @@
       "move_to": "Unterricht verschieben",
       "add_new_day": "Neuer Termin"
     },
-    "projectedHours": "Resultierende Jahresstunden (Vorschau): {{hours}} h"
+    "projectedHours": "Resultierende Jahresstunden (Vorschau): {{hours}} h",
+    "rejectAmendment": {
+      "title": "Änderungsantrag ablehnen",
+      "description": "Geben Sie den Ablehnungsgrund an: Er ist erforderlich und wird der Lehrkraft angezeigt.",
+      "label": "Ablehnungsgrund",
+      "placeholder": "Z. B. Raum wegen Bauarbeiten nicht verfügbar",
+      "required": "Geben Sie den Ablehnungsgrund ein",
+      "cancel": "Abbrechen",
+      "confirm": "Ablehnen"
+    }
   },
   "announcements": {
     "page_title": "Mitteilungen",

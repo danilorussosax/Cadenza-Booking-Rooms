@@ -14,6 +14,7 @@ import { FieldError } from '@/components/ui/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { passwordSchema, type PasswordValues } from './schemas';
 import { useTranslation } from 'react-i18next';
+import { translateValidation } from '@/lib/passwordPolicy';
 
 // =====================================================
 // Password section
@@ -55,7 +56,7 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-xl">
           <KeyRound className="h-5 w-5 text-muted-foreground" />
-          Sicurezza · Cambio password
+          {t('profile.password.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 sm:pt-0">
@@ -76,17 +77,13 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
           {isOAuthUser && (
             <Alert variant="info">
               <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription>
-                Hai effettuato l’accesso tramite un provider esterno (Google/Microsoft). Imposta una
-                password se vuoi accedere anche con email e password — la password attuale può
-                essere lasciata vuota se non ne hai mai impostata una.
-              </AlertDescription>
+              <AlertDescription>{t('profile.password.oauth_notice')}</AlertDescription>
             </Alert>
           )}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="cur-pw">Password attuale</Label>
+              <Label htmlFor="cur-pw">{t('profile.password.current')}</Label>
               <button
                 type="button"
                 tabIndex={-1}
@@ -107,7 +104,7 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
               type={showCurrent ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder={
-                isOAuthUser ? 'Lascia vuoto se non ne hai mai impostata una' : '••••••••'
+                isOAuthUser ? t('profile.password.current_placeholder_oauth') : '••••••••'
               }
               {...register('currentPassword')}
             />
@@ -116,7 +113,7 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="new-pw">Nuova password</Label>
+                <Label htmlFor="new-pw">{t('profile.password.new')}</Label>
                 <button
                   type="button"
                   tabIndex={-1}
@@ -136,25 +133,29 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
                 id="new-pw"
                 type={showNew ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="Almeno 8 caratteri"
+                placeholder={t('auth.fields.password_hint')}
                 aria-invalid={!!errors.newPassword}
                 aria-describedby={errors.newPassword ? 'new-pw-error' : undefined}
                 {...register('newPassword')}
               />
-              <FieldError id="new-pw-error">{errors.newPassword?.message}</FieldError>
+              <FieldError id="new-pw-error">
+                {translateValidation(t, errors.newPassword?.message)}
+              </FieldError>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-pw">Conferma nuova password</Label>
+              <Label htmlFor="confirm-pw">{t('profile.password.confirm')}</Label>
               <Input
                 id="confirm-pw"
                 type={showNew ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="Ripeti la nuova password"
+                placeholder={t('profile.password.confirm_placeholder')}
                 aria-invalid={!!errors.confirmPassword}
                 aria-describedby={errors.confirmPassword ? 'confirm-pw-error' : undefined}
                 {...register('confirmPassword')}
               />
-              <FieldError id="confirm-pw-error">{errors.confirmPassword?.message}</FieldError>
+              <FieldError id="confirm-pw-error">
+                {translateValidation(t, errors.confirmPassword?.message)}
+              </FieldError>
             </div>
           </div>
 
@@ -163,7 +164,7 @@ export function PasswordSection({ isOAuthUser }: { isOAuthUser: boolean }) {
               {isSubmitting ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" />
               ) : (
-                'Aggiorna password'
+                t('profile.password.submit')
               )}
             </Button>
           </div>

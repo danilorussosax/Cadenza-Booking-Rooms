@@ -24,11 +24,13 @@
 // (decisione del 10/12); le due rotte del Monte Ore hanno prima la guardia
 // del modulo (404 MODULE_DISABLED anche senza login).
 //
+// Anteprima di Isidata/ESSE3: gli errori di caricamento rispondono come la
+// 1.x dalla correzione 7a16663: file oltre i 10 MB → 413 FILE_TOO_LARGE,
+// ogni altro errore di multer (tipo non ammesso, campo inatteso, corpo
+// malformato) → 400 UPLOAD_FAILED con il suo messaggio.
+//
 // Differenze volute rispetto alla 1.x (oltre a quelle di internal/importer):
 //
-//   - anteprima di Isidata/ESSE3: un tipo di file non ammesso risponde 400
-//     UPLOAD_FAILED e un file oltre i 10 MB 413 LIMIT_FILE_SIZE (nella 1.x
-//     gli errori di multer arrivano al gestore centrale senza stato: 500);
 //   - i nomi dei file caricati si leggono in UTF-8 (busboy li decodifica
 //     come Latin-1);
 //   - un id o un configId non numerici non trovano nulla (404 o lista
@@ -242,11 +244,11 @@ func (h *handlers) preview(source string) apierror.HandlerFunc {
 		up, err := readUpload(w, r, integrationsUpload)
 		var ue *uploadError
 		if errors.As(err, &ue) {
-			code := ue.code
-			if code == "" {
-				code = string(apierror.CodeUploadFailed)
+			if ue.code == "LIMIT_FILE_SIZE" {
+				return apierror.New(apierror.CodeFileTooLarge, "File troppo grande (massimo 10 MB)",
+					apierror.WithStatus(http.StatusRequestEntityTooLarge))
 			}
-			return writeShortError(w, ue.status, code, ue.msg)
+			return apierror.New(apierror.CodeUploadFailed, ue.msg)
 		}
 		if err != nil {
 			return err

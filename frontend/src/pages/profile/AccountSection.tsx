@@ -19,7 +19,7 @@ export function AccountSection({ user }: { user: ProfileUser }) {
   });
 
   const items: { label: string; value: React.ReactNode }[] = [
-    { label: 'ID', value: <span className="font-mono text-xs">{user.id}</span> },
+    { label: t('profile.account.id'), value: <span className="font-mono text-xs">{user.id}</span> },
     { label: t('profile.account.role'), value: t(`roles.${user.role}`) },
     { label: t('profile.account.matricola'), value: user.matricola ?? '—' },
     {
@@ -31,7 +31,7 @@ export function AccountSection({ user }: { user: ProfileUser }) {
       value: user.lastLogin ? dayjs(user.lastLogin).format('DD MMM YYYY · HH:mm') : '—',
     },
     {
-      label: 'Provider esterni',
+      label: t('profile.account.providers'),
       value: (
         <span className="flex flex-wrap gap-1">
           {!user.googleId && !user.microsoftId && '—'}
@@ -47,7 +47,7 @@ export function AccountSection({ user }: { user: ProfileUser }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-xl">
           <ShieldCheck className="h-5 w-5 text-muted-foreground" />
-          Informazioni account
+          {t('profile.account.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 sm:pt-0">
@@ -76,7 +76,7 @@ export function AccountSection({ user }: { user: ProfileUser }) {
             {refreshMutation.isPending ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
-              'Ricarica dati'
+              t('profile.account.refresh')
             )}
           </Button>
         </div>

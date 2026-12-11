@@ -11,14 +11,18 @@ import { test, expect } from '@playwright/test';
  *  1. Login API → ottieni JWT del docente
  *  2. GET /api/bookings/checkin-candidates?roomId=... → la booking corrente è
  *     eleggibile e compare nella lista
- *  3. POST /api/bookings/:id/checkin con qrToken corretto → 200 + checkedInAt
- *  4. POST di nuovo → 409 ALREADY_CHECKED_IN
- *  5. (negativo) qrToken sbagliato → 400/403 INVALID_TOKEN o simili
+ *  3. POST /api/bookings/:id/checkin senza qrToken → 403 CHECKIN_QR_REQUIRED
+ *     (la presenza si prova solo con il QR dell'aula), con qrToken sbagliato →
+ *     400 CHECKIN_INVALID_QR_TOKEN
+ *  4. POST con qrToken corretto → 200 + checkedInAt
+ *  5. POST di nuovo → 409 ALREADY_CHECKED_IN
  */
 const QR_TOKEN = 'e2e-room-101-qr-fixed-token-12345';
 
 test.describe('Check-in QR docente', () => {
-  test('flusso completo: candidates → checkin OK → re-checkin 409', async ({ request }) => {
+  test('flusso completo: candidates → checkin senza QR 403 → checkin OK → re-checkin 409', async ({
+    request,
+  }) => {
     // 1. Login docente
     const loginRes = await request.post('/api/auth/login', {
       data: { email: 'docente@test.local', password: 'Password1!' },
@@ -48,7 +52,23 @@ test.describe('Check-in QR docente', () => {
 
     const bookingId = candidatesBody.bookings[0].id;
 
-    // 4. Check-in con token QR corretto
+    // 4a. Senza token del QR il docente non può confermare la presenza
+    const noQrRes = await request.post(`/api/bookings/${bookingId}/checkin`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {},
+    });
+    expect(noQrRes.status()).toBe(403);
+    expect((await noQrRes.json()).code).toBe('CHECKIN_QR_REQUIRED');
+
+    // 4b. Token di un QR obsoleto o inventato → rifiutato
+    const badQrRes = await request.post(`/api/bookings/${bookingId}/checkin`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { qrToken: 'not-the-room-qr-token' },
+    });
+    expect(badQrRes.status()).toBe(400);
+    expect((await badQrRes.json()).code).toBe('CHECKIN_INVALID_QR_TOKEN');
+
+    // 4c. Check-in con token QR corretto
     const checkinRes = await request.post(`/api/bookings/${bookingId}/checkin`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { qrToken: QR_TOKEN },

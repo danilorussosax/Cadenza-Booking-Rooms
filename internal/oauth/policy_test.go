@@ -171,3 +171,35 @@ func TestCheckMicrosoftIssuer(t *testing.T) {
 		t.Error("tid mancante accettato")
 	}
 }
+
+func TestEmailTrusted(t *testing.T) {
+	for tenant, multi := range map[string]bool{
+		"common": true, " Organizations ": true, "CONSUMERS": true, "": false,
+		"11111111-2222-3333-4444-555555555555": false, "conservatorio.onmicrosoft.com": false,
+	} {
+		if got := IsMultiTenantAuthority(tenant); got != multi {
+			t.Errorf("IsMultiTenantAuthority(%q) = %v", tenant, got)
+		}
+		if got := EmailTrusted(App{Provider: Microsoft, Tenant: tenant}, Profile{}); got == multi {
+			t.Errorf("EmailTrusted Microsoft %q = %v", tenant, got)
+		}
+	}
+	yes, no := true, false
+	for _, c := range []struct {
+		v    *bool
+		want bool
+	}{{nil, true}, {&yes, true}, {&no, false}} {
+		if got := EmailTrusted(App{Provider: Google}, Profile{EmailVerified: c.v}); got != c.want {
+			t.Errorf("EmailTrusted Google %v = %v", c.v, got)
+		}
+	}
+	for v, want := range map[any]*bool{true: &yes, "false": &no, " TRUE ": &yes, "boh": nil, 1.0: nil} {
+		got := claimBool(v)
+		if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+			t.Errorf("claimBool(%v) = %v", v, got)
+		}
+	}
+	if claimBool(nil) != nil {
+		t.Error("claimBool(nil)")
+	}
+}

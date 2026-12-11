@@ -13,7 +13,7 @@
 //
 // Export e cancellazione scrivono una riga nel registro di audit con la
 // stessa catena di hash della 1.x (internal/audit.Append, AuditLog.
-// appendChained): azioni GDPR_EXPORT, GDPR_DELETE_OK e GDPR_DELETE_DENIED,
+// appendChained): azioni GDPR_EXPORT, GDPR_DELETE_OK e GDPR_DEL_DENIED,
 // targetType "gdpr", autore e bersaglio l'utente stesso. Un errore di audit
 // non blocca l'operazione (finisce nel log), come nella 1.x.
 //
@@ -26,10 +26,9 @@
 //     future avviene nella stessa transazione (lifecycle.CancelMany), non
 //     dopo il commit: se la transazione fallisce non parte nessun avviso.
 //
-// Difetto della 1.x replicato: l'azione "GDPR_DELETE_DENIED" ha 18
-// caratteri e audit_log.action è VARCHAR(16), quindi su PostgreSQL l'INSERT
-// fallisce e la riga del rifiuto non c'è mai (né nella 1.x né qui: l'errore
-// finisce nel log). Correggerlo richiede una migrazione dello schema.
+// Il rifiuto dell'admin è GDPR_DEL_DENIED (correzione 30202eb della 1.x):
+// audit_log.action è VARCHAR(16) e il vecchio GDPR_DELETE_DENIED (18
+// caratteri) faceva fallire l'INSERT, perdendo la riga.
 package gdprapi
 
 import (
