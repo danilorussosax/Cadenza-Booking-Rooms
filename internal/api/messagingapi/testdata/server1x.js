@@ -71,7 +71,21 @@ globalThis.fetch = (input, init = {}) => {
     return wrapped.get(adapter);
   };
   const { AuditLog } = require(path.join(backend, 'models'));
-  AuditLog.appendChained = track(AuditLog.appendChained);
+  // Le righe "in" e "out" di un messaggio sono due auditChatMessage
+  // fire-and-forget, ognuna nella sua transazione: sotto carico la risposta
+  // può prendere il lock della catena prima del messaggio che l'ha causata e
+  // l'ordine delle righe cambia a caso. Le scritture fuori transazione si
+  // accodano nell'ordine di chiamata (quello del codice della 1.x); quelle
+  // dentro una transazione passano subito (accodarle rischierebbe lo stallo
+  // con il lock già preso).
+  const appendChained = AuditLog.appendChained;
+  let queue = Promise.resolve();
+  AuditLog.appendChained = track(function ordered(entry, options = {}) {
+    if (options.transaction) return appendChained.call(this, entry, options);
+    const p = queue.then(() => appendChained.call(AuditLog, entry, options));
+    queue = p.catch(() => {});
+    return p;
+  });
   // Promozione della lista d'attesa dopo un annullo dal bot: lanciata in
   // afterCommit senza attesa (models/index.js), letta dall'export.
   const waitlist = require(path.join(backend, 'services/waitlistService'));
