@@ -39,7 +39,7 @@ Memoria a riposo, indicativa (la CI la misura a ogni build): PostgreSQL 100–25
 ## 2. Installazione
 
 ```bash
-# 1. Scarica Cadenza (o solo la cartella deploy/selfhost se usi l'immagine pubblicata)
+# 1. Scarica Cadenza (con l'immagine pubblicata basta la cartella deploy/selfhost)
 git clone https://github.com/danilorussosax/Cadenza-Booking-Rooms.git cadenza
 cd cadenza/deploy/selfhost
 
@@ -49,12 +49,26 @@ chmod 600 .env
 openssl rand -hex 32   # → JWT_SECRET
 openssl rand -hex 32   # → SETTINGS_ENCRYPTION_KEY
 openssl rand -hex 24   # → POSTGRES_PASSWORD
-nano .env              # PUBLIC_URL, INSTITUTE_NAME, ADMIN_EMAIL, i tre segreti, SMTP_*
+nano .env              # CADENZA_VERSION, PUBLIC_URL, INSTITUTE_NAME, ADMIN_EMAIL, i tre segreti, SMTP_*
 
-# 3. Immagine: costruita dal sorgente (5–10 minuti la prima volta)…
-docker compose build
-#    …oppure scaricata, se è pubblicata nel registro indicato da CADENZA_IMAGE
-# docker compose pull
+# 3. Immagine: scaricata già pronta da ghcr.io, senza compilare nulla…
+docker compose pull
+#    …oppure costruita dal sorgente (5–10 minuti la prima volta)
+# docker compose build
+```
+
+L'immagine pubblicata è `ghcr.io/danilorussosax/cadenza`, per `linux/amd64` e `linux/arm64`. `CADENZA_VERSION` in `.env` sceglie il tag:
+
+| Tag            | Contenuto                                                                    |
+| -------------- | ---------------------------------------------------------------------------- |
+| `2.0.1`        | una versione precisa, mai riscritta (consigliato: aggiorni quando decidi tu) |
+| `2.0`          | l'ultima versione stabile 2.0.x: `docker compose pull` porta le correzioni   |
+| `latest`       | l'ultima versione stabile                                                    |
+| `2.0.0-beta.1` | una versione di prova (le pre-release non aggiornano mai `2.0` né `latest`)  |
+
+`docker compose build` resta l'alternativa per chi vuole compilare dal sorgente (per esempio dal checkout di una versione, `git checkout v2.0.1`): l'immagine costruita prende lo stesso nome, `ghcr.io/danilorussosax/cadenza:<CADENZA_VERSION>`, quindi non eseguire poi `docker compose pull`, che la sostituirebbe con quella pubblicata.
+
+```bash
 
 # 4. Database, istituto e primo amministratore (una volta sola)
 docker compose run --rm setup
@@ -80,11 +94,21 @@ Il setup carica anche i dati iniziali della 1.x: livelli dei corsi, regole di pr
 
 ```bash
 cd cadenza/deploy/selfhost
-# Cambia CADENZA_VERSION in .env (es. 2.0.0 → 2.0.1), poi:
-git pull                 # solo se costruisci l'immagine dal sorgente
-docker compose build     # oppure: docker compose pull
+docker compose exec core cadenza version     # versione in esecuzione
+
+# 1. Un backup prima di cambiare versione (§ 4): Impostazioni Server → Servizi → Backup
+
+# 2. Nuova versione in .env (es. 2.0.0 → 2.0.1), poi scarica e riavvia
+sed -i 's/^CADENZA_VERSION=.*/CADENZA_VERSION=2.0.1/' .env
+docker compose pull
 docker compose up -d
+
+# 3. Controllo
+docker compose ps
+docker compose exec core cadenza version     # deve dire 2.0.1
 ```
+
+Le versioni disponibili sono nella pagina del pacchetto su GitHub (_Packages → cadenza_) e nelle note di rilascio. Con l'immagine costruita dal sorgente il passo 2 diventa `git fetch --tags && git checkout v2.0.1 && docker compose build && docker compose up -d`.
 
 All'avvio il core porta allo schema della nuova versione sia il registro sia il database dell'istituto. Un lock nel database impedisce che due processi applichino le migrazioni insieme. Il worker parte solo quando il core risponde. Per tornare indietro si rimette la versione precedente, purché le migrazioni della nuova fossero solo additive (lo indicano le note di rilascio). In caso contrario si ripristina il backup fatto prima dell'aggiornamento.
 
@@ -92,16 +116,25 @@ Prima di ogni aggiornamento conviene un backup manuale (§ 4).
 
 ## 4. Backup e ripristino
 
-**Database.** Il worker fa un backup al giorno alle 02:30 (`BACKUP_TICK_HOUR`/`BACKUP_TICK_MINUTE`, nel fuso dell'istituto). Lo salva nel volume `backups`, cartella `/data/backups/<id istituto>/`, e tiene 30 giornalieri, 12 settimanali e 12 mensili (`BACKUP_KEEP_*`). Gli amministratori vedono i backup in _Impostazioni Server → Servizi → Backup_: da lì possono avviarne uno subito e scaricarlo.
+**Cosa c'è in un backup.** Il worker fa un backup al giorno alle 02:30 (`BACKUP_TICK_HOUR`/`BACKUP_TICK_MINUTE`, nel fuso dell'istituto). Lo salva nel volume `backups`, cartella `/data/backups/<id istituto>/`, e tiene 30 giornalieri, 12 settimanali e 12 mensili (`BACKUP_KEEP_*`). Gli amministratori vedono i backup in _Impostazioni Server → Servizi → Backup_: da lì possono avviarne uno subito e scaricarlo.
 
-**File caricati** (loghi, foto, locandine): stanno nel volume `uploads` e **non** sono inclusi nei backup del database. Vanno copiati a parte.
+Ogni backup (`backup-AAAA-MM-GG-HHmm.tar.gz`) è completo, nello stesso formato della 1.x:
+
+| Voce             | Contenuto                                                               |
+| ---------------- | ----------------------------------------------------------------------- |
+| `database.sql`   | il database dell'istituto (`pg_dump`)                                   |
+| `uploads/<file>` | i **file caricati** (loghi, foto delle aule e degli utenti, locandine)  |
+| `manifest.json`  | data, versione di Cadenza, numero e dimensione totale dei file caricati |
+
+La verifica d'integrità dopo ogni backup controlla anche i file caricati: devono esserci tutti quelli elencati nel manifest, con la stessa dimensione totale.
+
+I file caricati fanno crescere ogni backup della loro dimensione (foto e loghi sono già compressi): con 300 MB di file e la rotazione di default (fino a 54 backup) servono circa 16 GB nel volume `backups`. Se lo spazio è poco, riduci `BACKUP_KEEP_*` oppure imposta `BACKUP_INCLUDE_UPLOADS=false`: i backup conterranno solo il database e i file andranno copiati a parte dal volume `uploads` (`docker compose cp core:/data/uploads ./copia/uploads`).
 
 **Copia fuori dal server** (da pianificare con cron, per esempio ogni notte alle 04:00):
 
 ```bash
 cd /percorso/cadenza/deploy/selfhost
 docker compose cp core:/data/backups ./copia/backups
-docker compose cp core:/data/uploads ./copia/uploads
 rsync -a ./copia/ backup@altro-server:/backup/cadenza/   # o rclone verso uno storage esterno
 ```
 
@@ -114,9 +147,11 @@ docker compose run --rm cli restore /import/backup.tar.gz               # file e
 docker compose run --rm cli restore -verifica /import/backup.tar.gz     # controlla soltanto
 ```
 
-Il ripristino avviene con il servizio attivo. Durante l'operazione l'istituto è sospeso (risponde 503) e Cadenza aspetta `RESTORE_DRAIN`, 35 s di default, perché core e worker smettano di usarlo. Poi salva uno snapshot del database attuale in `/data/backups/<id>/snapshots/`, carica il dump in una sola transazione, applica le migrazioni e riattiva l'istituto. Se il caricamento fallisce, il database resta com'era e l'istituto sospeso. In quel caso controlla l'errore e rilancia il ripristino.
+Il ripristino avviene con il servizio attivo. Durante l'operazione l'istituto è sospeso (risponde 503) e Cadenza aspetta `RESTORE_DRAIN`, 35 s di default, perché core e worker smettano di usarlo. Poi salva uno snapshot del database e dei file caricati attuali in `/data/backups/<id>/snapshots/` (un backup completo, ripristinabile con `restore`), carica il dump in una sola transazione, sostituisce la cartella dei file caricati con quelli del backup, applica le migrazioni e riattiva l'istituto. Se il caricamento fallisce, database e file restano com'erano e l'istituto resta sospeso. In quel caso controlla l'errore e rilancia il ripristino.
 
-Per ricostruire tutto su un server nuovo: installa Cadenza (§ 2) con **lo stesso `SETTINGS_ENCRYPTION_KEY`**, esegui `setup`, poi `restore` del backup e copia i file caricati nel volume (`docker compose cp ./copia/uploads/. core:/data/uploads/`).
+I file del backup vengono estratti in una cartella temporanea accanto a quella dell'istituto prima di toccare qualsiasi cosa, con gli stessi controlli dell'archivio: niente link, niente percorsi fuori dalla cartella, solo file regolari. La cartella viene poi sostituita in un colpo solo. Un backup senza `uploads/` (fatto con `BACKUP_INCLUDE_UPLOADS=false`) lascia i file attuali come sono.
+
+Per ricostruire tutto su un server nuovo: installa Cadenza (§ 2) con **lo stesso `SETTINGS_ENCRYPTION_KEY`**, esegui `setup`, poi `restore` del backup: database e file caricati tornano insieme. Solo con `BACKUP_INCLUDE_UPLOADS=false` i file vanno ricopiati a mano nel volume (`docker compose cp ./copia/uploads/. core:/data/uploads/<id istituto>/`).
 
 ## 5. Migrazione dalla 1.x
 
@@ -135,7 +170,7 @@ Servono il backup della 1.x (`backup-AAAA-MM-GG-HHmm.tar.gz`, creato dal pannell
    docker compose run --rm cli import-1x /import/backup-2026-12-10-0230.tar.gz -uploads /import/uploads
    ```
 
-L'import usa lo stesso ripristino del § 4. Prima di caricarlo controlla il dump: rifiuta i meta-comandi di `psql` e le istruzioni fuori dallo schema. Poi registra lo schema della 1.x come migrazione `00001` e applica quelle successive. I file caricati finiscono nella cartella dell'istituto con lo stesso nome, quindi i loro indirizzi (`/storage/<file>`) non cambiano.
+L'import usa lo stesso ripristino del § 4. Prima di caricarlo controlla il dump: rifiuta i meta-comandi di `psql` e le istruzioni fuori dallo schema. Poi registra lo schema della 1.x come migrazione `00001` e applica quelle successive. I file caricati (`uploads/` del backup, oppure la cartella indicata con `-uploads`) finiscono nella cartella dell'istituto con lo stesso nome, quindi i loro indirizzi (`/storage/<file>`) non cambiano. Quelli del backup sostituiscono la cartella dell'istituto; con `-uploads` i file si aggiungono a quelli presenti. Le sottocartelle e i nomi non ammessi vengono scartati e contati nel riepilogo.
 
 Dopo l'import valgono gli utenti e le password della 1.x. L'amministratore creato dal setup sparisce, a meno che non esistesse anche nella 1.x. Infine punta il DNS al nuovo server e spegni la 1.x: le due versioni non devono scrivere insieme.
 
@@ -230,6 +265,6 @@ docker compose exec postgres psql -U cadenza -d cadenza_platform -c 'select slug
 
 Volumi: `pgdata` (database), `uploads` (file caricati), `backups`, `exports` (Excel), `audit` (archivio del registro di audit), `caddy_data` (certificati).
 
-L'immagine (`deploy/selfhost/Dockerfile`) contiene i binari Go statici `cadenza`, `cadenza-core`, `cadenza-worker` e `cadenza-processor`, la build del frontend, i manuali e `pg_dump`/`psql` 18. Gira con l'utente non root `cadenza` (uid 10001) ed è costruita per `linux/amd64` e `linux/arm64`.
+L'immagine (`deploy/selfhost/Dockerfile`) contiene i binari Go statici `cadenza`, `cadenza-core`, `cadenza-worker` e `cadenza-processor`, la build del frontend, i manuali e `pg_dump`/`psql` 18. Gira con l'utente non root `cadenza` (uid 10001) ed è costruita per `linux/amd64` e `linux/arm64`; le versioni rilasciate sono pubblicate su `ghcr.io/danilorussosax/cadenza` (workflow `.github/workflows/selfhost-image.yml`).
 
 Le variabili sono descritte in `deploy/selfhost/.env.example`. Il comportamento segue la regola della 1.x: un valore assente prende il default, un valore non valido blocca l'avvio con un messaggio.

@@ -39,7 +39,7 @@ Idle memory, as a guide (CI measures it on every build): PostgreSQL 100–250 MB
 ## 2. Installation
 
 ```bash
-# 1. Get Cadenza (or only deploy/selfhost if you use the published image)
+# 1. Get Cadenza (with the published image, deploy/selfhost is all you need)
 git clone https://github.com/danilorussosax/Cadenza-Booking-Rooms.git cadenza
 cd cadenza/deploy/selfhost
 
@@ -49,12 +49,26 @@ chmod 600 .env
 openssl rand -hex 32   # → JWT_SECRET
 openssl rand -hex 32   # → SETTINGS_ENCRYPTION_KEY
 openssl rand -hex 24   # → POSTGRES_PASSWORD
-nano .env              # PUBLIC_URL, INSTITUTE_NAME, ADMIN_EMAIL, the three secrets, SMTP_*
+nano .env              # CADENZA_VERSION, PUBLIC_URL, INSTITUTE_NAME, ADMIN_EMAIL, the three secrets, SMTP_*
 
-# 3. Image: built from source (5–10 minutes the first time)…
-docker compose build
-#    …or pulled, if it is published in the registry set by CADENZA_IMAGE
-# docker compose pull
+# 3. Image: pulled ready-made from ghcr.io, nothing to compile…
+docker compose pull
+#    …or built from source (5–10 minutes the first time)
+# docker compose build
+```
+
+The published image is `ghcr.io/danilorussosax/cadenza`, for `linux/amd64` and `linux/arm64`. `CADENZA_VERSION` in `.env` selects the tag:
+
+| Tag            | Content                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| `2.0.1`        | one exact version, never rewritten (recommended: you upgrade when you decide) |
+| `2.0`          | the latest stable 2.0.x: `docker compose pull` brings the fixes               |
+| `latest`       | the latest stable version                                                     |
+| `2.0.0-beta.1` | a test release (pre-releases never move `2.0` or `latest`)                    |
+
+`docker compose build` remains the option for building from source (for example from a version checkout, `git checkout v2.0.1`): the built image gets the same name, `ghcr.io/danilorussosax/cadenza:<CADENZA_VERSION>`, so do not run `docker compose pull` afterwards, as it would replace it with the published one.
+
+```bash
 
 # 4. Database, institute and first administrator (once)
 docker compose run --rm setup
@@ -80,11 +94,21 @@ Setup also loads the 1.x starter data: course levels, booking rules, booking typ
 
 ```bash
 cd cadenza/deploy/selfhost
-# Change CADENZA_VERSION in .env (e.g. 2.0.0 → 2.0.1), then:
-git pull                 # only when building the image from source
-docker compose build     # or: docker compose pull
+docker compose exec core cadenza version     # running version
+
+# 1. A backup before changing version (§ 4): Server settings → Services → Backups
+
+# 2. New version in .env (e.g. 2.0.0 → 2.0.1), then pull and restart
+sed -i 's/^CADENZA_VERSION=.*/CADENZA_VERSION=2.0.1/' .env
+docker compose pull
 docker compose up -d
+
+# 3. Check
+docker compose ps
+docker compose exec core cadenza version     # must say 2.0.1
 ```
+
+Available versions are listed on the package page on GitHub (_Packages → cadenza_) and in the release notes. With an image built from source, step 2 becomes `git fetch --tags && git checkout v2.0.1 && docker compose build && docker compose up -d`.
 
 On startup the core brings both the registry and the institute database up to the new schema. A database lock stops two processes from applying migrations at the same time. The worker starts only once the core answers. To roll back, set the previous version again, as long as the new version's migrations were additive only (the release notes say so). Otherwise restore the backup taken before the upgrade.
 
@@ -92,16 +116,25 @@ Take a manual backup before every upgrade (§ 4).
 
 ## 4. Backup and restore
 
-**Database.** The worker takes a daily backup at 02:30 (`BACKUP_TICK_HOUR`/`BACKUP_TICK_MINUTE`, institute time zone). It writes it to the `backups` volume under `/data/backups/<institute id>/` and keeps 30 daily, 12 weekly and 12 monthly copies (`BACKUP_KEEP_*`). Administrators see the backups in _Server settings → Services → Backups_, where they can also start one and download it.
+**What a backup contains.** The worker takes a daily backup at 02:30 (`BACKUP_TICK_HOUR`/`BACKUP_TICK_MINUTE`, institute time zone). It writes it to the `backups` volume under `/data/backups/<institute id>/` and keeps 30 daily, 12 weekly and 12 monthly copies (`BACKUP_KEEP_*`). Administrators see the backups in _Server settings → Services → Backups_, where they can also start one and download it.
 
-**Uploaded files** (logos, photos, posters): they live in the `uploads` volume and are **not** part of the database backups. Copy them separately.
+Every backup (`backup-YYYY-MM-DD-HHmm.tar.gz`) is complete, in the same format as 1.x:
+
+| Entry            | Content                                                            |
+| ---------------- | ------------------------------------------------------------------ |
+| `database.sql`   | the institute database (`pg_dump`)                                 |
+| `uploads/<file>` | the **uploaded files** (logos, room and user photos, posters)      |
+| `manifest.json`  | date, Cadenza version, number and total size of the uploaded files |
+
+The integrity check after every backup also covers the uploaded files: all those listed in the manifest must be there, with the same total size.
+
+Uploaded files make every backup larger by their size (photos and logos are already compressed): with 300 MB of files and the default rotation (up to 54 backups) the `backups` volume needs about 16 GB. If space is tight, lower `BACKUP_KEEP_*` or set `BACKUP_INCLUDE_UPLOADS=false`: backups will hold only the database and the files must be copied separately from the `uploads` volume (`docker compose cp core:/data/uploads ./copy/uploads`).
 
 **Off-server copy** (schedule it with cron, for example every night at 04:00):
 
 ```bash
 cd /path/to/cadenza/deploy/selfhost
 docker compose cp core:/data/backups ./copy/backups
-docker compose cp core:/data/uploads ./copy/uploads
 rsync -a ./copy/ backup@other-server:/backup/cadenza/   # or rclone to external storage
 ```
 
@@ -114,9 +147,11 @@ docker compose run --rm cli restore /import/backup.tar.gz               # extern
 docker compose run --rm cli restore -verifica /import/backup.tar.gz     # check only
 ```
 
-The restore runs while the service is up. During the restore the institute is suspended (it answers 503) and Cadenza waits `RESTORE_DRAIN`, 35 s by default, for the core and the worker to stop using it. It then saves a snapshot of the current database in `/data/backups/<id>/snapshots/`, loads the dump in a single transaction, applies migrations and reactivates the institute. If loading fails, the database stays as it was and the institute stays suspended. Check the error and run the restore again.
+The restore runs while the service is up. During the restore the institute is suspended (it answers 503) and Cadenza waits `RESTORE_DRAIN`, 35 s by default, for the core and the worker to stop using it. It then saves a snapshot of the current database and uploaded files in `/data/backups/<id>/snapshots/` (a complete backup, restorable with `restore`), loads the dump in a single transaction, replaces the uploaded files folder with the backup's files, applies migrations and reactivates the institute. If loading fails, database and files stay as they were and the institute stays suspended. Check the error and run the restore again.
 
-To rebuild on a new server: install Cadenza (§ 2) with **the same `SETTINGS_ENCRYPTION_KEY`**, run `setup`, then `restore` the backup and copy the uploaded files into the volume (`docker compose cp ./copy/uploads/. core:/data/uploads/`).
+The backup's files are extracted into a temporary folder next to the institute folder before anything is touched, with the same checks as the archive: no links, no paths outside the folder, regular files only. The folder is then swapped in one step. A backup without `uploads/` (taken with `BACKUP_INCLUDE_UPLOADS=false`) leaves the current files as they are.
+
+To rebuild on a new server: install Cadenza (§ 2) with **the same `SETTINGS_ENCRYPTION_KEY`**, run `setup`, then `restore` the backup: database and uploaded files come back together. Only with `BACKUP_INCLUDE_UPLOADS=false` must the files be copied back into the volume by hand (`docker compose cp ./copy/uploads/. core:/data/uploads/<institute id>/`).
 
 ## 5. Migrating from 1.x
 
@@ -135,7 +170,7 @@ You need the 1.x backup (`backup-YYYY-MM-DD-HHmm.tar.gz`, from the _Backup_ pane
    docker compose run --rm cli import-1x /import/backup-2026-12-10-0230.tar.gz -uploads /import/uploads
    ```
 
-The import uses the same restore as § 4. Before loading the dump it checks it and rejects `psql` meta-commands and statements outside the schema. It then records the 1.x schema as migration `00001` and applies the later ones. Uploaded files keep their names in the institute folder, so their addresses (`/storage/<file>`) do not change.
+The import uses the same restore as § 4. Before loading the dump it checks it and rejects `psql` meta-commands and statements outside the schema. It then records the 1.x schema as migration `00001` and applies the later ones. Uploaded files (the backup's `uploads/`, or the folder given with `-uploads`) keep their names in the institute folder, so their addresses (`/storage/<file>`) do not change. Files from the backup replace the institute folder; with `-uploads` they are added to the existing ones. Subfolders and names that are not allowed are discarded and counted in the summary.
 
 After the import, the 1.x users and passwords apply. The administrator created by setup is gone, unless it also existed in 1.x. Finally, point DNS to the new server and switch 1.x off: the two versions must never write at the same time.
 
@@ -230,6 +265,6 @@ docker compose exec postgres psql -U cadenza -d cadenza_platform -c 'select slug
 
 Volumes: `pgdata` (database), `uploads` (uploaded files), `backups`, `exports` (Excel), `audit` (audit log archive), `caddy_data` (certificates).
 
-The image (`deploy/selfhost/Dockerfile`) contains the static Go binaries `cadenza`, `cadenza-core`, `cadenza-worker` and `cadenza-processor`, the frontend build, the manuals and `pg_dump`/`psql` 18. It runs as the non-root user `cadenza` (uid 10001) and is built for `linux/amd64` and `linux/arm64`.
+The image (`deploy/selfhost/Dockerfile`) contains the static Go binaries `cadenza`, `cadenza-core`, `cadenza-worker` and `cadenza-processor`, the frontend build, the manuals and `pg_dump`/`psql` 18. It runs as the non-root user `cadenza` (uid 10001) and is built for `linux/amd64` and `linux/arm64`; released versions are published to `ghcr.io/danilorussosax/cadenza` (workflow `.github/workflows/selfhost-image.yml`).
 
 All variables are described in `deploy/selfhost/.env.example` (comments in Italian). They follow the 1.x rule: a missing value takes the default, an invalid value stops startup with a message.

@@ -1,7 +1,7 @@
 # Cadenza 2.0 self-hosted: un istituto, un server.
 #
 #   cp .env.example .env            # e compilarlo (vedi i commenti)
-#   docker compose build            # oppure: docker compose pull, se l'immagine è pubblicata
+#   docker compose pull             # immagine pubblicata (ghcr.io); oppure: docker compose build
 #   docker compose run --rm setup   # una volta: database, istituto, primo amministratore
 #   docker compose up -d
 #
