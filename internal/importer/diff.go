@@ -2,8 +2,9 @@ package importer
 
 import (
 	"fmt"
-	"math"
 	"strings"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -296,7 +297,7 @@ func computeSafetyChecks(d Diff, totalActive int64) SafetyChecks {
 	}
 	out := SafetyChecks{TotalActiveUsers: total, DeactivateCount: deact, CreateCount: create,
 		DeactivateRatio: configkit.Float(ratio), Warnings: []SafetyWarning{}}
-	pct := int64(math.Floor(ratio*100 + 0.5)) // Math.round
+	pct := int64(jsmath.Round(ratio * 100)) // Math.round
 	switch {
 	case ratio > deactivateRatioCritical || deact >= deactivateCountCritical:
 		extra := ""

@@ -3,11 +3,12 @@ package opsapi
 import (
 	"bufio"
 	"context"
-	"math"
 	"os"
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 )
 
 // SystemHost legge lo stato della macchina come gatherVps della 1.x: su
@@ -61,17 +62,7 @@ func SystemHost(_ context.Context) HostStats {
 // prodotto del chiamante (es. (m/60)*10) con x - floor(x) in una FMA
 // (arm64), che non arrotonda il prodotto: 20.5 diventa 20.4999… e
 // Math.round(20.5) = 21 diventerebbe 20.
-func jsRound(x float64) float64 {
-	x = float64(x)
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return x
-	}
-	r := math.Floor(x)
-	if x-r >= 0.5 {
-		r++
-	}
-	return r
-}
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 func isJSSpace(r rune) bool {
 	return r == '\ufeff' || unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)

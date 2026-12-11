@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
+
 	"github.com/jackc/pgx/v5"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
@@ -199,7 +201,7 @@ func contractFields(ctx context.Context, q *tenantdb.Queries, in contractInput, 
 }
 
 // jsRound è Math.round: arrotonda verso +∞ a metà.
-func jsRound(x float64) float64 { return math.Floor(x + 0.5) }
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 // flagChangedPlans replica flagChangedPlans della 1.x: se tipo di contratto,
 // ore o esenzione dal vincolo dei giorni cambiano, le proposte Monte Ore

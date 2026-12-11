@@ -39,6 +39,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
+
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/announcementsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
@@ -219,7 +221,7 @@ func (h *handlers) concerts(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	now := configkit.JSMillis(h.now())
-	horizon := endOfDay(now, int(math.Floor(days+0.5)), h.location(r))
+	horizon := endOfDay(now, int(jsmath.Round(days)), h.location(r))
 	rows, err := q.PublicConcerts(r.Context(), tenantdb.PublicConcertsParams{Now: now, Horizon: horizon})
 	if err != nil {
 		return err

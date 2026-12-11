@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 )
 
 // Conversioni dei parametri di query e di percorso con la stessa semantica
@@ -341,13 +343,4 @@ func atoi(s string) int {
 }
 
 // jsRound è Math.round: arrotonda all'intero più vicino, le metà verso +∞.
-func jsRound(x float64) float64 {
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return x
-	}
-	r := math.Floor(x)
-	if x-r >= 0.5 {
-		r++
-	}
-	return r
-}
+func jsRound(x float64) float64 { return jsmath.Round(x) }

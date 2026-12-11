@@ -2,13 +2,14 @@ package analyticsapi
 
 import (
 	"fmt"
-	"math"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 )
 
 // dateRange è il periodo delle statistiche: inizio del primo giorno e fine
@@ -207,17 +208,7 @@ func isoString(t time.Time) string {
 // prodotto del chiamante (es. (m/60)*10) con x - floor(x) in una FMA
 // (arm64), che non arrotonda il prodotto: 20.5 diventa 20.4999… e
 // Math.round(20.5) = 21 diventerebbe 20.
-func jsRound(x float64) float64 {
-	x = float64(x)
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return x
-	}
-	r := math.Floor(x)
-	if x-r >= 0.5 {
-		r++
-	}
-	return r
-}
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 // minutesToHours è minutesToHours della 1.x: ore con un decimale.
 func minutesToHours(minutes float64) float64 {

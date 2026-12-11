@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 )
 
 // Questo file riproduce le poche semantiche di JavaScript da cui dipendono i
@@ -104,16 +106,7 @@ func parseHHmm(s string) float64 {
 }
 
 // jsRound è Math.round: arrotonda all'intero più vicino, a metà verso +∞.
-func jsRound(x float64) float64 {
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return x
-	}
-	r := math.Floor(x)
-	if x-r >= 0.5 {
-		r++
-	}
-	return r
-}
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 // jsToFixed1 è (x).toFixed(1): il valore esatto del double arrotondato a un
 // decimale, a metà verso l'alto (diverso dall'arrotondamento pari di

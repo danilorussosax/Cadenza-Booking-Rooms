@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
+
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsonx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -95,7 +97,7 @@ func minutesBetween(start, end time.Time) float64 {
 }
 
 // jsRound è Math.round di JavaScript.
-func jsRound(x float64) float64 { return math.Floor(x + 0.5) }
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 func round1(x float64) float64 { return jsRound(x*10) / 10 }
 

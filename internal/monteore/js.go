@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsmath"
 )
 
 // Questo file riproduce le semantiche JavaScript da cui dipendono esiti e
@@ -426,16 +428,7 @@ func jsNumber(s string) float64 {
 }
 
 // jsRound è Math.round: all'intero più vicino, a metà verso +∞.
-func jsRound(x float64) float64 {
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return x
-	}
-	r := math.Floor(x)
-	if x-r >= 0.5 {
-		r++
-	}
-	return r
-}
+func jsRound(x float64) float64 { return jsmath.Round(x) }
 
 // jsToFixed è (x).toFixed(d): il valore esatto del double arrotondato a d
 // decimali, a metà verso l'alto in modulo.
