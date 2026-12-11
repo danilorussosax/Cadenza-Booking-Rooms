@@ -24,12 +24,6 @@
 //
 // Differenze volute rispetto alla 1.x:
 //
-//   - parseDayQuery: "constructor" e "__proto__" sono date non valide. Nella
-//     1.x i nomi dei giorni sono chiavi di un oggetto JavaScript che eredita
-//     Object.prototype: "/agenda constructor" (o /libere, /check, /book) fa
-//     girare un ciclo per ~2,5 s bloccando l'intero processo Node e finisce
-//     in un'eccezione senza risposta; un utente collegato può ripeterlo 30
-//     volte al minuto;
 //   - audit dei messaggi: una risposta senza intent si registra senza la
 //     chiave intent sia nel payload sia nell'hash. La 1.x calcola l'hash con
 //     "intent": null (stableStringify di undefined) ma salva il payload senza

@@ -246,6 +246,12 @@ func TestIntegrazioneConfronto1xMessaggistica(t *testing.T) {
 		tg("check aula libera", 2001, "/check Studio 5 domani"),
 		tg("check aula sconosciuta", 2001, "/check Z99 domani"),
 		tg("check data non valida", 2001, "/check A12 ieri"),
+		// Nomi di proprietà di Object come giorno: data non valida, subito
+		// (correzione 04651e7 della 1.x).
+		tg("agenda constructor", 2001, "/agenda constructor"),
+		tg("agenda __proto__", 2001, "/agenda __proto__"),
+		tg("libere toString", 2001, "/libere toString"),
+		tg("check hasOwnProperty", 2001, "/check A12 hasOwnProperty"),
 		tg("list vuota", 2001, "/list"),
 		tg("non capito", 2001, "boh"),
 
@@ -257,6 +263,7 @@ func TestIntegrazioneConfronto1xMessaggistica(t *testing.T) {
 		tg("aula", 1002, "Studio"),
 		tg("quando incompleto", 1002, "domani"),
 		tg("quando non valido", 1002, "domani 20-19"),
+		tg("quando con nome di proprietà", 1002, "constructor 14-15"),
 		tg("quando", 1002, "domani 14-15:30"),
 		tg("tipo sconosciuto", 1002, "danza"),
 		tg("tipo per numero", 1002, "2"),
