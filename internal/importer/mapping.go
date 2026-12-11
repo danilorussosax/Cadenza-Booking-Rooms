@@ -317,8 +317,13 @@ func coerceRole(raw *string) string {
 	return "studente"
 }
 
-// coerceContractType è coerceContractType: titolare, contratto_orario,
-// supplente o nil (non sovrascrivere).
+// tempoDefinitoRE è /tempo[\s._-]*definito/ della 1.x.
+var tempoDefinitoRE = regexp.MustCompile(`tempo[` + jsSpaceClass + `._-]*definito`)
+
+// coerceContractType è coerceContractType: le tipologie del Monte Ore
+// (tempo_definito, collaborazione, titolare) e i codici storici
+// contratto_orario e supplente, o nil (non sovrascrivere). "Titolare a
+// tempo definito" è tempo_definito (correzione 88f7dad della 1.x).
 func coerceContractType(raw *string) *string {
 	if raw == nil {
 		return nil
@@ -328,10 +333,13 @@ func coerceContractType(raw *string) *string {
 	switch {
 	case s == "":
 		return nil
+	case tempoDefinitoRE.MatchString(s):
+		out = "tempo_definito"
+	case strings.Contains(s, "collabora") || strings.Contains(s, "co.co.co") || strings.Contains(s, "cococo"):
+		out = "collaborazione"
 	case strings.Contains(s, "titolare") || strings.Contains(s, "ordinario") || strings.Contains(s, "cattedra") || s == "tit":
 		out = "titolare"
-	case strings.Contains(s, "orario") || strings.Contains(s, "co.co.co") || strings.Contains(s, "cococo") ||
-		strings.Contains(s, "collabora") || strings.Contains(s, "a contratto"):
+	case strings.Contains(s, "orario") || strings.Contains(s, "a contratto"):
 		out = "contratto_orario"
 	case strings.HasPrefix(s, "supp") || strings.Contains(s, "supplen"):
 		out = "supplente"
