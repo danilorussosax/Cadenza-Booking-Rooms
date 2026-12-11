@@ -42,6 +42,7 @@ import { ConsentGate } from '@/components/legal/ConsentGate';
 import { useAppIcon } from '@/hooks/useAppIcon';
 import type { Role } from '@/types';
 import { qk } from '@/lib/queryKeys';
+import { AppIconImg } from '@/components/brand/AppIconImg';
 
 interface NavItem {
   to: string;
@@ -321,7 +322,7 @@ export function AppLayout() {
                   className="h-6 w-6 object-contain sm:h-8 sm:w-8"
                 />
               ) : (
-                <img src={appIcon} alt="" className="h-6 w-6 object-contain sm:h-8 sm:w-8" />
+                <AppIconImg src={appIcon} alt="" className="h-6 w-6 object-contain sm:h-8 sm:w-8" />
               )}
             </div>
             <div className="min-w-0 flex-1">
@@ -453,7 +454,11 @@ function SidebarBrand({
   const appIcon = useAppIcon();
   return (
     <div className={cn('flex items-center gap-3 px-5', compact ? 'py-1' : 'py-5')}>
-      <img src={appIcon} alt="Cadenza" className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+      <AppIconImg
+        src={appIcon}
+        alt="Cadenza"
+        className="h-10 w-10 shrink-0 rounded-lg object-contain"
+      />
       <div className="min-w-0 leading-tight">
         <p className="truncate font-display text-lg font-semibold tracking-tight text-primary">
           Cadenza

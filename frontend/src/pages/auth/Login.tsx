@@ -28,6 +28,7 @@ import { FieldError } from '@/components/ui/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
 import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
+import { AppIconImg } from '@/components/brand/AppIconImg';
 
 const schema = z.object({
   email: z.email('email_required'),
@@ -225,7 +226,7 @@ export default function Login() {
           Persistente: presente in choices/email/twofa per coerenza.
           Centrato orizzontalmente sul pannello form. */}
       <div className="mb-7 flex items-center justify-center gap-3">
-        <img src={appIcon} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain" />
+        <AppIconImg src={appIcon} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain" />
         <div className="flex flex-col leading-tight">
           <span className="font-display text-2xl font-black tracking-tight text-primary">
             {t('app.name')}

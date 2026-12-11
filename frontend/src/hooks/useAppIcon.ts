@@ -28,7 +28,8 @@ import { qk } from '@/lib/queryKeys';
  * out of scope qui.
  */
 
-const DEFAULT_ICON = '/logo3.png';
+export const DEFAULT_APP_ICON = '/logo3.png';
+const DEFAULT_ICON = DEFAULT_APP_ICON;
 
 export function useAppIcon(): string {
   const { data } = useQuery({
