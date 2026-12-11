@@ -151,6 +151,8 @@ CI runs on push to `main`/`develop` and on all PRs. Concurrency group cancels re
 
 ## Deploy
 
+> **Since 11 December 2026 production runs Cadenza 2.0 (Go, Docker) from `rewrite/go-v2`.** Do NOT run `./deploy.sh` against the production VPS: it would restart 1.x. 1.x on `main` receives security fixes only. The section below describes the 1.x deploy script for reference.
+
 `./deploy.sh` deploys to the production VPS. Key behaviors:
 
 - Deploys from `git archive HEAD` (snapshot of committed code), **never** from the working tree

@@ -10,12 +10,12 @@
 
 ## Repository branches
 
-| Branch          | Content                                                                                                                                                                                                         | Status                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `main`          | **Cadenza 1.x**: Node.js/Express backend, React/PWA frontend, one installation per institute. This page describes this branch.                                                                                  | In production; `./deploy.sh` deploys only from here                             |
-| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend rewritten in Go, multi-institute (one database per conservatory, one subdomain per institute), unchanged frontend. Its README describes the 2.0 architecture, startup and tests. | In development, not in production; merged into `main` only at the final cutover |
+| Branch          | Content                                                                                                                                                                                    | Status                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x** (latest release 1.23.3): Node.js/Express backend, React/PWA frontend, one installation per institute. This page describes this branch.                                     | **No longer in production since 11 December 2026**, replaced by 2.0. Security fixes only; `./deploy.sh` **must no longer be used** on the production VPS (it would bring 1.x back) |
+| `rewrite/go-v2` | **Cadenza 2.0** (pre-release 2.0.0-beta.1): backend rewritten in Go, multi-institute or self-hosted with Docker, same frontend. Its README describes architecture, installation and tests. | **In production as a trial** since 11 December 2026 (Docker on the VPS); becomes `main` at the stable 2.0 release                                                                  |
 
-Fixes to 1.x are made on `main` and regularly brought into `rewrite/go-v2`. The `v2/*` branches are short-lived (work of individual agents) and are merged into `rewrite/go-v2`.
+New development happens only on `rewrite/go-v2`. 1.x is retired in stages: a 2–4 week trial of 2.0, VPS cleanup, then at the stable 2.0 release `rewrite/go-v2` becomes `main` and 1.x moves to a `legacy/1.x` branch (tag `v1.23.3`). The `v2/*` branches are short-lived and are merged into `rewrite/go-v2`.
 
 ---
 

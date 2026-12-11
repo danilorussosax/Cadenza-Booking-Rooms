@@ -10,12 +10,12 @@
 
 ## Rami del repository
 
-| Ramo            | Contenuto                                                                                                                                                                                                   | Stato                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `main`          | **Cadenza 1.x**: backend Node.js/Express, frontend React/PWA, un'installazione per istituto. Questa pagina descrive questo ramo.                                                                            | In produzione; `./deploy.sh` pubblica solo da qui                           |
-| `rewrite/go-v2` | **Cadenza Cloud 2.0**: backend riscritto in Go, multi-istituto (un database per conservatorio, sottodominio per istituto), frontend invariato. Il suo README descrive architettura, avvio e test della 2.0. | In sviluppo, non in produzione; si unisce a `main` solo al passaggio finale |
+| Ramo            | Contenuto                                                                                                                                                                                 | Stato                                                                                                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`          | **Cadenza 1.x** (ultima release 1.23.3): backend Node.js/Express, frontend React/PWA, un'installazione per istituto. Questa pagina descrive questo ramo.                                  | **Non più in produzione dall'11 dicembre 2026**, sostituita dalla 2.0. Riceve solo correzioni di sicurezza; `./deploy.sh` **non va più usato** sulla VPS di produzione (rimetterebbe la 1.x) |
+| `rewrite/go-v2` | **Cadenza 2.0** (pre-release 2.0.0-beta.1): backend riscritto in Go, multi-istituto o self-hosted con Docker, stesso frontend. Il suo README descrive architettura, installazione e test. | **In produzione in rodaggio** dall'11 dicembre 2026 (Docker sulla VPS); diventerà `main` alla release 2.0 stabile                                                                            |
 
-Le correzioni della 1.x si fanno su `main` e vengono portate regolarmente in `rewrite/go-v2`. I rami `v2/*` sono temporanei (lavoro dei singoli agenti) e confluiscono in `rewrite/go-v2`.
+Il nuovo sviluppo si fa solo su `rewrite/go-v2`. La dismissione della 1.x avviene a tappe: rodaggio della 2.0 (2–4 settimane), pulizia della VPS, poi alla release 2.0 stabile `rewrite/go-v2` diventa `main` e la 1.x passa su un ramo `legacy/1.x` (tag `v1.23.3`). I rami `v2/*` sono temporanei e confluiscono in `rewrite/go-v2`.
 
 ---
 
