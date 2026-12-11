@@ -133,7 +133,19 @@ func TestIntegrazioneConfronto1xOAuthAdmin(t *testing.T) {
 		{"impostazioni: tipi sbagliati ignorati", "PUT", "/api/admin/oauth-settings", A, map[string]any{"googleEnabled": "false", "googleClientId": 5, "microsoftTenant": nil}},
 		{"impostazioni: cancella secret google", "PUT", "/api/admin/oauth-settings", A, map[string]any{"googleClientSecret": ""}},
 	}
-	confronto.Run(t, node, goEnv, tabelleOAuth, nil, casi, volute, nil)
+	// Differenza voluta: la 2.0 aggiunge ai settings i campi dei gruppi Google
+	// (chiave dell'account di servizio, mai impostata da questi casi).
+	adatta := func(_ confronto.Case, v any) any {
+		if m, ok := v.(map[string]any); ok {
+			if st, ok := m["settings"].(map[string]any); ok {
+				st["googleGroupsKeySet"] = false
+				st["googleGroupsServiceEmail"] = ""
+				st["googleGroupsAdminEmail"] = ""
+			}
+		}
+		return v
+	}
+	confronto.Run(t, node, goEnv, tabelleOAuth, nil, casi, volute, adatta)
 
 	// I secret salvati dalle due versioni si decifrano uguali con la chiave
 	// del login OAuth.
