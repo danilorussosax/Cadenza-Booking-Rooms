@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"uuid"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
 // Errori sentinella del registro. Si confrontano con errors.Is: i metodi
@@ -51,7 +53,10 @@ func (i Institute) HasModule(name string) bool { return slices.Contains(i.Module
 func (i Institute) DDLNames() (DDLNames, error) { return DDLNamesFor(i.ID) }
 
 // NewInstitute contiene i dati per creare un istituto (in stato pending).
-// I campi vuoti prendono il default (fuso Europe/Rome, piano standard, shard default).
+// I campi vuoti prendono il default (fuso Europe/Rome, piano standard, shard
+// default). Modules nil vale l'intero catalogo (DefaultModules), come nella
+// 1.x dove ogni modulo nasce attivo; una slice vuota non nil significa
+// nessun modulo acquistato.
 type NewInstitute struct {
 	Slug          string
 	CanonicalHost string
@@ -151,12 +156,35 @@ func (n NewInstitute) normalize() (NewInstitute, error) {
 	if !keyRe.MatchString(n.Shard) {
 		return n, fmt.Errorf("%w: shard %q", ErrInvalidInput, n.Shard)
 	}
+	if n.Modules == nil {
+		n.Modules = DefaultModules()
+	}
 	mods, err := NormalizeModules(n.Modules)
 	if err != nil {
 		return n, err
 	}
 	n.Modules = mods
 	return n, nil
+}
+
+// DefaultModules restituisce i moduli di un istituto nuovo: tutto il catalogo
+// (tenancy.EntitlementKeys), lo stesso default della colonna modules.
+func DefaultModules() []string { return tenancy.EntitlementKeys() }
+
+// ValidateCatalogModules è NormalizeModules che in più rifiuta le chiavi fuori
+// dal catalogo dei moduli vendibili (tenancy.ModuleCatalog) e quelle della
+// 1.x: il control-plane assegna solo chiavi canoniche.
+func ValidateCatalogModules(mods []string) ([]string, error) {
+	out, err := NormalizeModules(mods)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range out {
+		if info, ok := tenancy.LookupModule(m); !ok || info.Key != m {
+			return nil, fmt.Errorf("%w: modulo %q fuori catalogo", ErrInvalidInput, m)
+		}
+	}
+	return out, nil
 }
 
 // ValidateTimezone accetta solo nomi IANA caricabili (no "Local", no vuoto).

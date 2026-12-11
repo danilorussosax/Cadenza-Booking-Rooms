@@ -316,22 +316,31 @@ func (r *Repository) StartStep(ctx context.Context, id uuid.UUID, step Step) (Ch
 // maxErrorLen limita il testo d'errore salvato nel checkpoint.
 const maxErrorLen = 2000
 
+// errorText prepara il testo di un errore da salvare nel registro: troncato,
+// senza NUL e in UTF-8 valido. nil per un errore nil.
+func errorText(err error) *string {
+	if err == nil {
+		return nil
+	}
+	s := err.Error()
+	if s == "" {
+		s = "errore senza messaggio"
+	}
+	if len(s) > maxErrorLen {
+		s = s[:maxErrorLen]
+	}
+	// PostgreSQL rifiuta NUL e UTF-8 non valido (anche da un taglio a metà rune).
+	s = strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "")
+	return &s
+}
+
 // FinishStep chiude uno step in corso: riuscito se stepErr è nil, altrimenti
 // fallito con il messaggio d'errore (troncato).
 func (r *Repository) FinishStep(ctx context.Context, id uuid.UUID, step Step, stepErr error) error {
 	state, msg := StepSucceeded, (*string)(nil)
 	if stepErr != nil {
 		state = StepFailed
-		s := stepErr.Error()
-		if s == "" {
-			s = "errore senza messaggio"
-		}
-		if len(s) > maxErrorLen {
-			s = s[:maxErrorLen]
-		}
-		// PostgreSQL rifiuta NUL e UTF-8 non valido (anche da un taglio a metà rune).
-		s = strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "")
-		msg = &s
+		msg = errorText(stepErr)
 	}
 	tag, err := r.db.Exec(ctx, `
 		UPDATE provisioning_checkpoints
