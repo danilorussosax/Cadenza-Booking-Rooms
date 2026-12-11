@@ -156,7 +156,7 @@ func ImportMonteOre(ctx context.Context, db monteore.DB, mo *monteore.Service, r
 		sourceRef = "import.xlsx"
 	}
 	res, err := mo.ImportPlanAsSubmitted(ctx, db, monteore.ImportInput{
-		TeacherID: teacher.ID, AcademicYear: year, ActorID: req.ActorID, Schedules: schedules,
+		TeacherID: teacher.ID, TeacherEmail: teacher.Email, TeacherRole: string(teacher.Role), AcademicYear: year, ActorID: req.ActorID, Schedules: schedules,
 		Purpose: ana.Materia, CoordinatorNotes: ana.Note, SourceRef: sourceRef,
 		TotalHoursPattern: total, Overwrite: req.Overwrite, Force: req.Force,
 	})
