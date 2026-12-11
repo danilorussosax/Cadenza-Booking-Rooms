@@ -11,6 +11,7 @@ const utc = require('dayjs/plugin/utc');
 const timezone = require('dayjs/plugin/timezone');
 const logger = require('../lib/logger');
 const { resolvePsql } = require('../lib/pgBin');
+const { assertSafeSqlFile } = require('../lib/psqlScriptGuard');
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -153,6 +154,79 @@ function verifyTreeNoSymlinks(root) {
 }
 
 /**
+ * Valida il tarball, lo estrae in `stagingDir` e ne controlla il contenuto:
+ * manifest con dialect ammesso e, se presente, `database.sql` senza
+ * meta-comandi psql. Usato dal ripristino (anche dry-run) e dall'upload.
+ *
+ * @returns {Promise<object>} manifest
+ */
+async function extractAndInspect(archivePath, stagingDir) {
+  logger.info({ archivePath }, '[restore] validazione contenuto archivio');
+  await validateTarball(archivePath);
+  // Flag di sicurezza:
+  //   --no-same-owner       : i file estratti non preservano UID/GID dell'archivio
+  //   --no-same-permissions : permessi normalizzati al umask del processo
+  // Senza `-P` (=preserve absolute paths), tar strippa lo slash iniziale
+  // dai path assoluti — comunque ridondante, validateTarball li ha già
+  // bloccati in pre-check.
+  await spawnPromise('tar', [
+    '-xzf',
+    archivePath,
+    '-C',
+    stagingDir,
+    '--no-same-owner',
+    '--no-same-permissions',
+  ]);
+
+  let manifest = { dialect: 'sqlite' };
+  const manifestPath = path.join(stagingDir, 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch {
+      manifest = null;
+    }
+  }
+  // Il manifest arriva dall'archivio caricato: non fidarsi del contenuto.
+  // Un dialect arbitrario potrebbe forzare il ramo di restore sbagliato
+  // (es. psql su contenuto SQL attacker-controlled in ambiente sqlite).
+  const ALLOWED_DIALECTS = ['sqlite', 'postgres'];
+  if (
+    manifest === null ||
+    typeof manifest !== 'object' ||
+    (manifest.dialect != null && !ALLOWED_DIALECTS.includes(manifest.dialect))
+  ) {
+    throw Object.assign(new Error(`manifest non valido: ${String(manifest?.dialect)}`), {
+      code: 'BACKUP_BAD_MANIFEST',
+    });
+  }
+  // Il dump passa a psql nel ripristino: niente meta-comandi (lib/psqlScriptGuard).
+  const sqlPath = path.join(stagingDir, 'database.sql');
+  if (fs.existsSync(sqlPath)) {
+    if (fs.lstatSync(sqlPath).isSymbolicLink()) {
+      throw Object.assign(new Error('database.sql è un symlink: rifiutato'), {
+        code: 'BACKUP_UNSAFE_SYMLINK',
+      });
+    }
+    await assertSafeSqlFile(sqlPath);
+  }
+  return manifest;
+}
+
+/**
+ * Controlla un archivio senza ripristinarlo (upload da UI): stesse verifiche
+ * del ripristino, in una cartella temporanea poi rimossa.
+ */
+async function inspectArchive(archivePath) {
+  const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cadenza-chk-'));
+  try {
+    return await extractAndInspect(archivePath, stagingDir);
+  } finally {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+  }
+}
+
+/**
  * Esegue il restore di un archivio.
  *
  * @param {object} opts
@@ -177,38 +251,7 @@ async function performRestore({ archivePath, dryRun = false, offline = false }) 
   let savedDbBackup = null;
   let savedUploadsBackup = null;
   try {
-    logger.info({ archivePath }, '[restore] validazione contenuto archivio');
-    await validateTarball(archivePath);
-    logger.info({ archivePath }, '[restore] avvio estrazione');
-    // Flag di sicurezza:
-    //   --no-same-owner       : i file estratti non preservano UID/GID dell'archivio
-    //   --no-same-permissions : permessi normalizzati al umask del processo
-    // Senza `-P` (=preserve absolute paths), tar strippa lo slash iniziale
-    // dai path assoluti — comunque ridondante, validateTarball li ha già
-    // bloccati in pre-check.
-    await spawnPromise('tar', [
-      '-xzf',
-      archivePath,
-      '-C',
-      stagingDir,
-      '--no-same-owner',
-      '--no-same-permissions',
-    ]);
-
-    let manifest = { dialect: 'sqlite' };
-    const manifestPath = path.join(stagingDir, 'manifest.json');
-    if (fs.existsSync(manifestPath)) {
-      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    }
-    // Il manifest arriva dall'archivio caricato: non fidarsi del contenuto.
-    // Un dialect arbitrario potrebbe forzare il ramo di restore sbagliato
-    // (es. psql su contenuto SQL attacker-controlled in ambiente sqlite).
-    const ALLOWED_DIALECTS = ['sqlite', 'postgres'];
-    if (manifest.dialect != null && !ALLOWED_DIALECTS.includes(manifest.dialect)) {
-      throw Object.assign(new Error(`manifest.dialect non valido: ${String(manifest.dialect)}`), {
-        code: 'BACKUP_BAD_MANIFEST',
-      });
-    }
+    const manifest = await extractAndInspect(archivePath, stagingDir);
     logger.info({ manifest }, '[restore] manifest letto');
 
     if (dryRun) {
@@ -288,6 +331,9 @@ async function performRestore({ archivePath, dryRun = false, offline = false }) 
       if (fs.lstatSync(sqlPath).isSymbolicLink()) {
         throw new Error('database.sql è un symlink: rifiutato');
       }
+      // Ricontrollo subito prima di psql (difesa in profondità: stesso file
+      // già verificato da extractAndInspect, nello staging privato).
+      await assertSafeSqlFile(sqlPath);
       const host = process.env.DB_HOST || 'localhost';
       const port = process.env.DB_PORT || '5432';
       const user = process.env.DB_USER;
@@ -302,6 +348,8 @@ async function performRestore({ archivePath, dryRun = false, offline = false }) 
         await spawnPromise(
           psql,
           [
+            // Niente ~/.psqlrc: psql esegue solo il dump controllato.
+            '--no-psqlrc',
             '-h',
             host,
             '-p',
@@ -386,6 +434,7 @@ async function performRestore({ archivePath, dryRun = false, offline = false }) 
 
 module.exports = {
   performRestore,
+  inspectArchive,
   isRestoreInProgress,
   validateTarball,
   BACKUP_DIR,

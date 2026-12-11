@@ -8,6 +8,7 @@ const multer = require('multer');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { performBackup, listBackups, deleteBackup, BACKUP_DIR } = require('../scripts/backup');
 const backupScheduler = require('../services/backupScheduler');
+const { inspectArchive } = require('../services/backupRestore');
 const logger = require('../lib/logger').child({ scope: 'backups.route' });
 const { domainError, httpError } = require('../lib/domainError');
 const { getConfig } = require('../lib/config');
@@ -17,6 +18,15 @@ const router = express.Router();
 // Multer per upload backup esterni: salva in temp e poi rinomina.
 if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
 const FILENAME_REGEX = /^backup-\d{4}-\d{2}-\d{2}-\d{4}\.tar\.gz$/;
+// Codici dei controlli d'archivio restituiti tali e quali all'upload; ogni
+// altro errore (tar illeggibile, gzip troncato…) diventa BACKUP_INVALID_ARCHIVE.
+const UPLOAD_REJECT_CODES = new Set([
+  'BACKUP_UNSAFE_SQL',
+  'BACKUP_UNSAFE_SYMLINK',
+  'BACKUP_UNSAFE_HARDLINK',
+  'BACKUP_UNSAFE_PATH',
+  'BACKUP_BAD_MANIFEST',
+]);
 
 const uploadStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, os.tmpdir()),
@@ -170,6 +180,27 @@ router.post(
         return res.status(409).json({
           error: 'Esiste già un backup con questo nome. Rimuovilo prima di ricaricare.',
           code: 'FILE_EXISTS',
+        });
+      }
+      // Stesse verifiche del ripristino: un archivio che il ripristino
+      // rifiuterebbe (meta-comandi psql nel dump, link, path fuori cartella,
+      // manifest non valido) non entra nella cartella dei backup.
+      try {
+        await inspectArchive(req.file.path);
+      } catch (err) {
+        try {
+          fs.unlinkSync(req.file.path);
+        } catch {
+          /* noop */
+        }
+        logger.warn({ err: err.message, code: err.code }, '[backup upload] archivio rifiutato');
+        const code = UPLOAD_REJECT_CODES.has(err.code) ? err.code : 'BACKUP_INVALID_ARCHIVE';
+        return res.status(400).json({
+          error:
+            code === 'BACKUP_INVALID_ARCHIVE'
+              ? 'Archivio non valido o illeggibile: atteso un backup di Cadenza.'
+              : err.message,
+          code,
         });
       }
       fs.renameSync(req.file.path, target);

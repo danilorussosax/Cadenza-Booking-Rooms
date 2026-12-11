@@ -2117,6 +2117,8 @@
       "DUPLICATE": "Élément déjà existant.",
       "EMPTY_LIST": "Sélectionnez au moins un élément.",
       "FAVORITE_LIMIT_REACHED": "Vous avez atteint le nombre maximal de modèles favoris.",
+      "BACKUP_INVALID_ARCHIVE": "Archive non valide ou illisible : une sauvegarde Cadenza (.tar.gz) est attendue.",
+      "BACKUP_UNSAFE_SQL": "La sauvegarde contient des commandes non autorisées dans le dump de la base de données : envoi refusé. Utilisez une sauvegarde créée par Cadenza.",
       "FILE_EXISTS": "Une sauvegarde portant ce nom existe déjà : supprimez-la avant de la renvoyer.",
       "FILE_REQUIRED": "Fichier manquant : sélectionnez-en un à téléverser.",
       "FORBIDDEN": "Vous n'avez pas l'autorisation d'effectuer cette opération.",
