@@ -575,9 +575,13 @@ func maskPlain(v any) any {
 		}
 		// L'include "slots" del dettaglio admin esce nella 1.x nell'ordine del
 		// join con i pattern ordinato da PostgreSQL (dipende dal piano, a
-		// volte invertito); il frontend cerca gli slot per id. Si confronta
-		// come insieme.
-		if _, isAdmin := t["approver"]; isAdmin {
+		// volte invertito); l'anteprima (activeCount) li legge senza ORDER BY,
+		// nell'ordine fisico delle righe, che dopo gli UPDATE cambia (visto su
+		// PostgreSQL 18). Il frontend cerca gli slot per id o li raggruppa per
+		// data: si confrontano come insieme.
+		_, isAdmin := t["approver"]
+		_, isPreview := t["activeCount"]
+		if isAdmin || isPreview {
 			if list, ok := t["slots"].([]any); ok {
 				sort.SliceStable(list, func(i, j int) bool {
 					a, _ := list[i].(map[string]any)
