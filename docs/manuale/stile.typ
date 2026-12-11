@@ -6,7 +6,7 @@
 // pandoc nel corpo Typst; qui si decide solo come appare: copertina, indice,
 // titoli, riquadri, tabelle, immagini. Nei Markdown non serve nulla di Typst.
 
-#let FONTI = ("Noto Sans", "Noto Sans Symbols 2", "Noto Sans Math", "Noto Emoji")
+#let FONTI = ("Inter", "Noto Sans", "Noto Sans Symbols 2", "Noto Sans Math", "Noto Emoji")
 #let INK = rgb("#1f1f1f")
 #let GREY = rgb("#5a5a5a")
 #let LIGHT = rgb("#bdbdbd")

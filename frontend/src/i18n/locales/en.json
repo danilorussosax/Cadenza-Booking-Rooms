@@ -2036,7 +2036,6 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Administrators must keep two-factor authentication enabled.",
       "TOKEN_REVOKED": "Session no longer valid: please sign in again.",
       "MODULE_DISABLED": "Module not enabled for this installation.",
-      "MODULE_NOT_ENTITLED": "This module is not included in the institute's plan and cannot be enabled.",
       "ORIGIN_FORBIDDEN": "Request origin not allowed.",
       "TOO_MUCH_CONTENTION": "Too many simultaneous operations: try again in a moment.",
       "ACCOUNT_LOCKED": "Account temporarily locked after too many failed attempts.",
@@ -2118,6 +2117,7 @@
       "DUPLICATE": "Item already exists.",
       "EMPTY_LIST": "Select at least one item.",
       "FAVORITE_LIMIT_REACHED": "You have reached the maximum number of favorite templates.",
+      "BACKUP_IN_PROGRESS": "Another backup is already running: wait for it to finish and try again.",
       "BACKUP_INVALID_ARCHIVE": "Invalid or unreadable archive: a Cadenza backup (.tar.gz) is expected.",
       "BACKUP_UNSAFE_SQL": "The backup contains commands that are not allowed in the database dump: upload rejected. Use a backup created by Cadenza.",
       "FILE_EXISTS": "A backup with this name already exists: remove it before uploading again.",
@@ -2194,7 +2194,8 @@
       "TWO_FA_INVALID_CODE": "Invalid verification code.",
       "TWO_FA_NOT_ENABLED": "Two-factor authentication is not enabled.",
       "TWO_FA_NOT_SETUP": "No verification code pending: request a new one.",
-      "TWO_FA_TOO_MANY_ATTEMPTS": "Too many attempts: request a new verification code."
+      "TWO_FA_TOO_MANY_ATTEMPTS": "Too many attempts: request a new verification code.",
+      "MODULE_NOT_ENTITLED": "This module is not included in the institute's plan and cannot be enabled."
     }
   },
   "footer": {

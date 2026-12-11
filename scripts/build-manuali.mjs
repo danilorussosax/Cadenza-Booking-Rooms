@@ -149,6 +149,8 @@ function main() {
       ROOT,
       '--font-path',
       join(DOCS, 'manuale', 'fonts'),
+      '--font-path',
+      join(ROOT, 'backend', 'assets', 'fonts'),
       '--ignore-system-fonts',
       ...input('corpo', '/' + relative(ROOT, corpo)),
       ...input('titolo', def.titolo),

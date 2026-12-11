@@ -17,6 +17,9 @@ const ORIG = { ...process.env };
 const INTS = [
   ['BACKUP_TICK_HOUR', 2, 0, 23],
   ['BACKUP_TICK_MINUTE', 30, 0, 59],
+  ['BACKUP_KEEP_DAILY', 30, 1, 365],
+  ['BACKUP_KEEP_WEEKLY', 12, 1, 104],
+  ['BACKUP_KEEP_MONTHLY', 12, 1, 60],
   ['BACKUP_VERIFY_DAY', 0, 0, 6],
   ['BACKUP_VERIFY_HOUR', 3, 0, 23],
   ['BACKUP_VERIFY_MINUTE', 0, 0, 59],

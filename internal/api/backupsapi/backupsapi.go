@@ -296,7 +296,12 @@ func (h *handlers) now(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	res, err := h.svc.Create(ctx, db, t, backup.CreateOptions{Keep: st.Keep(), Wait: true})
+	// Come la 1.x: se un altro backup dell'istituto è in corso si risponde
+	// subito 409, senza attendere.
+	res, err := h.svc.Create(ctx, db, t, backup.CreateOptions{Keep: st.Keep(), Wait: false})
+	if errors.Is(err, backup.ErrLocked) {
+		return apierror.New(apierror.CodeBackupInProgress, "Un altro backup è già in corso", apierror.WithStatus(http.StatusConflict))
+	}
 	if err != nil {
 		// Il dettaglio (stderr di pg_dump) resta nel log.
 		h.log.ErrorContext(ctx, "backup: backup immediato fallito", "istituto", t.ID, "err", err)
@@ -439,6 +444,8 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) error {
 			return apierror.New(apierror.CodeBackupUnsafePath, err.Error())
 		case errors.Is(err, backup.ErrBadManifest):
 			return apierror.New(apierror.CodeBackupBadManifest, err.Error())
+		case errors.Is(err, backup.ErrInvalidArchive):
+			return apierror.New(apierror.CodeBackupInvalidArchive, "Archivio non valido o illeggibile: atteso un backup di Cadenza.")
 		case err != nil:
 			var mbe *http.MaxBytesError
 			if errors.As(err, &mbe) {

@@ -39,14 +39,7 @@ const { getTimezone } = require('../lib/institutionTime');
 const { createJob } = require('../lib/jobRunner');
 const { getConfig } = require('../lib/config');
 const logger = require('../lib/logger').child({ scope: 'backupScheduler' });
-const {
-  performBackup,
-  listBackups,
-  BACKUP_DIR,
-  KEEP_DAILY,
-  KEEP_WEEKLY,
-  KEEP_MONTHLY,
-} = require('../scripts/backup');
+const { performBackup, listBackups, isBackupInProgress, BACKUP_DIR } = require('../scripts/backup');
 
 let inProgress = false;
 let lastRun = null; // { status, file, sizeBytes, deleted, durationMs, finishedAt, error? }
@@ -63,12 +56,18 @@ function envBaseline() {
     autoEnabled: c.BACKUP_AUTO_ENABLED,
     scheduledHour: c.BACKUP_TICK_HOUR,
     scheduledMinute: c.BACKUP_TICK_MINUTE,
-    keepDaily: KEEP_DAILY,
-    keepWeekly: KEEP_WEEKLY,
-    keepMonthly: KEEP_MONTHLY,
+    keepDaily: c.BACKUP_KEEP_DAILY,
+    keepWeekly: c.BACKUP_KEEP_WEEKLY,
+    keepMonthly: c.BACKUP_KEEP_MONTHLY,
     autoRestartEnabled: c.AUTO_RESTART_ENABLED,
     source: 'env',
   };
+}
+
+/** Valori iniziali della riga BackupSettings: la configurazione env in vigore. */
+function envSettings() {
+  const { source: _source, ...settings } = envBaseline();
+  return settings;
 }
 
 /**
@@ -179,6 +178,12 @@ async function tick() {
       `[backup] ✓ ${result.file} (${sizeMb} MB · ${(durationMs / 1000).toFixed(1)}s)`,
     );
   } catch (err) {
+    if (err.code === 'BACKUP_IN_PROGRESS') {
+      // Un backup manuale (POST /now, CLI o altra istanza) è in corso: il
+      // suo archivio vale per questo turno, lastRun resta quello precedente.
+      logger.warn('[backup] tick skipped — altro backup in corso');
+      return;
+    }
     lastRun = {
       status: 'error',
       error: err.message || String(err),
@@ -244,7 +249,7 @@ function getStatus() {
     nextRunAt: job.isActive() ? new Date(Date.now() + nextRunDelayMs()).toISOString() : null,
     scheduledHour: cfg.scheduledHour,
     scheduledMinute: cfg.scheduledMinute,
-    inProgress,
+    inProgress: inProgress || isBackupInProgress(),
     lastRun,
     config: {
       backupDir: BACKUP_DIR, // non modificabile da UI
@@ -257,4 +262,12 @@ function getStatus() {
   };
 }
 
-module.exports = { start, stop, tick, getStatus, reschedule, loadEffectiveConfig };
+module.exports = {
+  start,
+  stop,
+  tick,
+  getStatus,
+  reschedule,
+  loadEffectiveConfig,
+  envSettings,
+};

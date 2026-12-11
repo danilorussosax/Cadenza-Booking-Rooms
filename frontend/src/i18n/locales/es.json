@@ -2036,7 +2036,6 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Los administradores deben mantener activada la verificación en dos pasos.",
       "TOKEN_REVOKED": "Sesión no válida: inicia sesión de nuevo.",
       "MODULE_DISABLED": "Módulo no activo en esta instalación.",
-      "MODULE_NOT_ENTITLED": "Este módulo no está incluido en el plan del instituto: no se puede activar.",
       "ORIGIN_FORBIDDEN": "Origen de la solicitud no autorizado.",
       "TOO_MUCH_CONTENTION": "Demasiadas operaciones simultáneas: inténtalo de nuevo en un momento.",
       "ACCOUNT_LOCKED": "Cuenta bloqueada temporalmente por demasiados intentos fallidos.",
@@ -2118,6 +2117,7 @@
       "DUPLICATE": "El elemento ya existe.",
       "EMPTY_LIST": "Selecciona al menos un elemento.",
       "FAVORITE_LIMIT_REACHED": "Has alcanzado el número máximo de plantillas favoritas.",
+      "BACKUP_IN_PROGRESS": "Ya hay otra copia de seguridad en curso: espera a que termine y vuelve a intentarlo.",
       "BACKUP_INVALID_ARCHIVE": "Archivo no válido o ilegible: se espera una copia de seguridad de Cadenza (.tar.gz).",
       "BACKUP_UNSAFE_SQL": "La copia de seguridad contiene comandos no permitidos en el volcado de la base de datos: carga rechazada. Usa una copia creada por Cadenza.",
       "FILE_EXISTS": "Ya existe una copia de seguridad con este nombre: elimínala antes de volver a subirla.",
@@ -2194,7 +2194,8 @@
       "TWO_FA_INVALID_CODE": "Código de verificación no válido.",
       "TWO_FA_NOT_ENABLED": "La verificación en dos pasos no está activada.",
       "TWO_FA_NOT_SETUP": "No hay ningún código de verificación pendiente: solicita un nuevo envío.",
-      "TWO_FA_TOO_MANY_ATTEMPTS": "Demasiados intentos: solicita un nuevo código de verificación."
+      "TWO_FA_TOO_MANY_ATTEMPTS": "Demasiados intentos: solicita un nuevo código de verificación.",
+      "MODULE_NOT_ENTITLED": "Este módulo no está incluido en el plan del instituto: no se puede activar."
     }
   },
   "footer": {

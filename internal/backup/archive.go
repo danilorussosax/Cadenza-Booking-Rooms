@@ -43,6 +43,9 @@ var (
 	ErrUnsafePath     = errors.New("Tarball contiene un percorso non sicuro")
 	ErrBadManifest    = errors.New("manifest o dump mancanti o non validi")
 	ErrUnsafeSQL      = errors.New("il dump contiene comandi psql non ammessi")
+	// ErrInvalidArchive: archivio illeggibile (gzip o tar rotti, formato
+	// estraneo), come BACKUP_INVALID_ARCHIVE della 1.x.
+	ErrInvalidArchive = errors.New("archivio non valido o illeggibile")
 )
 
 // writeArchive scrive in dst il tar.gz con manifest e dump (sqlPath).

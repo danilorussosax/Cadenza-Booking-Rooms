@@ -17,7 +17,6 @@ import "slices"
 // v2Only sono i codici introdotti dalla 2.0, assenti nel backend Node.
 var v2Only = map[Code]string{
 	CodeMethodNotAllowed:  "405 JSON per i metodi non ammessi su una rotta /api esistente (la 1.x risponde con HTML)",
-	CodeBackupUnsafeSQL:   "400 del dump con meta-comandi psql (upload e ripristino); la 1.x lo introduce con lib/psqlScriptGuard (fix/backup-dicembre, 7d49915): da togliere da qui quando arriva nel backend di questo ramo",
 	CodeModuleNotEntitled: "403 di PUT /api/structure/module-settings: l'admin prova ad attivare un modulo che l'istituto non ha acquistato (entitlement del registro)",
 }
 

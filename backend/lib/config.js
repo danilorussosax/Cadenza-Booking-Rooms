@@ -189,6 +189,12 @@ function loadConfig() {
   const BACKUP_TICK_HOUR = asInt('BACKUP_TICK_HOUR', 2, { min: 0, max: 23 });
   const BACKUP_TICK_MINUTE = asInt('BACKUP_TICK_MINUTE', 30, { min: 0, max: 59 });
   const AUTO_RESTART_ENABLED = asBool('AUTO_RESTART_ENABLED', false);
+  // Rotazione (scripts/backup.js): stessi limiti accettati dalla UI
+  // (PUT /api/admin/backups/settings). Baseline env: con la riga
+  // BackupSettings valgono le soglie salvate dall'admin.
+  const BACKUP_KEEP_DAILY = asInt('BACKUP_KEEP_DAILY', 30, { min: 1, max: 365 });
+  const BACKUP_KEEP_WEEKLY = asInt('BACKUP_KEEP_WEEKLY', 12, { min: 1, max: 104 });
+  const BACKUP_KEEP_MONTHLY = asInt('BACKUP_KEEP_MONTHLY', 12, { min: 1, max: 60 });
 
   // Verifica settimanale dei backup (services/backupVerifyScheduler).
   const BACKUP_VERIFY_ENABLED = asBool('BACKUP_VERIFY_ENABLED', true);
@@ -254,6 +260,9 @@ function loadConfig() {
     BACKUP_TICK_HOUR,
     BACKUP_TICK_MINUTE,
     AUTO_RESTART_ENABLED,
+    BACKUP_KEEP_DAILY,
+    BACKUP_KEEP_WEEKLY,
+    BACKUP_KEEP_MONTHLY,
     BACKUP_VERIFY_ENABLED,
     BACKUP_VERIFY_DAY,
     BACKUP_VERIFY_HOUR,
@@ -306,6 +315,9 @@ const ENV_NAMES = [
   'BACKUP_TICK_HOUR',
   'BACKUP_TICK_MINUTE',
   'AUTO_RESTART_ENABLED',
+  'BACKUP_KEEP_DAILY',
+  'BACKUP_KEEP_WEEKLY',
+  'BACKUP_KEEP_MONTHLY',
   'BACKUP_VERIFY_ENABLED',
   'BACKUP_VERIFY_DAY',
   'BACKUP_VERIFY_HOUR',

@@ -51,15 +51,15 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 | Metodo | Percorso                                | Accesso | Middleware       | Sorgente                |
 | ------ | --------------------------------------- | ------- | ---------------- | ----------------------- |
-| GET    | `/api/admin/backups`                    | admin   |                  | `routes/backups.js:43`  |
-| DELETE | `/api/admin/backups/:filename`          | admin   |                  | `routes/backups.js:212` |
-| GET    | `/api/admin/backups/:filename/download` | admin   |                  | `routes/backups.js:198` |
-| POST   | `/api/admin/backups/:filename/restore`  | admin   |                  | `routes/backups.js:225` |
-| POST   | `/api/admin/backups/now`                | admin   |                  | `routes/backups.js:118` |
-| POST   | `/api/admin/backups/restart`            | admin   |                  | `routes/backups.js:260` |
-| GET    | `/api/admin/backups/scheduler-status`   | admin   |                  | `routes/backups.js:52`  |
-| PUT    | `/api/admin/backups/settings`           | admin   |                  | `routes/backups.js:73`  |
-| POST   | `/api/admin/backups/upload`             | admin   | multerMiddleware | `routes/backups.js:132` |
+| GET    | `/api/admin/backups`                    | admin   |                  | `routes/backups.js:58`  |
+| DELETE | `/api/admin/backups/:filename`          | admin   |                  | `routes/backups.js:253` |
+| GET    | `/api/admin/backups/:filename/download` | admin   |                  | `routes/backups.js:239` |
+| POST   | `/api/admin/backups/:filename/restore`  | admin   |                  | `routes/backups.js:266` |
+| POST   | `/api/admin/backups/now`                | admin   |                  | `routes/backups.js:135` |
+| POST   | `/api/admin/backups/restart`            | admin   |                  | `routes/backups.js:301` |
+| GET    | `/api/admin/backups/scheduler-status`   | admin   |                  | `routes/backups.js:67`  |
+| PUT    | `/api/admin/backups/settings`           | admin   |                  | `routes/backups.js:88`  |
+| POST   | `/api/admin/backups/upload`             | admin   | multerMiddleware | `routes/backups.js:152` |
 
 ### `/api/admin/booking-types` (2)
 
@@ -554,7 +554,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/appIcons.js`                     |                                                                                                                            |                                                                                          |                                                             |
 | `routes/auditLog.js`                     | auditIntegrity                                                                                                             | AuditLog, User                                                                           | pagination                                                  |
 | `routes/auth.js`                         | auth/sendPasswordReset, authSecurity, authSession, storage, twoFa, twoFaFlow                                               | Course, PasswordResetToken, User                                                         | access, domainError, logger                                 |
-| `routes/backups.js`                      | backupScheduler                                                                                                            | BackupSettings                                                                           | config, domainError, logger                                 |
+| `routes/backups.js`                      | backupRestore, backupScheduler                                                                                             | BackupSettings                                                                           | config, domainError, logger                                 |
 | `routes/bookingTemplates.js`             | bookingLifecycle                                                                                                           | BookingTemplate, Building, Room                                                          | institutionTime                                             |
 | `routes/bookingTypes.js`                 |                                                                                                                            | BookingTypeCatalog                                                                       | domainError, sanitize                                       |
 | `routes/bookings/adminActions.js`        | bookingLifecycle                                                                                                           | Booking                                                                                  |                                                             |

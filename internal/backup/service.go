@@ -426,7 +426,14 @@ func (s *Service) SaveUpload(t Tenant, name string, src io.Reader) (int64, error
 		return 0, err
 	}
 	if _, err := Extract(tmp, staging); err != nil {
-		return 0, err
+		// I rifiuti con un motivo preciso restano tali; ogni altro errore di
+		// lettura dell'archivio è BACKUP_INVALID_ARCHIVE, come nella 1.x.
+		for _, known := range []error{ErrUnsafeSymlink, ErrUnsafeHardlink, ErrUnsafePath, ErrBadManifest, ErrUnsafeSQL} {
+			if errors.Is(err, known) {
+				return 0, err
+			}
+		}
+		return 0, fmt.Errorf("%w: %v", ErrInvalidArchive, err)
 	}
 	// Link (la cartella di lavoro si rimuove poi): non sovrascrive un file
 	// comparso nel frattempo.

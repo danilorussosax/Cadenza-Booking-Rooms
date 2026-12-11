@@ -2036,7 +2036,6 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Administratoren müssen die Zwei-Faktor-Authentifizierung aktiviert lassen.",
       "TOKEN_REVOKED": "Sitzung nicht mehr gültig: bitte erneut anmelden.",
       "MODULE_DISABLED": "Modul für diese Installation nicht aktiviert.",
-      "MODULE_NOT_ENTITLED": "Dieses Modul ist nicht im Tarif des Instituts enthalten und kann nicht aktiviert werden.",
       "ORIGIN_FORBIDDEN": "Herkunft der Anfrage nicht zugelassen.",
       "TOO_MUCH_CONTENTION": "Zu viele gleichzeitige Vorgänge: bitte gleich nochmals versuchen.",
       "ACCOUNT_LOCKED": "Konto wegen zu vieler Fehlversuche vorübergehend gesperrt.",
@@ -2118,6 +2117,7 @@
       "DUPLICATE": "Eintrag bereits vorhanden.",
       "EMPTY_LIST": "Wähle mindestens einen Eintrag aus.",
       "FAVORITE_LIMIT_REACHED": "Du hast die maximale Anzahl favorisierter Vorlagen erreicht.",
+      "BACKUP_IN_PROGRESS": "Es läuft bereits ein anderes Backup: Warte, bis es abgeschlossen ist, und versuche es erneut.",
       "BACKUP_INVALID_ARCHIVE": "Ungültiges oder unlesbares Archiv: erwartet wird ein Cadenza-Backup (.tar.gz).",
       "BACKUP_UNSAFE_SQL": "Das Backup enthält im Datenbank-Dump nicht erlaubte Befehle: Hochladen abgelehnt. Verwende ein von Cadenza erstelltes Backup.",
       "FILE_EXISTS": "Ein Backup mit diesem Namen existiert bereits: Entferne es vor dem erneuten Hochladen.",
@@ -2194,7 +2194,8 @@
       "TWO_FA_INVALID_CODE": "Ungültiger Bestätigungscode.",
       "TWO_FA_NOT_ENABLED": "Die Zwei-Faktor-Authentifizierung ist nicht aktiviert.",
       "TWO_FA_NOT_SETUP": "Kein Bestätigungscode ausstehend: bitte einen neuen anfordern.",
-      "TWO_FA_TOO_MANY_ATTEMPTS": "Zu viele Versuche: bitte einen neuen Bestätigungscode anfordern."
+      "TWO_FA_TOO_MANY_ATTEMPTS": "Zu viele Versuche: bitte einen neuen Bestätigungscode anfordern.",
+      "MODULE_NOT_ENTITLED": "Dieses Modul ist nicht im Tarif des Instituts enthalten und kann nicht aktiviert werden."
     }
   },
   "footer": {

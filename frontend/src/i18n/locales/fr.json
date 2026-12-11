@@ -2036,7 +2036,6 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Les administrateurs doivent garder l'authentification à deux facteurs activée.",
       "TOKEN_REVOKED": "Session expirée : veuillez vous reconnecter.",
       "MODULE_DISABLED": "Module non activé pour cette installation.",
-      "MODULE_NOT_ENTITLED": "Ce module n’est pas inclus dans l’offre de l’établissement : il ne peut pas être activé.",
       "ORIGIN_FORBIDDEN": "Origine de la requête non autorisée.",
       "TOO_MUCH_CONTENTION": "Trop d’opérations simultanées : réessayez dans un instant.",
       "ACCOUNT_LOCKED": "Compte temporairement bloqué après trop de tentatives échouées.",
@@ -2118,6 +2117,7 @@
       "DUPLICATE": "Élément déjà existant.",
       "EMPTY_LIST": "Sélectionnez au moins un élément.",
       "FAVORITE_LIMIT_REACHED": "Vous avez atteint le nombre maximal de modèles favoris.",
+      "BACKUP_IN_PROGRESS": "Une autre sauvegarde est déjà en cours : attendez qu’elle se termine et réessayez.",
       "BACKUP_INVALID_ARCHIVE": "Archive non valide ou illisible : une sauvegarde Cadenza (.tar.gz) est attendue.",
       "BACKUP_UNSAFE_SQL": "La sauvegarde contient des commandes non autorisées dans le dump de la base de données : envoi refusé. Utilisez une sauvegarde créée par Cadenza.",
       "FILE_EXISTS": "Une sauvegarde portant ce nom existe déjà : supprimez-la avant de la renvoyer.",
@@ -2194,7 +2194,8 @@
       "TWO_FA_INVALID_CODE": "Code de vérification non valide.",
       "TWO_FA_NOT_ENABLED": "L'authentification à deux facteurs n'est pas activée.",
       "TWO_FA_NOT_SETUP": "Aucun code de vérification en attente : demandez un nouvel envoi.",
-      "TWO_FA_TOO_MANY_ATTEMPTS": "Trop de tentatives : demandez un nouveau code de vérification."
+      "TWO_FA_TOO_MANY_ATTEMPTS": "Trop de tentatives : demandez un nouveau code de vérification.",
+      "MODULE_NOT_ENTITLED": "Ce module n’est pas inclus dans l’offre de l’établissement : il ne peut pas être activé."
     }
   },
   "footer": {

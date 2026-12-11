@@ -21,6 +21,8 @@ const (
 	CodeAutoConfigureUnsupported      Code = "AUTO_CONFIGURE_UNSUPPORTED"
 	CodeAutoRestartDisabled           Code = "AUTO_RESTART_DISABLED"
 	CodeBackupBadManifest             Code = "BACKUP_BAD_MANIFEST"
+	CodeBackupInvalidArchive          Code = "BACKUP_INVALID_ARCHIVE"
+	CodeBackupInProgress              Code = "BACKUP_IN_PROGRESS"
 	CodeBackupUnsafeHardlink          Code = "BACKUP_UNSAFE_HARDLINK"
 	CodeBackupUnsafePath              Code = "BACKUP_UNSAFE_PATH"
 	CodeBackupUnsafeSQL               Code = "BACKUP_UNSAFE_SQL"
@@ -256,6 +258,8 @@ var allCodes = []Code{
 	CodeAutoConfigureUnsupported,
 	CodeAutoRestartDisabled,
 	CodeBackupBadManifest,
+	CodeBackupInvalidArchive,
+	CodeBackupInProgress,
 	CodeBackupUnsafeHardlink,
 	CodeBackupUnsafePath,
 	CodeBackupUnsafeSQL,
