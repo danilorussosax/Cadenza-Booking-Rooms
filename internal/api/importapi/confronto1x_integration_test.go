@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/importer/xlsxtest"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/testpg"
 )
 
 // EnvConfronto1x attiva il confronto con la 1.x: due database con lo stesso
@@ -77,7 +78,7 @@ func TestIntegrazioneConfronto1xImport(t *testing.T) {
 	sides := []*backend{
 		{base: node.base, client: node.client, state: map[string]string{}, exportFile: nodeExport},
 		{base: g.srv.URL, client: g.srv.Client(), state: map[string]string{},
-			exportFile: filepath.Join(g.exportDir, "default", "cadenza-prenotazioni.xlsx")},
+			exportFile: filepath.Join(g.exportDir, testpg.EntitledTenantID, "cadenza-prenotazioni.xlsx")},
 	}
 	for _, s := range sides {
 		s.token = func(who string) string { return g.token(t, who) }

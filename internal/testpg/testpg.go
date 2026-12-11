@@ -61,12 +61,16 @@ func TenantDB(t testing.TB) *pgxpool.Pool {
 	return pool
 }
 
+// EntitledTenantID è l'id dell'istituto messo da WithEntitledTenant (le
+// cartelle per istituto dei test stanno sotto questo nome).
+const EntitledTenantID = "00000000-0000-4000-8000-0000000000e2"
+
 // entitledTenant è l'istituto di prova dei test delle rotte: attivo e con
 // tutto il catalogo dei moduli acquistato, come quello di cadenza-dev
 // bootstrap.
 var entitledTenant = func() tenancy.Tenant {
 	t, err := tenancy.New(tenancy.Spec{
-		ID:      "00000000-0000-4000-8000-0000000000e2",
+		ID:      EntitledTenantID,
 		Slug:    "test",
 		Status:  tenancy.StatusActive,
 		Modules: tenancy.EntitlementKeys(),

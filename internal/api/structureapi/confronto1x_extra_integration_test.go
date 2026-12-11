@@ -2,6 +2,7 @@ package structureapi_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -267,6 +268,9 @@ func TestIntegrazioneConfronto1xStrutturaExtra(t *testing.T) {
 			if os.Getenv("CADENZA_CONFRONTO_DUMP") != "" {
 				t.Logf("1.x %d %s\n2.0 %d %s", want.status, want.body, got.status, got.body)
 			}
+			if c.name == "registry: admin" {
+				got.body = dropAvailable(t, got.body)
+			}
 			if st, ok := volute[c.name]; ok {
 				t.Logf("differenza voluta (1.x %d %s)", want.status, clipBody(want.body))
 				if got.status != st {
@@ -281,6 +285,31 @@ func TestIntegrazioneConfronto1xStrutturaExtra(t *testing.T) {
 			}
 		})
 	}
+}
+
+// dropAvailable toglie dal registry dei moduli il campo "available", che è
+// solo della 2.0 (entitlement del registro: la 1.x non vende i moduli), dopo
+// aver verificato che con tutto il catalogo acquistato valga true; il resto
+// del corpo si confronta con la 1.x.
+func dropAvailable(t *testing.T, body []byte) []byte {
+	t.Helper()
+	var v struct {
+		Modules []map[string]any `json:"modules"`
+	}
+	if err := json.Unmarshal(body, &v); err != nil {
+		t.Fatalf("registry: %v", err)
+	}
+	for _, m := range v.Modules {
+		if m["available"] != true {
+			t.Errorf("registry: modulo %v con available=%v, atteso true", m["key"], m["available"])
+		}
+		delete(m, "available")
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // compareExtra confronta stato, Content-Type e corpo: i CSV byte per byte

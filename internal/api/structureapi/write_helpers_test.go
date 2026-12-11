@@ -19,6 +19,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/structureapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/testpg"
 )
 
@@ -111,6 +112,13 @@ type writeEnv struct {
 
 func newWriteEnv(t *testing.T, seed ...string) *writeEnv {
 	t.Helper()
+	return newWriteEnvTenant(t, nil, seed...)
+}
+
+// newWriteEnvTenant è newWriteEnv con l'istituto della richiesta dato (nil →
+// testpg.WithEntitledTenant, tutti i moduli acquistati).
+func newWriteEnvTenant(t *testing.T, tn *tenancy.Tenant, seed ...string) *writeEnv {
+	t.Helper()
 	pool := testpg.TenantDB(t)
 	for _, s := range seed {
 		if _, err := pool.Exec(context.Background(), s); err != nil {
@@ -133,7 +141,11 @@ func newWriteEnv(t *testing.T, seed ...string) *writeEnv {
 			return
 		}
 		defer conn.Release()
-		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(r.Context()), conn)))
+		ctx := r.Context()
+		if tn != nil {
+			ctx = tenancy.NewContext(ctx, *tn)
+		}
+		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(ctx), conn)))
 	}))
 	t.Cleanup(srv.Close)
 	return &writeEnv{pool: pool, srv: srv, uploads: uploads}
