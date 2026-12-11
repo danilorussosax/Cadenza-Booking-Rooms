@@ -963,7 +963,7 @@
         "users_title": "Utenti",
         "users_desc": "Lista, ruoli, approvazioni, import ed export CSV",
         "sso_title": "Accesso esterno",
-        "sso_desc": "Accesso con Google e Microsoft, domini consentiti, ruoli dai gruppi",
+        "sso_desc": "Google e Microsoft, domini consentiti, ruoli dai gruppi",
         "import_title": "Importa anagrafica",
         "import_desc": "Studenti e docenti da Isidata o Esse3"
       }

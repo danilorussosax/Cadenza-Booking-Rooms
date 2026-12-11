@@ -50,7 +50,7 @@ export default function AdminUsers() {
         <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3">
           <TabsTrigger
             value="users"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
           >
             <div className="flex items-center gap-2">
               <UsersIcon className="h-5 w-5 text-primary" />
@@ -62,7 +62,7 @@ export default function AdminUsers() {
           </TabsTrigger>
           <TabsTrigger
             value="sso"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
           >
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -72,7 +72,7 @@ export default function AdminUsers() {
           </TabsTrigger>
           <TabsTrigger
             value="import"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
           >
             <div className="flex items-center gap-2">
               <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />

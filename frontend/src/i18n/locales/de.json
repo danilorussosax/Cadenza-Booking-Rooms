@@ -895,7 +895,7 @@
         "users_title": "Benutzer",
         "users_desc": "Liste, Rollen, Freigaben, CSV-Import und -Export",
         "sso_title": "Externe Anmeldung",
-        "sso_desc": "Anmeldung mit Google und Microsoft, zulässige Domains, Rollen aus Gruppen",
+        "sso_desc": "Google und Microsoft, zulässige Domains, Rollen aus Gruppen",
         "import_title": "Stammdaten importieren",
         "import_desc": "Studierende und Lehrkräfte aus Isidata oder Esse3"
       }

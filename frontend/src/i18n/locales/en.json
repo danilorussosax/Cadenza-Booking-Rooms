@@ -963,7 +963,7 @@
         "users_title": "Users",
         "users_desc": "List, roles, approvals, CSV import and export",
         "sso_title": "External sign-in",
-        "sso_desc": "Google and Microsoft sign-in, allowed domains, roles from groups",
+        "sso_desc": "Google and Microsoft, allowed domains, roles from groups",
         "import_title": "Import records",
         "import_desc": "Students and teachers from Isidata or Esse3"
       }
