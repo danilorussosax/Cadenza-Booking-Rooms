@@ -100,11 +100,28 @@ describe('fieldMapping.coerceContractType', () => {
     expect(coerceContractType('TITOLARE')).toBe('titolare');
   });
 
-  it('"contratto orario" / "co.co.co." / "collaborazione" → contratto_orario', () => {
+  it('"contratto orario" / "a contratto" → contratto_orario', () => {
     expect(coerceContractType('Contratto orario')).toBe('contratto_orario');
-    expect(coerceContractType('Co.Co.Co.')).toBe('contratto_orario');
-    expect(coerceContractType('Collaborazione')).toBe('contratto_orario');
     expect(coerceContractType('docente a contratto')).toBe('contratto_orario');
+  });
+
+  // Tipologie di sistema del Monte Ore (MANUALE_ADMIN §8.3): prima
+  // «collaborazione» diventava contratto_orario e «tempo definito» non era
+  // mai riconosciuto.
+  it('"collaborazione" / "co.co.co." → collaborazione', () => {
+    expect(coerceContractType('Collaborazione')).toBe('collaborazione');
+    expect(coerceContractType('Contratto di collaborazione')).toBe('collaborazione');
+    expect(coerceContractType('Co.Co.Co.')).toBe('collaborazione');
+    expect(coerceContractType('cococo')).toBe('collaborazione');
+  });
+
+  it('"tempo definito" → tempo_definito (anche per un titolare a tempo definito)', () => {
+    expect(coerceContractType('Tempo definito')).toBe('tempo_definito');
+    expect(coerceContractType('TEMPO DEFINITO')).toBe('tempo_definito');
+    expect(coerceContractType('tempo-definito')).toBe('tempo_definito');
+    expect(coerceContractType('Titolare a tempo definito')).toBe('tempo_definito');
+    // Il tempo pieno resta titolare.
+    expect(coerceContractType('Titolare a tempo pieno')).toBe('titolare');
   });
 
   it('"supplente" / "supplenza" → supplente', () => {

@@ -27,7 +27,7 @@ import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
-import { isAdminUser } from '@/lib/roles';
+import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
 
 const schema = z.object({
   email: z.email('email_required'),
@@ -43,10 +43,18 @@ function translateValidationKey(t: (k: string) => string, key?: string) {
 type Mode = 'choices' | 'email' | 'twofa';
 
 export default function Login() {
-  const [mode, setMode] = useState<Mode>('choices');
+  const location = useLocation();
+  // Login OAuth con la 2FA attiva: OAuthCallback arriva qui con il tempToken
+  // e si parte direttamente dal passaggio del codice.
+  const oauthTwoFa =
+    (
+      location.state as {
+        twoFa?: { tempToken: string; sentTo: string; expiresInMinutes: number };
+      } | null
+    )?.twoFa ?? null;
+  const [mode, setMode] = useState<Mode>(oauthTwoFa ? 'twofa' : 'choices');
   const { loginWithCredentials, completeTwoFaLogin } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -60,7 +68,7 @@ export default function Login() {
     tempToken: string;
     sentTo: string;
     expiresInMinutes: number;
-  } | null>(null);
+  } | null>(oauthTwoFa);
   const [twoFaCode, setTwoFaCode] = useState('');
   const [twoFaUseRecovery, setTwoFaUseRecovery] = useState(false);
   const [twoFaSubmitting, setTwoFaSubmitting] = useState(false);
@@ -85,7 +93,11 @@ export default function Login() {
   const ssoFired = useRef(false);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if (params.has('error'))
+    if (params.get('error') === 'twofa_send_failed')
+      setServerError(t('errors.code.TWO_FA_SEND_FAILED'));
+    else if (params.get('error') === 'oauth_email_untrusted')
+      setServerError(t('errors.code.OAUTH_EMAIL_UNTRUSTED'));
+    else if (params.has('error'))
       setServerError(params.get('message') ?? t('auth.oauth_callback.error_title'));
   }, [location.search, t]);
   useEffect(() => {
@@ -107,10 +119,8 @@ export default function Login() {
     // Solo path relativi same-origin (`/foo`, non `//evil.com` né URL assoluti):
     // evita open redirect se lo state arriva da una navigazione manipolata.
     const redirectTo = rawRedirect && /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : null;
-    const profileComplete =
-      isAdminUser(user) ||
-      (Boolean(user.courseId) && (user.role !== 'studente' || Boolean(user.matricola)));
-    const approved = isAdminUser(user) || user.status === 'approved';
+    const profileComplete = isProfileCompleteUser(user);
+    const approved = isApprovedUser(user);
     let dest = '/dashboard';
     if (!profileComplete) dest = '/complete-profile';
     else if (!approved) dest = '/pending-approval';

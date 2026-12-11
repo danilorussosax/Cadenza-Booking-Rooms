@@ -258,7 +258,7 @@ Per ridurre le prenotazioni "fantasma" (aule prenotate e mai utilizzate) Cadenza
   - `checkedInAt` — timestamp di conferma presenza
   - `autoCancelledAt` — timestamp di auto-cancellazione da scheduler
 
-- **Endpoint `POST /api/bookings/:id/checkin`** (auth JWT). Marca `checkedInAt=now` se l'utente è il proprietario, lo stato è `confirmed`, e `now ∈ [startTime − CHECKIN_EARLY_MINUTES, startTime + GHOST_GRACE_MINUTES]`. Errori dedicati: `CHECKIN_TOO_EARLY`, `CHECKIN_TOO_LATE`, `CHECKIN_INVALID_STATUS`, `ALREADY_CHECKED_IN`.
+- **Endpoint `POST /api/bookings/:id/checkin`** (auth JWT). Marca `checkedInAt=now` se l'utente è il proprietario, lo stato è `confirmed`, `now ∈ [startTime − CHECKIN_EARLY_MINUTES, startTime + GHOST_GRACE_MINUTES]` e il body porta il `qrToken` corrente dell'aula (quello codificato nel QR affisso): senza token → `403 CHECKIN_QR_REQUIRED`, con token diverso → `400 CHECKIN_INVALID_QR_TOKEN` (regola in `lib/checkInPolicy.qrProofError`). Solo un admin approvato può confermare senza QR. Errori dedicati: `CHECKIN_TOO_EARLY`, `CHECKIN_TOO_LATE`, `CHECKIN_INVALID_STATUS`, `ALREADY_CHECKED_IN`.
 
 - **Endpoint `GET /api/bookings/checkin-candidates?roomId`** lista le prenotazioni dell'utente in quella stanza nelle prossime 24 ore + finestra di tolleranza, con la `config` (early / grace) — usata dalla pagina `/check-in/room/:id`.
 
@@ -275,7 +275,7 @@ Per ridurre le prenotazioni "fantasma" (aule prenotate e mai utilizzate) Cadenza
   4. `POST /api/bookings/:id/checkin`: rifiuta a monte con `400 CHECKIN_NOT_REQUIRED`
 
 - **UI**:
-  - Dashboard mostra una card "Check-in richiesto" sopra le KPI per booking imminenti senza checkedInAt (saltata se `requireCheckIn=false`)
+  - Dashboard mostra una card "Check-in richiesto" sopra le KPI per booking imminenti senza checkedInAt (saltata se `requireCheckIn=false`): invita a inquadrare il QR fuori dall'aula e non apre la pagina di check-in
   - MyBookings mostra un badge ambra "Senza check-in" sui booking passati senza conferma (saltato se `requireCheckIn=false`)
   - Pagina `/check-in/room/:id` mostra un banner info "Check-in non richiesto" quando `roomCheckInDisabled=true`
   - Admin Structure → dialog Aula → pulsante "Stampa QR aula" che scarica il PNG (nascosto se `requireCheckIn=false`)

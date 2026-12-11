@@ -102,14 +102,14 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 
 ### `/api/admin/integrations` (6)
 
-| Metodo | Percorso                                            | Accesso | Middleware       | Sorgente                     |
-| ------ | --------------------------------------------------- | ------- | ---------------- | ---------------------------- |
-| POST   | `/api/admin/integrations/esse3-csv/apply`           | admin   |                  | `routes/integrations.js:86`  |
-| POST   | `/api/admin/integrations/esse3-csv/preview`         | admin   | multerMiddleware | `routes/integrations.js:79`  |
-| POST   | `/api/admin/integrations/isidata-csv/apply`         | admin   |                  | `routes/integrations.js:78`  |
-| POST   | `/api/admin/integrations/isidata-csv/preview`       | admin   | multerMiddleware | `routes/integrations.js:71`  |
-| GET    | `/api/admin/integrations/runs`                      | admin   |                  | `routes/integrations.js:91`  |
-| GET    | `/api/admin/integrations/runs/:id/compare-previous` | admin   |                  | `routes/integrations.js:165` |
+| Metodo | Percorso                                            | Accesso | Middleware | Sorgente                     |
+| ------ | --------------------------------------------------- | ------- | ---------- | ---------------------------- |
+| POST   | `/api/admin/integrations/esse3-csv/apply`           | admin   |            | `routes/integrations.js:100` |
+| POST   | `/api/admin/integrations/esse3-csv/preview`         | admin   | uploadFile | `routes/integrations.js:93`  |
+| POST   | `/api/admin/integrations/isidata-csv/apply`         | admin   |            | `routes/integrations.js:92`  |
+| POST   | `/api/admin/integrations/isidata-csv/preview`       | admin   | uploadFile | `routes/integrations.js:85`  |
+| GET    | `/api/admin/integrations/runs`                      | admin   |            | `routes/integrations.js:105` |
+| GET    | `/api/admin/integrations/runs/:id/compare-previous` | admin   |            | `routes/integrations.js:179` |
 
 ### `/api/admin/mail-outbox` (5)
 
@@ -250,9 +250,9 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | GET    | `/api/auth/2fa/status`                     | autenticato |                                          | `routes/auth.js:596` |
 | POST   | `/api/auth/2fa/verify`                     | pubblico    | tfaVerifyLimiter                         | `routes/auth.js:564` |
 | POST   | `/api/auth/change-password`                | autenticato | validator×2                              | `routes/auth.js:411` |
-| POST   | `/api/auth/forgot-password`                | pubblico    | passwordResetRequestLimiter, validator   | `routes/auth.js:699` |
+| POST   | `/api/auth/forgot-password`                | pubblico    | passwordResetRequestLimiter, validator   | `routes/auth.js:720` |
 | GET    | `/api/auth/google`                         | pubblico    |                                          | `routes/auth.js:617` |
-| GET    | `/api/auth/google/callback`                | pubblico    | λ                                        | `routes/auth.js:649` |
+| GET    | `/api/auth/google/callback`                | pubblico    | λ                                        | `routes/auth.js:678` |
 | GET    | `/api/auth/ical-token`                     | autenticato |                                          | `routes/auth.js:396` |
 | POST   | `/api/auth/ical-token`                     | autenticato |                                          | `routes/auth.js:401` |
 | POST   | `/api/auth/login`                          | pubblico    | loginLimiter                             | `routes/auth.js:192` |
@@ -261,11 +261,11 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | PATCH  | `/api/auth/me`                             | autenticato | validator×8                              | `routes/auth.js:261` |
 | DELETE | `/api/auth/me/photo`                       | autenticato |                                          | `routes/auth.js:366` |
 | POST   | `/api/auth/me/photo`                       | autenticato | multerMiddleware                         | `routes/auth.js:354` |
-| GET    | `/api/auth/microsoft`                      | pubblico    |                                          | `routes/auth.js:661` |
-| GET    | `/api/auth/microsoft/callback`             | pubblico    | λ                                        | `routes/auth.js:668` |
+| GET    | `/api/auth/microsoft`                      | pubblico    |                                          | `routes/auth.js:686` |
+| GET    | `/api/auth/microsoft/callback`             | pubblico    | λ                                        | `routes/auth.js:693` |
 | POST   | `/api/auth/register`                       | pubblico    | registerLimiter, validator×7             | `routes/auth.js:88`  |
-| POST   | `/api/auth/reset-password`                 | pubblico    | passwordResetConfirmLimiter, validator×2 | `routes/auth.js:801` |
-| GET    | `/api/auth/reset-password/:token/validate` | pubblico    | passwordResetConfirmLimiter              | `routes/auth.js:778` |
+| POST   | `/api/auth/reset-password`                 | pubblico    | passwordResetConfirmLimiter, validator×2 | `routes/auth.js:822` |
+| GET    | `/api/auth/reset-password/:token/validate` | pubblico    | passwordResetConfirmLimiter              | `routes/auth.js:799` |
 
 ### `/api/booking-types` (1)
 
@@ -283,7 +283,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | GET    | `/api/bookings/:id`                      | autenticato |                                                                                   | `routes/bookings/read.js:234`           |
 | PUT    | `/api/bookings/:id`                      | autenticato | requireApproved, requireCompleteProfile                                           | `routes/bookings/updateAndCancel.js:10` |
 | POST   | `/api/bookings/:id/approve`              | admin       |                                                                                   | `routes/bookings/approvals.js:37`       |
-| POST   | `/api/bookings/:id/checkin`              | autenticato |                                                                                   | `routes/bookings/checkIn.js:21`         |
+| POST   | `/api/bookings/:id/checkin`              | autenticato |                                                                                   | `routes/bookings/checkIn.js:22`         |
 | DELETE | `/api/bookings/:id/concert`              | autenticato |                                                                                   | `routes/bookings/concerts.js:131`       |
 | GET    | `/api/bookings/:id/concert`              | autenticato |                                                                                   | `routes/bookings/concerts.js:57`        |
 | PUT    | `/api/bookings/:id/concert`              | autenticato |                                                                                   | `routes/bookings/concerts.js:71`        |
@@ -536,10 +536,10 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | DELETE | `/api/users/me/bot-bindings/:id`     | autenticato |                              | `routes/botBindings.js:76` |
 | POST   | `/api/users/me/bot-bindings/confirm` | autenticato |                              | `routes/botBindings.js:68` |
 | POST   | `/api/users/me/bot-bindings/init`    | autenticato |                              | `routes/botBindings.js:50` |
-| GET    | `/api/users/me/gdpr/consent`         | autenticato |                              | `routes/gdpr.js:259`       |
-| POST   | `/api/users/me/gdpr/consent`         | autenticato |                              | `routes/gdpr.js:290`       |
-| POST   | `/api/users/me/gdpr/delete-request`  | autenticato | gdprLimiter                  | `routes/gdpr.js:188`       |
-| GET    | `/api/users/me/gdpr/export`          | autenticato | requireApproved, gdprLimiter | `routes/gdpr.js:75`        |
+| GET    | `/api/users/me/gdpr/consent`         | autenticato |                              | `routes/gdpr.js:264`       |
+| POST   | `/api/users/me/gdpr/consent`         | autenticato |                              | `routes/gdpr.js:295`       |
+| POST   | `/api/users/me/gdpr/delete-request`  | autenticato | gdprLimiter                  | `routes/gdpr.js:189`       |
+| GET    | `/api/users/me/gdpr/export`          | autenticato | requireApproved, gdprLimiter | `routes/gdpr.js:76`        |
 | GET    | `/api/users/pending/count`           | admin       |                              | `routes/users.js:222`      |
 | POST   | `/api/users/send-setup-links-bulk`   | admin       |                              | `routes/users.js:631`      |
 
@@ -560,7 +560,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/bookings/adminActions.js`        | bookingLifecycle                                                                                                           | Booking                                                                                  |                                                             |
 | `routes/bookings/approvals.js`           | bookingLifecycle                                                                                                           | Booking, Building, Room                                                                  |                                                             |
 | `routes/bookings/availability.js`        | bookingValidator                                                                                                           | Booking, BookingQuota, BookingRule, Equipment, Room, User                                | access, institutionTime                                     |
-| `routes/bookings/checkIn.js`             |                                                                                                                            | Booking, Building, Institute, Room                                                       | checkInPolicy, network                                      |
+| `routes/bookings/checkIn.js`             |                                                                                                                            | Booking, Building, Institute, Room                                                       | access, checkInPolicy, network                              |
 | `routes/bookings/concerts.js`            | storage                                                                                                                    | Booking, ConcertInfo                                                                     | access                                                      |
 | `routes/bookings/create.js`              | bookingLifecycle, bookingSuggestions                                                                                       | Booking, User                                                                            | access                                                      |
 | `routes/bookings/read.js`                | icalService                                                                                                                | Booking, Building, ConcertInfo, Equipment, Institute, Room, User                         | access, checkInPolicy, institutionTime, pagination, secrets |
@@ -573,7 +573,7 @@ La colonna _Accesso_ vale `pubblico` quando la rotta non ha `authenticate`: può
 | `routes/cspReport.js`                    |                                                                                                                            |                                                                                          | logger, sentry                                              |
 | `routes/docs.js`                         |                                                                                                                            |                                                                                          | domainError                                                 |
 | `routes/excelExport.js`                  | excelExporter                                                                                                              |                                                                                          | domainError                                                 |
-| `routes/gdpr.js`                         | removal                                                                                                                    | AuditLog, Booking, Building, Instrument, InstrumentLoan, Room, User, UserConsent         | access, domainError, logger                                 |
+| `routes/gdpr.js`                         | removal                                                                                                                    | AuditLog, Booking, Building, Instrument, InstrumentLoan, Room, User, UserConsent         | access, auditActions, domainError, logger                   |
 | `routes/groupRoleMap.js`                 |                                                                                                                            | GroupRoleMap, OAuthSettings                                                              | crypto, domainError, group-role-map, ms-graph               |
 | `routes/instrumentLoanRules.js`          |                                                                                                                            | Course, InstrumentLoanRule                                                               | access, domainError                                         |
 | `routes/instrumentLoans.js`              | instrumentLoanPdf, loanLifecycle                                                                                           | Institute, Instrument, InstrumentLoan                                                    | access, domainError, institutionTime, pagination            |

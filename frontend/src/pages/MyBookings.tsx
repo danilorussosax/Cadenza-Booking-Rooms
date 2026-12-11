@@ -18,6 +18,7 @@ import { CancelBookingDialog } from '@/components/bookings/CancelBookingDialog';
 import { CalendarSubscriptionSection } from '@/components/bookings/CalendarSubscriptionSection';
 import type { Booking } from '@/types';
 import { qk } from '@/lib/queryKeys';
+import { groupMyBookings } from '@/lib/myBookingsGroups';
 
 type Tab = 'future' | 'past' | 'cancelled';
 
@@ -54,25 +55,7 @@ export default function MyBookings() {
     }
   };
 
-  const grouped = useMemo(() => {
-    const list = query.data?.bookings ?? [];
-    const now = dayjs();
-    const future = list
-      .filter((b) => b.status === 'confirmed' && dayjs(b.endTime).isAfter(now))
-      .sort((a, b) => dayjs(a.startTime).valueOf() - dayjs(b.startTime).valueOf());
-    const past = list
-      .filter(
-        (b) =>
-          b.status === 'completed' ||
-          b.status === 'no_show' ||
-          (b.status === 'confirmed' && dayjs(b.endTime).isBefore(now)),
-      )
-      .sort((a, b) => dayjs(b.startTime).valueOf() - dayjs(a.startTime).valueOf());
-    const cancelled = list
-      .filter((b) => b.status === 'cancelled')
-      .sort((a, b) => dayjs(b.startTime).valueOf() - dayjs(a.startTime).valueOf());
-    return { future, past, cancelled };
-  }, [query.data]);
+  const grouped = useMemo(() => groupMyBookings(query.data?.bookings ?? []), [query.data]);
 
   const counts = {
     future: grouped.future.length,

@@ -10,9 +10,12 @@ const { User } = require('../models');
 const { getJwtSecret } = require('../lib/secrets');
 const {
   findOrCreateOAuthUser,
+  isMultiTenantAuthority,
   OAuthDomainNotAllowedError,
+  OAuthEmailUntrustedError,
 } = require('../services/users/findOrCreate');
 const { getUserGroupNames } = require('../lib/ms-graph');
+const { CookieStateStore } = require('../lib/oauthStateStore');
 
 // =============================================
 // Strategy: Local (email + password)
@@ -94,6 +97,8 @@ function googleVerify() {
         provider: 'google',
         providerUserId: profile.id,
         email,
+        // Google dichiara se l'email è verificata: se no, non collega né crea.
+        emailTrusted: profile.emails?.[0]?.verified !== false,
         firstName: profile.name?.givenName,
         lastName: profile.name?.familyName,
       });
@@ -104,7 +109,10 @@ function googleVerify() {
   };
 }
 
-function microsoftVerify() {
+function microsoftVerify(tenant) {
+  // Con un'authority multi-tenant l'email non identifica l'utente (nOAuth):
+  // entrano solo gli account già collegati al loro ID Microsoft.
+  const emailTrusted = !isMultiTenantAuthority(tenant);
   return async (accessToken, refreshToken, profile, done) => {
     try {
       const email =
@@ -136,6 +144,7 @@ function microsoftVerify() {
         firstName: profile.name?.givenName || profile._json?.givenName,
         lastName: profile.name?.familyName || profile._json?.surname,
         groups,
+        emailTrusted,
       });
       return done(null, user);
     } catch (err) {
@@ -188,7 +197,13 @@ async function initOAuthStrategies() {
     passport.unuse?.('google');
     passport.use(
       new GoogleStrategy(
-        { clientID: gClientId, clientSecret: gSecret, callbackURL: gCallback },
+        {
+          clientID: gClientId,
+          clientSecret: gSecret,
+          callbackURL: gCallback,
+          // Parametro state contro il login CSRF (vedi lib/oauthStateStore).
+          store: new CookieStateStore('google'),
+        },
         googleVerify(),
       ),
     );
@@ -221,13 +236,14 @@ async function initOAuthStrategies() {
           clientSecret: mSecret,
           callbackURL: mCallback,
           tenant: mTenant,
+          store: new CookieStateStore('microsoft'),
           // Col gate gruppi attivo serve lo scope Graph per leggere /me/memberOf.
           // Richiede consenso admin in Azure su GroupMember.Read.All.
           scope: dbSettings?.groupGateEnabled
             ? ['user.read', 'GroupMember.Read.All']
             : ['user.read'],
         },
-        microsoftVerify(),
+        microsoftVerify(mTenant),
       ),
     );
     status.microsoft = true;
@@ -239,3 +255,4 @@ async function initOAuthStrategies() {
 module.exports = passport;
 module.exports.initOAuthStrategies = initOAuthStrategies;
 module.exports.OAuthDomainNotAllowedError = OAuthDomainNotAllowedError;
+module.exports.OAuthEmailUntrustedError = OAuthEmailUntrustedError;

@@ -11,8 +11,9 @@
  * e i campi di default vivono in un unico flusso.
  */
 
-const { User } = require('../../models');
+const { sequelize, User } = require('../../models');
 const { isEmailAllowed, parseAllowedDomains } = require('../../lib/emailDomainPolicy');
+const adminLockout = require('../adminLockout');
 
 /**
  * Errore lanciato dai verify callback OAuth quando il dominio dell'email
@@ -25,6 +26,33 @@ class OAuthDomainNotAllowedError extends Error {
     this.code = 'OAUTH_DOMAIN_NOT_ALLOWED';
     this.domain = domain || null;
   }
+}
+
+/**
+ * L'email del profilo non identifica l'utente in modo affidabile: Microsoft
+ * con un'authority multi-tenant ('common', 'organizations', 'consumers')
+ * accetta account di qualunque tenant, e l'email di un account aziendale la
+ * imposta l'amministratore di quel tenant ("nOAuth"); Google con un'email
+ * dichiarata non verificata. In questi casi l'email non basta né per
+ * collegare un account esistente né per crearne uno nuovo.
+ */
+class OAuthEmailUntrustedError extends Error {
+  constructor(provider) {
+    super(`Email del profilo ${provider} non affidabile per collegare l'account`);
+    this.code = 'OAUTH_EMAIL_UNTRUSTED';
+    this.provider = provider;
+  }
+}
+
+const MULTI_TENANT_AUTHORITIES = new Set(['common', 'organizations', 'consumers']);
+
+/** true se il tenant Microsoft configurato ammette account di altri tenant. */
+function isMultiTenantAuthority(tenant) {
+  return MULTI_TENANT_AUTHORITIES.has(
+    String(tenant ?? 'common')
+      .trim()
+      .toLowerCase(),
+  );
 }
 
 /**
@@ -62,11 +90,16 @@ async function getAllowedEmailDomains() {
  * @param {string} args.lastName - cognome dal profilo (fallback al provider name).
  * @param {string[]} [args.allowedDomains] - whitelist iniettata per test;
  *        in produzione viene letta dal DB se omessa.
+ * @param {boolean} [args.emailTrusted=true] - false se l'email del profilo non
+ *        identifica l'utente (vedi OAuthEmailUntrustedError): vale solo il
+ *        match per ID provider, niente collegamento per email né creazione.
  * @param {string[]|null} [args.groups] - displayName gruppi M365 dell'utente
  *        (solo provider microsoft col gate attivo). Se valorizzato attiva la
  *        risoluzione ruolo + lo snapshot; se null/undefined comportamento legacy.
  * @returns {Promise<User>}
  * @throws {OAuthDomainNotAllowedError} se il dominio email non è in whitelist.
+ * @throws {OAuthEmailUntrustedError} se l'email non è affidabile e l'account
+ *         non è già collegato al provider.
  */
 async function findOrCreateOAuthUser({
   provider,
@@ -76,6 +109,7 @@ async function findOrCreateOAuthUser({
   lastName,
   allowedDomains,
   groups,
+  emailTrusted = true,
 }) {
   const idField = PROVIDER_ID_FIELD[provider];
   if (!idField) {
@@ -122,6 +156,9 @@ async function findOrCreateOAuthUser({
   let user = await User.findOne({ where: { [idField]: providerUserId } });
   if (user) return syncExistingOAuthUser(user, { mappedRole, snapshot });
 
+  // Email non affidabile: solo gli account già collegati entrano.
+  if (!emailTrusted) throw new OAuthEmailUntrustedError(provider);
+
   // 2) match per email — utenti registrati localmente al primo login OAuth:
   //    linkiamo l'ID provider senza duplicare.
   user = await User.findOne({ where: { email: lowerEmail } });
@@ -145,13 +182,26 @@ async function findOrCreateOAuthUser({
   });
 }
 
+function log(level, data, msg) {
+  try {
+    require('../../lib/logger')[level](data, msg);
+  } catch {
+    /* logger non disponibile, swallow */
+  }
+}
+
 /**
  * Allinea un utente esistente al gruppo M365 (M365 autoritativo).
  * - aggiorna sempre lo snapshot `m365Groups` se fornito;
  * - se `mappedRole` è valorizzato e diverso → allinea il ruolo (promuove/cambia)
  *   e, se l'utente era 'pending', lo porta ad 'approved' (mai tocca 'rejected');
  * - GUARDRAIL: `mappedRole` null (nessun gruppo noto) → ruolo/stato INVARIATI
- *   (utenti gestiti a mano via dominio non vengono declassati).
+ *   (utenti gestiti a mano via dominio non vengono declassati);
+ * - ANTI-LOCKOUT: se il riallineamento toglierebbe il ruolo all'ultimo admin
+ *   attivo e approvato, il ruolo resta admin e il login prosegue (log di
+ *   avviso). Stessa regola e stesso lock di PUT /api/users/:id e del
+ *   «Forza riallineamento» (services/adminLockout), nella stessa transazione
+ *   del salvataggio.
  */
 async function syncExistingOAuthUser(user, { mappedRole, snapshot }) {
   let changed = false;
@@ -162,26 +212,44 @@ async function syncExistingOAuthUser(user, { mappedRole, snapshot }) {
   if (user.changed(PROVIDER_ID_FIELD.microsoft) || user.changed(PROVIDER_ID_FIELD.google)) {
     changed = true;
   }
-  if (mappedRole && user.role !== mappedRole) {
-    const previous = user.role;
+  if (!mappedRole || user.role === mappedRole) {
+    if (changed) await user.save();
+    return user;
+  }
+
+  const previous = user.role;
+  await sequelize.transaction(async (transaction) => {
+    if (adminLockout.wouldStripAdmin(user, { role: mappedRole })) {
+      await adminLockout.lockAdmins(transaction);
+      try {
+        await adminLockout.assertNotLastAdmin(user, { role: mappedRole }, transaction);
+      } catch (err) {
+        if (err?.code !== 'LAST_ADMIN_LOCKOUT') throw err;
+        log(
+          'warn',
+          { userId: user.id, email: user.email, from: previous, to: mappedRole },
+          'OAuth M365: ruolo admin mantenuto, è l’ultimo amministratore attivo',
+        );
+        if (changed) await user.save({ transaction });
+        return;
+      }
+    }
     user.role = mappedRole;
     if (user.status === 'pending') user.status = 'approved';
-    changed = true;
-    try {
-      require('../../lib/logger').info(
-        { userId: user.id, email: user.email, from: previous, to: mappedRole },
-        'OAuth M365: ruolo allineato dal gruppo',
-      );
-    } catch {
-      /* logger non disponibile, swallow */
-    }
-  }
-  if (changed) await user.save();
+    await user.save({ transaction });
+    log(
+      'info',
+      { userId: user.id, email: user.email, from: previous, to: mappedRole },
+      'OAuth M365: ruolo allineato dal gruppo',
+    );
+  });
   return user;
 }
 
 module.exports = {
   findOrCreateOAuthUser,
+  isMultiTenantAuthority,
+  OAuthEmailUntrustedError,
   getAllowedEmailDomains,
   OAuthDomainNotAllowedError,
 };

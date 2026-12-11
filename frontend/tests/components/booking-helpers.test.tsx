@@ -53,6 +53,44 @@ describe('<BookingListItem />', () => {
     const { container } = renderWithProviders(<BookingListItem booking={booking} />);
     expect(container.textContent).toContain('Aula');
   });
+
+  const future = (status: string) =>
+    ({
+      id: 2,
+      startTime: new Date(Date.now() + 2 * 86400000).toISOString(),
+      endTime: new Date(Date.now() + 2 * 86400000 + 3600000).toISOString(),
+      type: 'studio_individuale',
+      status,
+      purpose: 'Studio',
+      room: { id: 1, name: 'Aula 1' },
+    }) as never;
+
+  it('una richiesta in attesa di approvazione si può ritirare', () => {
+    const onCancel = vi.fn();
+    renderWithProviders(
+      <BookingListItem booking={future('pending_approval')} onCancel={onCancel} />,
+    );
+    screen.getByRole('button', { name: 'booking.action_withdraw' }).click();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('una confermata futura si può annullare', () => {
+    renderWithProviders(<BookingListItem booking={future('confirmed')} onCancel={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'booking.action_cancel' })).toBeInTheDocument();
+  });
+
+  it('nessun annullamento per prenotazioni concluse o annullate', () => {
+    const past = {
+      ...(future('pending_approval') as object),
+      startTime: '2025-11-03T10:00:00Z',
+      endTime: '2025-11-03T11:00:00Z',
+    } as never;
+    const { unmount } = renderWithProviders(<BookingListItem booking={past} onCancel={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /booking.action_(cancel|withdraw)/ })).toBeNull();
+    unmount();
+    renderWithProviders(<BookingListItem booking={future('cancelled')} onCancel={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /booking.action_(cancel|withdraw)/ })).toBeNull();
+  });
 });
 
 describe('<CookieBanner />', () => {

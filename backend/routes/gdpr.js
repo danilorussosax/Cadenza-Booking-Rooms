@@ -36,6 +36,7 @@ const {
 } = require('../models');
 const { authenticate, requireApproved } = require('../middleware/auth');
 const { gdprLimiter } = require('../middleware/rateLimit');
+const { GDPR_AUDIT_ACTIONS } = require('../lib/auditActions');
 const logger = require('../lib/logger');
 const removal = require('../services/removal');
 const { domainError } = require('../lib/domainError');
@@ -162,7 +163,7 @@ router.get('/export', authenticate, requireApproved, gdprLimiter, async (req, re
 
     await writeGdprAudit({
       req,
-      action: 'GDPR_EXPORT',
+      action: GDPR_AUDIT_ACTIONS.EXPORT,
       statusCode: 200,
       response: { bookings: bookings.length, loans: loans.length, consents: consents.length },
     });
@@ -192,7 +193,11 @@ router.post('/delete-request', authenticate, gdprLimiter, async (req, res, next)
       // Un admin non può cancellarsi via self-service: deve essere fatto da
       // un altro admin per evitare lock-out e per garantire una catena
       // di responsabilità.
-      await writeGdprAudit({ req, action: 'GDPR_DELETE_DENIED', statusCode: 403 });
+      await writeGdprAudit({
+        req,
+        action: GDPR_AUDIT_ACTIONS.DELETE_DENIED,
+        statusCode: 403,
+      });
       return next(
         domainError(
           'ADMIN_SELF_DELETE_FORBIDDEN',
@@ -237,7 +242,7 @@ router.post('/delete-request', authenticate, gdprLimiter, async (req, res, next)
 
     await writeGdprAudit({
       req,
-      action: 'GDPR_DELETE_OK',
+      action: GDPR_AUDIT_ACTIONS.DELETE_OK,
       statusCode: 200,
       response: result,
     });

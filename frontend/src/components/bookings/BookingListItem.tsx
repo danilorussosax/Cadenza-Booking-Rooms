@@ -36,6 +36,11 @@ export function BookingListItem({ booking, onCancel, cancelling, onDuplicate }: 
   // Mostra il badge ambra (informativo) anche dopo l'auto-cancel.
   // Skip se per l'aula il check-in non è effettivamente richiesto (cascata
   // Room.requireCheckIn → Building.checkInDefault).
+  // Annullabile (se in attesa di approvazione: ritirabile) finché non è finita;
+  // il server verifica comunque titolarità e finestra di annullamento del ruolo.
+  const pendingApproval = booking.status === 'pending_approval';
+  const cancellable =
+    (booking.status === 'confirmed' || pendingApproval) && dayjs(booking.endTime).isAfter(dayjs());
   const missedCheckin =
     !!room &&
     isCheckInRequired(room) &&
@@ -52,7 +57,7 @@ export function BookingListItem({ booking, onCancel, cancelling, onDuplicate }: 
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium text-foreground">{booking.purpose ?? 'Prenotazione'}</p>
+          <p className="font-medium text-foreground">{booking.purpose ?? t('booking.untitled')}</p>
           <TypeBadge type={booking.type} />
           <StatusBadge status={booking.status} />
           {missedCheckin && (
@@ -115,7 +120,7 @@ export function BookingListItem({ booking, onCancel, cancelling, onDuplicate }: 
             {t('booking.action_duplicate')}
           </Button>
         )}
-        {onCancel && booking.status === 'confirmed' && (
+        {onCancel && cancellable && (
           <Button
             variant="ghost"
             size="sm"
@@ -126,7 +131,7 @@ export function BookingListItem({ booking, onCancel, cancelling, onDuplicate }: 
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <X className="h-4 w-4" />
-            Annulla
+            {t(pendingApproval ? 'booking.action_withdraw' : 'booking.action_cancel')}
           </Button>
         )}
       </div>

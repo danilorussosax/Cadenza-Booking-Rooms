@@ -1,64 +1,77 @@
+---
+title: 'Cadenza · Manuale Amministratore'
+subtitle: 'Guida per Direzione, DSGA e coordinatori didattici del Conservatorio'
+author: 'Danilo Russo, docente del Conservatorio'
+date: '10 dicembre 2026'
+lang: it
+---
+
 # Cadenza · Manuale Amministratore
 
-> **Versione**: 1.15 · **Data**: 21 maggio 2026 · **Lingua**: italiano · **Formato stampa**: A4
+> **Versione**: 1.23.2 · **Data**: 10 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
 > **Destinatari**: Direttori, DSGA e coordinatori didattici dei Conservatori
 > **Prerequisiti**: account con ruolo `admin` su una installazione Cadenza già attiva
 
 ---
 
-## ⭐ Cosa c'è di nuovo nelle release v1.13.1 → v1.15.0 (20-21 maggio 2026)
+## Cosa c'è di nuovo (dalla 1.16 alla 1.23.2)
 
-> Quattro release in cascata che chiudono un bug GDPR critico, applicano i vincoli normativi dell'Art. 2 del Regolamento Monte Ore (Tchaikovsky 2019), ottimizzano la performance e arricchiscono la rotazione dei concerti sul kiosk.
+> Riepilogo per l'amministratore delle release uscite da giugno a dicembre 2026, dalla più recente. Le voci rimandano al capitolo che descrive la funzione.
 
-- ⭐ **Gate gruppi Microsoft 365 + mapping ruoli editabile**: al login SSO Microsoft, Cadenza deriva automaticamente il ruolo (`admin` / `docente` / `studente`) dai gruppi di sicurezza M365 dell'utente, con tabella di mapping gruppo↔ruolo editabile e priority. Vedi §3.6bis.
-- ⭐ **v1.15.0 — Concerti arricchiti sul kiosk**: la scheda concerto (`ConcertInfo`) supporta ora 5 **tipologie evento** (concerto / saggio / masterclass / conferenza / lezione aperta), una **sub-headline descrittiva** e una **bandierina lingua** per eventi internazionali. Il Display kiosk renderizza un chip colorato distintivo per tipologia, la descrizione sotto al titolo e l'emoji bandiera. Vedi §7.4 (gestione scheda) e §12.7 → card Concerti.
-- ⭐ **v1.14.0 — Vincoli giornalieri Monte Ore configurabili (Z2/Z3 Art. 2 Regolamento)**: tre nuovi campi in `MonteOreSettings` (`maxHoursPerDay`, `dailyBreakAfterHours`, `dailyBreakMinutes`) implementano i limiti del Regolamento Tchaikovsky 2019 senza essere hardcoded. L'admin imposta le soglie dalla schermata Calendario didattico (§8.3); i docenti vedono warning inline quando violano i limiti. Backward-compatible: NULL = vincoli disabilitati. Vedi §8.3 sub-sezione "Vincoli giornalieri".
-- **v1.14.1 — Performance Monte Ore**: indice composito su `monte_ore_slots`, `bulkCreate` nell'import schedule, `React.memo` sulla griglia annuale (~312 celle), invalidation React Query granulare. Internal, nessuna azione admin.
-- **v1.13.1 — Fix DB legacy GDPR export**: ripristinato `GET /api/users/me/gdpr/export` su Postgres installazioni aggiornate da pre-v1.13 (bug `column "rowHash" does not exist`). Migration hash-chain audit log ora idempotente al boot. Riattivati anche 3 test e implementati 2 spec E2E.
+### 1.23.2 — 10 dicembre 2026
 
-## ⭐ Cosa c'è di nuovo nell'update v1.5.1 (14 maggio 2026)
+- **Solo un amministratore approvato è amministratore**: un account con ruolo admin ma ancora «In attesa» o «Rifiutato» non può usare le funzioni di amministrazione finché un altro admin non lo approva (§3.9).
+- **L'ultimo amministratore è sempre protetto**: disattivazione, cambio di ruolo, cancellazione e riallineamento dai gruppi Microsoft 365 non possono lasciare l'istituto senza un admin attivo, anche se due operazioni arrivano nello stesso momento (§3.6bis, §3.9).
+- Le password vengono sempre cifrate e il Registro Log resta coerente anche con molte scritture contemporanee.
+- Logo dell'istituto in un formato non ammesso o troppo grande, tipo di dotazione non valido: ora compare un messaggio chiaro invece di un errore generico.
+- Il link di primo accesso non resta valido se la mail che lo contiene non è partita.
 
-> Update di stabilità e usabilità della sidebar admin. Tre aree coinvolte: **navigazione**, **Isidata** e **qualità interna**. Nessuna migrazione richiesta.
+### 1.23.1 — 10 dicembre 2026
 
-- ⭐ **Macro pagina "Gestione prenotazioni"** (`/admin/bookings-management`): un'unica voce di sidebar che raggruppa Regole / Tipi prenotazione / Approvazioni in 3 tab "card grandi" (ambra/verde/blu) con badge counter sulle approvazioni in attesa. I vecchi URL (`/admin/rules`, `/admin/booking-types`, `/admin/approvals`) restano funzionanti tramite redirect ai tab corrispondenti. Vedi §6bis.
-- ⭐ **Isidata — mapping UI guidata**: niente più JSON in textarea per personalizzare le colonne. Ora ogni colonna del file ha una dropdown con i target Cadenza (matricola, email, role, courseCode, contractType, ecc.) e un bottone "Ricarica anteprima con questo mapping" + "Ripristina mapping automatico". Persistenza opzionale in `localStorage` per istituto. Vedi §13.3.
-- ⭐ **Isidata — soglie di sicurezza pre-apply**: banner ambra (warning) sopra il diff quando le disattivazioni superano il **10%** degli utenti collegati, banner rosso (critical) oltre il **20%**. Su critical serve confermare con una seconda checkbox "Confermo i warning critici" prima di poter premere _Applica_. Protegge dagli import distrofici (file Excel sbagliato, foglio salvato a metà). Vedi §13.4.
-- ⭐ **Isidata — import tipo contratto docenti**: la colonna "Qualifica" / "Ruolo" del file Isidata viene auto-mappata su `User.contractType` (`titolare` / `contratto_orario` / `supplente`) e imposta correttamente la **soglia Monte Ore predefinita** (324h per titolare, `null` per gli altri due — soglia individuale da inserire poi dal form utente). Vedi §13.5.
-- ⭐ **Isidata — lookup courseCode → Course**: se la colonna `courseCode` del file contiene un codice corso che esiste in Cadenza (es. `DCPL34`), lo studente viene assegnato automaticamente a quel `courseId` durante l'import. Codici sconosciuti → soft warning nel diff, non blocca l'apply. Vedi §13.5.
-- ⭐ **Isidata — diff "ultimi 2 run"**: nella cronologia import, ogni run ha ora un bottone _Confronta con precedente_ (icona ⟷ GitCompare) che apre un dialog con quattro sezioni colorate: 🟢 nuovi rientri, 🔴 nuove disattivazioni, 🟡 cambi ripetuti (potenziali errori di battitura della segretaria), 🟣 utenti rientrati. Utile per audit retrospettivi. Vedi §13.6.
-- **4 nuove suite di test di stabilità**: backup roundtrip, time-travel calendario didattico, Playwright E2E smoke (golden path login → booking → list → logout) e soak test 4h con metriche di sistema. Per i dettagli vedi `docs/TESTING.md`.
-- **Licenza esplicitata**: il file `LICENSE` alla root del repo dichiara ora chiaramente che Cadenza è **software proprietario closed-source** (era già così legalmente, ora è scritto a chiare lettere).
+- **Verifica in due passaggi più rigorosa**: la sola password non apre più la sessione, nemmeno per pochi minuti. Un amministratore che deve ancora attivare la verifica può aprire solo profilo, cambio password e attivazione (§3.8bis).
+- **QR del check-in**: il codice segreto del cartello non arriva più agli utenti; i cartelli già stampati restano validi (§12.6).
+- **Prenotazioni da approvare**: l'email di avviso arriva a tutti gli amministratori, con nome ed email di chi ha prenotato (§7.1).
+- Annullare due volte la stessa prenotazione non manda più una seconda email.
+- Le pagine personali del Monte Ore sono riservate a docenti e amministratori.
+- Altri messaggi d'errore tradotti nelle 5 lingue.
 
-## Cosa c'è di nuovo in v1.6 (13 maggio 2026)
+### 1.23.0 — 21 novembre 2026
 
-> Questa edizione **rende il manuale autosufficiente per screenshot**: ogni pagina admin importante ha ora un'immagine reale a corredo. Inoltre arrivano tre nuove funzionalità lato Monte Ore — _spostamenti del docente_, _richiesta di modifica all'admin_ e _deroga della finestra di inserimento per il singolo docente_ — tutte documentate qui sotto.
+- Messaggi di conferma e di errore e finestre di conferma tradotti in italiano, inglese, spagnolo, tedesco e francese. Le traduzioni vanno riviste da un madrelingua prima di usarle fuori dall'Italia.
+- Infopoint: la rotazione delle slide parte anche se la configurazione è ancora vuota (§12.7).
 
-Novità v1.6:
+### 1.22 — 20 novembre 2026
 
-- ⭐ **§8.6bis — Spostamenti del docente** (`change_time`, `change_room`, `move_to`): il docente, su una proposta già approvata, può chiedere cambio orario, cambio aula puntuale di una singola occorrenza, oppure spostare una lezione su un'altra cella libera senza consumare due variazioni. Tabella decisionale auto / pending + screenshot del dialog "Spostamento lezione".
-- ⭐ **§8.5ter — "Richiedi modifica"** dal pannello admin: nuovo bottone nel dettaglio della proposta che riporta lo stato a `bozza` e notifica al docente con motivazione. Sostituisce il rifiuto secco quando manca poco e basterebbe una correzione mirata.
-- ⭐ **§8.10bis — Deroga finestra di inserimento individuale**: l'admin può aprire la finestra Monte Ore per il singolo docente subentrato in corso d'anno, senza dover riaprire la finestra globale.
-- ⭐ **§8.11 — Banner "proposta da rivalidare"**: quando l'admin modifica contratto/ore di un docente che ha già una proposta approvata o generata, il sistema marca automaticamente la proposta con una motivazione e mostra al docente un banner rosso.
-- **Tabella amendments aggiornata**: passa da 4 a **6 tipi** (`toggle_off`, `toggle_on`, `change_time`, `add_new_day`, `change_room`, `move_to`) con regole di approvazione e impatto sul calendario.
-- **Screenshot aggiunti per le sezioni che ne erano prive**: Utenti, Provider OAuth, Corsi, Livelli, Struttura, Approvazioni, Registro attività, Bookings, Inventario strumenti (5 viste), Quote prestiti, Analytics, Annunci, Mail Outbox, Tipologie docenti Monte Ore, Server Settings (Backup, QR Codes, Display kiosk, Audit Log, Moduli).
-- §6.2bis aggiornato con screenshot della tab "Quote prestiti".
-- §3.6 aggiornato con screenshot dei Provider OAuth.
+- **Fuso orario dell'istituto ovunque**: giorni, settimane e mesi di quote, statistiche, promemoria, bot e email seguono l'ora dell'istituto e non quella del server. Una prenotazione alle 00:30 conta sul giorno giusto.
+- **Monte Ore**: le prenotazioni create dal piano non consumano le quote delle prenotazioni libere, ma occupano comunque aula e tempo del docente. Etichette «Passato», «In corso», «Prossimo» e pulsante **Avvia** per ogni anno accademico (§8.5). Il sistema crea e annulla le lezioni del piano senza mandare un'email per ciascuna.
+- **Monte Ore**: con un piano da rivalidare il docente non vede più azioni che verrebbero rifiutate (spostamenti, variazioni, nuovi giorni).
+- **Cartelli QR**: **Scarica tutti (ZIP)** scarica in un solo file i cartelli di tutte le aule (§12.6).
+- **Statistiche**: il tasso di no-show non conta più le prenotazioni cancellate (§10.3).
+- Export, backup, PDF e CSV: se la sessione è scaduta torni al login invece di vedere un errore.
+- Inventario: uno strumento con un prestito scaduto e non restituito risulta «in prestito».
+- Aggiornamenti di sicurezza delle librerie usate dal server (1.22.2).
 
-Aggiornamenti v1.6.1 (14 maggio 2026):
+### 1.21 — 11 ottobre 2026
 
-- ⭐ **§12.6 — Check-in per edificio**: nuova card in Server Settings → QR Codes con toggle on/off **per edificio** e cascata sulle aule. Stato della singola aula a 3 valori (Eredita / Forza ON / Forza OFF). Tutti i punti del backend (ghost-cancel, email di richiamo, badge "check-in mancato") seguono la cascata. Aggiornata anche la riga "Richiedi check-in (QR)" in §5.4.
-- ⭐ **§8.2ter — Gestione AA**: selettore AA nel pannello Monte Ore, dialog "Crea nuovo anno accademico" (`default` o `from_previous`), bootstrap automatico al boot delle 6 festività deterministiche (Immacolata, Natale, Pasqua via Computus, 25 apr, 1 mag, 2 giu) per AA corrente e prossimo.
-- ⭐ **§8.2quater — Override AA attivo per docenti**: bottone "Attiva per docenti" / "Disattiva per docenti" accanto al selettore AA. Massimo 1 AA attivo per istituto (UNIQUE INDEX parziale). Banner docente "attivato dall'amministrazione".
-- ⭐ **§8.4 + §8.4bis — Sospensioni & Sessioni esame**: nuova icona ✎ Modifica inline su ogni riga (PATCH endpoint). Campo `category` (holiday/exam_session/custom). Sessioni d'esame gestite da card separata. UNIQUE INDEX a DB su `(instituteId, academicYear, LOWER(TRIM(name)), dateFrom, dateTo)` + risposta 409 al duplicato.
-- ⭐ **§8.5quater — Import Excel monte ore**: nuovo bottone "Importa Excel" con lookup docente per email. Crea la proposta in stato `submitted` con `source = 'admin_import'`. Template Excel pre-popolato (5 fogli) con sospensioni in rosso unico (anche Pasqua a cavallo, cella per cella).
+- **Anni accademici più semplici da preparare**: procedura guidata con anteprima, copia selettiva da un anno precedente e stati **Bozza**, **Pubblicato** e **Archiviato** (§8.4).
 
-Modifiche da v1.4 → v1.5 (per chi salta versioni):
+### 1.20 — 10 ottobre 2026
 
-- Linguaggio più semplice; rimossi gli accenni tecnici ad API e codici d'errore.
-- Aggiunti scenari guidati su §6 (Regole/Quote/Eccezioni — 6 casi) e §8.5bis (revisione proposte — 5 casi).
-- Introdotta la deroga Monte Ore per contratto orario (§8.10) con form admin.
+- **Bacheca avvisi**: la voce **Annunci** torna nel menu di tutti gli utenti (§11).
+- **Approvazioni**: se un utente modifica una prenotazione su un'aula che richiede approvazione, o accetta un posto dalla lista d'attesa su quell'aula, la richiesta torna in approvazione (§7.1).
+- **Backup**: il ripristino non si fa più dal pannello, ma a servizio fermo, dal personale tecnico (§12.4).
+- **Monte Ore**: le sospensioni restano allineate alle eccezioni delle regole di prenotazione; riaprire delle date non riattiva da sole le lezioni cancellate (§8.7).
+- **Quote prestiti**: il massimo di prestiti contemporanei conta tutte le richieste aperte (§6.2bis).
 
-Per le note tecniche di rilascio (changelog di versione 2.x della piattaforma) vedi `docs/AUDIT_QUALITA_PRODUZIONE.md`.
+### 1.17 e 1.18 — 10 ottobre 2026
+
+- **Monte Ore obbligatorio con revisione del piano** (§8): contratti con ore definite (titolare di cattedra 324 ore esatte, tempo definito fino a 162, collaborazione con ore individuali), approvazione con assegnazione delle aule e creazione di tutte le prenotazioni in un solo passo, richieste di variazione con un limite annuale e revisione obbligatoria, conferma esplicita quando una modifica al calendario tocca lezioni già pianificate.
+- **Cartelli QR pronti per la stampa**: PNG ad alta risoluzione con logo, sede, aula, codice e avviso sul check-in (§12.6).
+
+### 1.16 e aggiornamenti di giugno 2026
+
+- **Sicurezza**: password di almeno 10 caratteri, con una maiuscola e una cifra, anche quando la reimposta un admin; il reset fatto dall'admin chiude le sessioni aperte dell'utente. Il link personale del calendario si vede una sola volta: per copiarlo di nuovo l'utente lo rigenera.
+- **Bot Telegram**: configurazione guidata in pochi passi (§12.3).
 
 ---
 
@@ -71,12 +84,13 @@ Per le note tecniche di rilascio (changelog di versione 2.x della piattaforma) v
 - [§5. Struttura: Istituti, Edifici, Aule, Dotazioni](#5-struttura-istituti-edifici-aule-dotazioni)
 - [§6. Regole prenotazione](#6-regole-prenotazione)
 - [§6bis. ⭐ Gestione prenotazioni (macro pagina)](#6bis-gestione-prenotazioni-macro-pagina)
-- [§7. Approvazioni · Registro attività · Bookings](#7-approvazioni--registro-attivit-bookings)
-- [§8. Gestione Monte Ore](#8-gestione-monte-ore)
+- [§7. Approvazioni · Registro attività · Bookings](#7-approvazioni--registro-attività--bookings)
+- [§8. Monte Ore](#8-monte-ore)
 - [§9. Inventario strumenti](#9-inventario-strumenti)
 - [§10. Statistiche / Analytics](#10-statistiche--analytics)
 - [§11. Annunci](#11-annunci)
 - [§12. Impostazioni Server](#12-impostazioni-server)
+- [§12bis. Stato sistema](#12bis-stato-sistema)
 - [§13. Integrazioni Isidata](#13-integrazioni-isidata)
 - [§14. Operazioni periodiche e best practice](#14-operazioni-periodiche-e-best-practice)
 - [§15. Troubleshooting](#15-troubleshooting)
@@ -85,7 +99,7 @@ Per le note tecniche di rilascio (changelog di versione 2.x della piattaforma) v
 
 ## 1. Introduzione e ruoli
 
-Cadenza è la piattaforma del Conservatorio per gestire **prenotazioni di aule e sale prove**, l'**inventario strumenti**, il **Monte Ore didattico annuale**, gli **avvisi** e il **display kiosk** che gli studenti vedono nei corridoi.
+Cadenza è la piattaforma del Conservatorio per gestire **prenotazioni di aule e sale prove**, l'**inventario strumenti**, il **Monte Ore didattico annuale**, gli **avvisi** e l'**Infopoint**, il display pubblico che gli studenti vedono nei corridoi.
 
 Esistono tre ruoli:
 
@@ -97,7 +111,9 @@ Esistono tre ruoli:
 
 Un utente ha sempre **un solo ruolo** alla volta. Il cambio di ruolo (es. promozione studente → docente) si fa dalla pagina **Utenti** ed è registrato nello storico delle attività.
 
-> **Sicurezza di base**: gli account `admin` richiedono il **secondo fattore via email** (codice OTP). Al primo login viene chiesto il consenso GDPR (informativa privacy + termini di servizio); il consenso resta tracciato e non revocabile retroattivamente.
+Un account `admin` ha i poteri di amministrazione solo se è anche **approvato**. Un admin «In attesa» o «Rifiutato» non può usare le funzioni di amministrazione finché un altro admin non lo approva (vedi §3.9).
+
+> **Sicurezza di base**: gli amministratori devono attivare la **verifica in due passaggi** (codice via email) entro 7 giorni dalla creazione dell'account (vedi §3.8bis). Al primo login viene chiesto il consenso GDPR (informativa privacy + termini di servizio); il consenso resta tracciato e non revocabile retroattivamente.
 
 ---
 
@@ -108,8 +124,8 @@ Un utente ha sempre **un solo ruolo** alla volta. Il cambio di ruolo (es. promoz
 ![Schermata di login — scelta del provider o email + password](screenshots/login.png)
 
 1. Vai a `https://<dominio-conservatorio>/login`.
-2. Click su **"Accedi con email"** → inserisci email e password.
-3. Inserisci il codice di sicurezza ricevuto via mail (validità 10 minuti).
+2. Click su **"Accedi con email"** → inserisci email e password. In alternativa usa Google o Microsoft, se sono attivi (§3.6).
+3. Se la verifica in due passaggi è attiva, inserisci il codice di 6 cifre ricevuto via mail (validità 10 minuti). Il codice serve anche dopo l'accesso con Google o Microsoft.
 
 ![Schermata di login con il form email + password aperto](screenshots/login-email.png)
 
@@ -126,18 +142,19 @@ AMMINISTRAZIONE
 ├─ Utenti                   ← §3
 ├─ Corsi                    ← §4
 ├─ Gestione Monte Ore       ← §8
-├─ Gestione prenotazioni    ← §6bis   ⭐ macro pagina con 3 tab (Regole · Tipi · Approvazioni — badge counter)
+├─ Gestione prenotazioni    ← §6bis   (Regole · Tipi prenotazione · Approvazioni, con contatore)
 ├─ Registro attività        ← §7.2    (cancellazioni in blocco + scambio aula)
 ├─ Struttura                ← §5
 ├─ Inventario strumenti     ← §9
 ├─ Statistiche              ← §10
 ├─ Annunci                  ← §11
+├─ Stato sistema            ← §12bis
 └─ Impostazioni Server      ← §12
 ```
 
-> **Cambiato in v1.5.1**: le tre voci separate _Regole prenotazioni_, _Approvazioni_ e _Tipi prenotazione_ sono confluite in un'unica macro pagina **Gestione prenotazioni**, con 3 tab a card grandi. Apre di default sul tab "Regole". I vecchi URL `/admin/rules`, `/admin/booking-types` e `/admin/approvals` redirezionano al tab corrispondente, quindi i bookmark esistenti continuano a funzionare. Dettaglio in §6bis.
+Regole, Tipi prenotazione e Approvazioni stanno in un'unica pagina, **Gestione prenotazioni**, con 3 schede (§6bis). I vecchi indirizzi `/admin/rules`, `/admin/booking-types` e `/admin/approvals` portano alla scheda corrispondente, quindi i segnalibri continuano a funzionare.
 
-Le voci **Monte Ore** e **Inventario strumenti** sono nascondibili da _Impostazioni Server → Moduli_ se il Conservatorio non li usa (vedi §12.9).
+Le voci **Gestione Monte Ore** e **Inventario strumenti** spariscono se disattivi il modulo da _Impostazioni Server → Moduli_ (vedi §12.9). **Gestione Monte Ore** (e **Monte ore**) compaiono solo su schermi larghi, come quelli di un computer: su smartphone le tabelle del piano non sono utilizzabili.
 
 ### 2.3 Dashboard utente
 
@@ -155,6 +172,9 @@ Sulla dashboard la card del calendario ha un toggle in alto a destra: **`1 giorn
 
 Tutti gli utenti (studente / docente / admin) hanno accesso alle stesse pagine "operative". L'admin in più ha la sezione AMMINISTRAZIONE descritta sopra.
 
+- **Annunci** (`/announcements`) — la bacheca con gli avvisi destinati all'utente (vedi §11).
+- **Manuale** (`/help`) — questo manuale e quelli per docenti e studenti.
+
 - **Prenota** (`/booking`) — cerchi l'aula, scegli giorno e orario, prenoti.
   ![Pagina di prenotazione — selezione aula + slot 30 min](screenshots/booking-page.png)
 - **Le mie prenotazioni** (`/my-bookings`) — riepilogo con tab future / passate / annullate.
@@ -165,7 +185,7 @@ Tutti gli utenti (studente / docente / admin) hanno accesso alle stesse pagine "
   ![Pagina Profilo — anagrafica e preferenze](screenshots/profile-page.png)
   ![Pagina Profilo — card "Aggiungi a Home" (PWA, icona dell'app)](screenshots/profile-app-icon.png)
 
-> **Differenza tra "Sidebar Operazioni" e "Impostazioni Server"**: le prime 11 voci della sidebar sono per le **attività quotidiane**. _Impostazioni Server_ raggruppa invece la **configurazione del sistema** (mail, QR, display, audit, backup, moduli) ed è la voce che apri raramente.
+> **Differenza tra le voci operative e "Impostazioni Server"**: le voci della sezione AMMINISTRAZIONE servono alle **attività quotidiane**. _Impostazioni Server_ raggruppa invece la **configurazione del sistema** (mail, QR, Infopoint, registro, backup, moduli) ed è la voce che apri raramente.
 
 ---
 
@@ -177,79 +197,100 @@ URL: `/admin/users`
 
 ### 3.1 Cosa puoi fare in questa pagina
 
+La pagina ha due schede in alto:
+
+- **Utenti** — lista, ruoli, approvazioni, import/export CSV.
+- **SSO** — login Google e Microsoft, domini consentiti, import Isidata ed ESSE3, gate dei gruppi Microsoft 365.
+
+Dalla scheda **Utenti** puoi:
+
 - Vedere e cercare tutti gli utenti del Conservatorio.
 - Approvare o rifiutare nuove registrazioni.
 - Modificare anagrafica e ruolo di un utente esistente.
 - Disattivare o cancellare account.
 - Operare in blocco su più utenti contemporaneamente.
-- Configurare l'accesso con Google e Microsoft (sotto la tabella).
-- Importare le anagrafiche da Isidata (card "Integrazione anagrafiche").
+- Esportare o importare gli utenti in CSV (**Esporta CSV**, **Importa CSV**).
 
 ### 3.2 Toolbar e filtri
 
 In testa alla pagina trovi:
 
-- **Ricerca testuale**: cerca su nome, cognome, email, matricola e corso.
-- **Filtro Ruolo**: tutti / Admin / Docente / Studente.
-- **Filtro Approvazione**: tutti / In attesa / Approvati / Rifiutati.
-- **Filtro Stato account**: tutti / Attivi / Disattivati.
+- **Ricerca testuale**: cerca su nome, email, matricola e corso.
+- **Ruolo**: tutti i ruoli / Admin / Docente / Studente.
+- **Approvazione**: tutte le approvazioni / In attesa / Approvati / Rifiutati.
+- **Stato**: tutti gli stati / Attivi / Disattivati.
 
 I filtri sono immediati: scrivi e la lista si aggiorna senza ricaricare la pagina.
 
 ### 3.3 Tabella utenti
 
-Le colonne mostrano: avatar + nome, email, ruolo (badge), matricola, corso, stato di approvazione, account attivo/disattivato, e le azioni (✓ approva, ✗ rifiuta, ✎ modifica, 🗑 elimina). Sulla tua riga personale alcune azioni sono disabilitate per evitare di disattivarti o eliminarti per sbaglio.
+Le colonne sono: **Utente** (avatar, nome ed email), **Ruolo**, **Matricola**, **Corso**, **Approvazione**, **Stato** e **Azioni** (✓ approva, ✗ rifiuta, ✎ modifica, 🗑 elimina). Sulla tua riga, segnata «tu», alcune azioni sono disabilitate per evitare di disattivarti o eliminarti per sbaglio.
 
 ### 3.4 Bulk action bar (azioni in blocco)
 
-Selezionando una o più righe (checkbox a sinistra) compare in alto una barra giallo-ambra con i bottoni:
+Selezionando una o più righe (checkbox a sinistra) compare una barra con il conteggio dei selezionati (e di quanti sono in attesa) e i bottoni:
 
-- **Pulisci** — annulla la selezione
-- **Approva** / **Rifiuta** — su tutti i selezionati
-- **Elimina** — chiede conferma e rimuove anche le prenotazioni associate
+- **Deseleziona** — annulla la selezione
+- **Approva selezionati** / **Rifiuta selezionati** — agiscono solo sugli utenti in attesa; gli altri vengono saltati
+- **Invia link primo accesso** — manda a ciascun utente un'email con un link per impostare la password. Chi ha già una password viene saltato. Utile dopo un import da Isidata o da CSV
+- **Elimina selezionati** — chiede conferma e rimuove anche le prenotazioni associate
 
-Al termine compare un riepilogo: "N approvati, M saltati" o equivalente.
+Al termine compare un riepilogo, per esempio «12 utenti approvati (3 ignorati)».
+
+> La selezione non può contenere il tuo account, né lasciare l'istituto senza amministratori (vedi §3.9).
 
 ### 3.5 Form Utente
 
-Si apre con **+ Nuovo utente** o cliccando l'icona ✎ su una riga.
+Si apre con **Nuovo utente** o cliccando l'icona ✎ su una riga.
 
 Campi essenziali:
 
-| Campo           | Descrizione                                                                       |
-| --------------- | --------------------------------------------------------------------------------- |
-| Nome / Cognome  | Dati anagrafici di base                                                           |
-| Email           | Sarà anche l'username per l'accesso                                               |
-| Ruolo           | Admin · Docente · Studente                                                        |
-| Matricola       | Numero matricola istituzionale (facoltativo)                                      |
-| Corso di studio | Scelta dal catalogo dei corsi (facoltativo per docenti/admin)                     |
-| Password        | In creazione è obbligatoria; in modifica lasciala **vuota** se non vuoi cambiarla |
-| Account attivo  | Spegnendolo, l'utente non può più fare login senza essere cancellato              |
+| Campo           | Descrizione                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| Nome / Cognome  | Dati anagrafici di base                                                                                     |
+| Email           | Sarà anche l'username per l'accesso                                                                         |
+| Ruolo           | Admin · Docente · Studente                                                                                  |
+| Matricola       | Numero matricola istituzionale (facoltativo)                                                                |
+| Corso di studio | Scelta dal catalogo dei corsi (facoltativo per docenti/admin)                                               |
+| Password        | **Password iniziale** in creazione; in modifica **Nuova password**, da lasciare vuota se non vuoi cambiarla |
+| Account attivo  | Spegnendolo, l'utente non può più accedere, senza essere cancellato                                         |
 
-**Sezione Monte Ore — visibile solo per i docenti** (vedi §3.7 e §8.10):
+La password deve avere almeno 10 caratteri, con una maiuscola e una cifra (§3.8). Se reimposti la password di un utente, le sue sessioni aperte vengono chiuse.
 
-- **Tipo contratto**: titolare, supplente, contratto orario, ecc.
-- **Override Monte Ore individuale** (interruttore) — abilita i campi sottostanti
-- **Ore annue**: la soglia personalizzata (es. 60h)
-- **Esente vincolo 2-4 giorni/sett.**: per docenti che concentrano la didattica in pochi giorni
-- **Motivazione**: testo obbligatorio quando l'override è attivo (es. "Contratto orario 60h, prot. 2026/123 del 15/09/2026")
+**Sezione «Monte Ore — Tipo contratto e override individuale» — visibile solo per i docenti** (vedi §3.7 e §8.3):
+
+- **Tipo contratto**: le tipologie della scheda **Tipologie docenti** del Monte Ore, con le ore annue di default (es. «Titolare di cattedra · default 324h»). Le tipologie disattivate restano visibili ma non selezionabili.
+- **Override Monte Ore individuale** (interruttore) — sostituisce, solo per questo docente, le ore del tipo di contratto
+- **Ore annue**: la soglia personalizzata (da 0 a 1500 ore, es. 60)
+- **Esente dal vincolo 2-4 giorni/settimana**: per contratti brevi che concentrano le lezioni in pochi giorni
+- **Motivazione**: obbligatoria quando l'override o l'esenzione sono attivi (es. "Contratto orario 60h - prot. 2026/123 del 15/09/2026")
+
+Per la **Collaborazione** le ore individuali sono obbligatorie: scegliendo questo contratto l'override si attiva da solo. Contratto e ore vengono salvati insieme all'utenza. Se cambi contratto, ore o esenzione di un docente che ha già un piano inviato o operativo, il piano viene segnato **da rivalidare** (§8.13).
 
 ### Banner sul form utente
 
-- **Email rimbalzata** (giallo): se l'utente ha un indirizzo email che ha rimbalzato definitivamente, compare un alert "Email rimbalzata — notifiche disattivate" + bottone **Riattiva** una volta corretto il problema.
+- **Email rimbalzata** (giallo): se l'indirizzo dell'utente ha rimbalzato definitivamente, compare l'avviso "Email rimbalzata — notifiche disattivate" con il bottone **Riattiva**, da usare una volta corretto il problema.
 - **Errore di salvataggio** (rosso): mostra il messaggio specifico restituito dal sistema.
 
 ### 3.6 Provider OAuth (Google · Microsoft)
 
-In coda alla pagina Utenti due card affiancate permettono di abilitare il **login con Google Workspace** e **Microsoft 365 / Entra ID**.
+Nella scheda **SSO** della pagina Utenti trovi, in alto, la card **Domini email consentiti** e sotto le card di **Google**, **Microsoft**, **Isidata** ed **ESSE3 (CINECA)**.
 
 ![Card Provider OAuth — campi Client ID / Secret / Tenant per Google e Microsoft](screenshots/users-oauth-providers.png)
 
-Per ciascun provider devi inserire i parametri ricevuti dal pannello sviluppatori del provider stesso (Client ID, Client Secret, eventuale Tenant per Microsoft, e il Callback URL). Le credenziali vengono salvate **cifrate**: nessuno, neppure l'admin, le vede in chiaro dopo il primo salvataggio.
+**Domini email consentiti**: limita il login Google/Microsoft agli utenti con un'email di uno dei domini indicati (separati da virgola o spazio). Lascia vuoto per accettare qualunque account. Premi **Salva domini**: la modifica vale dal login successivo, senza riavvii.
 
-> **Importante**: dopo aver attivato un provider, **riavvia il backend** (vedi §12.4) perché il provider sia effettivamente disponibile sul login. Cadenza ti mostra un alert informativo dopo il salvataggio.
+Per ciascun provider attiva l'interruttore e inserisci i parametri ricevuti dal pannello sviluppatori del provider (Client ID, Client Secret, il Tenant per Microsoft e il Callback URL), poi premi **Salva**. Le credenziali vengono salvate **cifrate**: nessuno, neppure l'admin, le vede in chiaro dopo il primo salvataggio.
 
-Per la procedura passo-passo (creazione applicazione, configurazione redirect URI, ecc.) vedi `docs/SSO.md`.
+> **Importante**: dopo aver cambiato client ID, secret, callback o tenant, **riavvia il backend** perché il provider sia effettivamente disponibile sul login. Cadenza te lo ricorda con un avviso dopo il salvataggio.
+
+Regole di sicurezza del login con provider:
+
+- Chi ha attivato la verifica in due passaggi deve inserire il codice via email anche dopo Google o Microsoft.
+- Con Microsoft configurato come multi-tenant (`common`, `organizations`, `consumers`) entrano solo gli account già collegati: Cadenza non collega né crea account partendo dalla sola email.
+- Con Google, un'email che il provider dichiara non verificata non collega né crea account.
+
+Le card **Isidata** ed **ESSE3 (CINECA)** aprono l'importazione delle anagrafiche (vedi §13).
 
 ### 3.6bis ⭐ Gate gruppi Microsoft 365 + Mapping ruoli editabile
 
@@ -262,59 +303,74 @@ Per la procedura passo-passo (creazione applicazione, configurazione redirect UR
 **Prerequisiti**:
 
 1. Provider **Microsoft 365 / Entra ID** già configurato e attivo (vedi §3.6).
-2. Quando il gate è attivo, Cadenza richiede in più lo scope Microsoft Graph **`GroupMember.Read.All`** per poter leggere i gruppi dell'utente. Potrebbe servire un **nuovo consenso amministratore** sull'app Entra ID e un **riavvio del backend** (vedi §12.4) perché lo scope aggiuntivo entri in vigore.
+2. Quando il gate è attivo, Cadenza richiede in più lo scope Microsoft Graph **`GroupMember.Read.All`** per poter leggere i gruppi dell'utente. Potrebbe servire un **nuovo consenso amministratore** sull'app Entra ID e un **riavvio del backend**, a cura del personale tecnico, perché lo scope aggiuntivo entri in vigore.
 
 **Abilitazione**:
 
 1. Attiva l'interruttore **"Abilita gate gruppi"**.
-2. Inserisci i **nomi dei 4 gruppi** Microsoft 365 da sorvegliare — _Direzione_, _Amministrazione_, _Docenti_, _Studenti_ — esattamente come si chiamano su Entra ID.
-3. Le **priorità di default** mappano: _Direzione_ e _Amministrazione_ → **admin**, _Docenti_ → **docente**, _Studenti_ → **studente**.
+2. Inserisci i **nomi dei 4 gruppi** Microsoft 365 da sorvegliare, esattamente come si chiamano su Entra ID: **Direzione → admin (prio 1)**, **Amministrazione → admin (prio 2)**, **Docenti → docente (prio 4)**, **Studenti → studente (prio 5)**.
+3. Premi **Salva gate**. Cambiare l'interruttore richiede un riavvio del backend, perché cambia l'autorizzazione chiesta a Microsoft.
 
-**Mapping ruoli editabile** — tabella **"Allineamento gruppi ↔ ruoli"**:
+**Mapping ruoli editabile** — tabella **"Allineamento gruppi ↔ ruoli"**, colonne **Gruppo M365**, **Ruolo**, **Priority**:
 
-- Ogni riga rappresenta un **gruppo M365 → ruolo** con un valore di **priority**.
+- Ogni riga collega un **gruppo M365** a un **ruolo** con un valore di **priority**.
 - Quando un utente appartiene a più gruppi noti, **vince la priority più bassa** (es. un docente che è anche in _Direzione_ diventa admin).
-- Il salvataggio del mapping diventa effettivo **al prossimo login** dell'utente.
-- La _source of truth_ del mapping è il **database**, con **fallback ai nomi configurati** nella card se una riga non è ancora stata personalizzata.
+- Se l'elenco dei gruppi del tenant non è disponibile (manca il consenso `Group.Read.All` o mancano le credenziali Microsoft), scrivi il nome del gruppo a mano.
+- Premi **Salva mapping**: vale dal prossimo login dell'utente. Se la tabella è vuota si usano i nomi dei gruppi inseriti sopra.
 
-**Tabella "Utenti e ruolo risolto"** — per ogni utente mostra:
+**Tabella utenti** — colonne **Utente**, **Gruppi M365**, **Ruolo (DB)**, **Ruolo risolto**, **Stato**:
 
-- i **gruppi M365** a cui appartiene;
-- il **ruolo attualmente in DB**;
-- il **ruolo risolto** dal mapping;
-- lo **stato**: _allineato_ / _disallineato_ / _non mappato_;
-- un pulsante per **forzare il riallineamento** immediato senza attendere il prossimo login.
+- **Ruolo (DB)** è il ruolo attuale in Cadenza; **Ruolo risolto** è quello che deriva dal mapping.
+- **Stato**: _✓ allineato_, _⚠ disallineato_ o _— non mappato_.
+- Sulle righe disallineate il pulsante **Forza riallineamento** applica subito il ruolo risolto, senza aspettare il login. Se l'utente era in attesa, viene anche approvato.
+- Il riallineamento non può togliere il ruolo all'ultimo amministratore attivo: in quel caso viene bloccato con un messaggio (vedi §3.9).
 
 **Comportamento**:
 
-- **Microsoft 365 è autoritativo**: il ruolo viene **risincronizzato a ogni login** SSO Microsoft secondo il mapping.
-- **Guardrail**: se l'utente non appartiene a **nessun gruppo noto**, il ruolo in DB non viene toccato (nessun declassamento accidentale).
+- **Microsoft 365 è autoritativo**: il ruolo viene **risincronizzato a ogni login** SSO Microsoft secondo il mapping. Se l'utente era in attesa, viene approvato.
+- **Primo accesso**: un utente che entra per la prima volta ed è in un gruppo noto nasce già con il ruolo risolto e approvato; se non è in nessun gruppo noto nasce studente, in attesa di approvazione.
+- **Guardrail**: se l'utente non appartiene a **nessun gruppo noto**, il ruolo in Cadenza non viene toccato (nessun declassamento accidentale).
 - Le **credenziali email/password** locali restano invariate: il gate agisce solo sul login SSO Microsoft.
 - Il gate è **OFF di default**: nessun impatto finché non lo attivi esplicitamente.
 
 ### 3.7 Deroga Monte Ore per docenti a contratto orario
 
-Il dettaglio della funzione è in §8.10. Qui basti sapere che dal form _Modifica utente_, in coda, c'è la sezione **Monte Ore — Tipo contratto** che permette di personalizzare la soglia annua del singolo docente. È indispensabile per i contratti orari (precari, supplenti, part-time), che hanno spesso un monte ore concordato individualmente diverso dalle 324 ore CCNL del titolare di ruolo.
+Il dettaglio dei contratti è in §8.3. Dal form _Modifica utente_ di un docente, la sezione **Monte Ore — Tipo contratto e override individuale** permette di assegnare il contratto e, se serve, una soglia annua personale. È indispensabile per le collaborazioni e per i contratti orari, che hanno un monte ore concordato individualmente, diverso dalle 324 ore del titolare di cattedra.
 
 ![Form deroga Monte Ore — sezione visibile solo per docenti](screenshots/users-form-monteore-override.png)
 
 ### 3.8 Politiche di password e sicurezza
 
-Cadenza richiede password di **almeno 10 caratteri**, con almeno una **lettera maiuscola** e almeno una **cifra**. È la policy raccomandata dalle linee guida AGID 2024 per la PA italiana. Le password storiche più corte continuano a funzionare per il login, ma alla prossima richiesta di cambio dovranno rispettare le nuove soglie.
+Cadenza richiede password di **almeno 10 caratteri**, con almeno una **lettera maiuscola** e almeno una **cifra**, anche quando la password la imposta un admin. È la policy raccomandata dalle linee guida AGID 2024 per la PA italiana. Le password storiche più corte continuano a funzionare per il login, ma alla prossima richiesta di cambio dovranno rispettare le nuove soglie.
 
-I tentativi di login, registrazione, invio del codice di sicurezza e generazione di prenotazioni ricorrenti sono **rate-limited**: dopo un numero di tentativi falliti l'IP riceve un blocco temporaneo, per proteggere il sistema da brute-force e spam. L'utente vede un messaggio chiaro tipo "Troppi tentativi, riprova tra X secondi".
+I tentativi di login, registrazione, invio del codice di sicurezza e generazione di prenotazioni ricorrenti sono **limitati**: dopo un certo numero di tentativi l'utente riceve un blocco temporaneo, per proteggere il sistema da tentativi a forza bruta e spam. L'utente vede un messaggio chiaro tipo "Troppi tentativi, riprova tra X secondi".
 
-**Password reset self-service**: gli utenti che dimenticano la password non hanno più bisogno di un admin. Dalla pagina di login cliccano "Password dimenticata?", inseriscono l'email, ricevono un link valido 1 ora utilizzabile una volta sola, e impostano una nuova password. Il flusso è anti-enumeration (la stessa risposta indipendentemente dall'esistenza dell'email) e ha doppio rate-limit (per IP + per utente). Il cambio password **invalida tutte le sessioni JWT esistenti** e sblocca eventuale account lockout. Dettagli operativi nel manuale docente §2.2-bis.
+**Password dimenticata**: gli utenti non hanno bisogno di un admin. Dalla pagina di login cliccano "Password dimenticata?", inseriscono l'email, ricevono un link valido 1 ora e utilizzabile una volta sola, e impostano una nuova password. La risposta è sempre la stessa, che l'email esista o no, così nessuno può scoprire quali indirizzi sono registrati. Il cambio password chiude tutte le sessioni aperte e sblocca un eventuale blocco dell'account.
+
+### 3.8bis Verifica in due passaggi per gli amministratori
+
+La verifica in due passaggi si attiva da **Profilo → Sicurezza · Verifica in due passaggi (email)**: a ogni accesso Cadenza manda un codice di 6 cifre all'email dell'utente, valido 10 minuti. All'attivazione ricevi **10 codici di recupero**, mostrati una sola volta: salvali, servono se perdi l'accesso alla casella email.
+
+Per gli amministratori è **obbligatoria**:
+
+- Un nuovo admin ha **7 giorni** dalla creazione dell'account per attivarla.
+- Scaduto il periodo, o se un admin la disattiva dopo averla attivata, Cadenza blocca le funzioni con il messaggio «Gli amministratori devono mantenere attiva la verifica in due passaggi». Restano disponibili solo profilo, cambio password, uscita e attivazione della verifica.
+- Il codice temporaneo emesso dopo la password vale solo per completare la verifica: la sola password non apre mai la sessione.
+
+> Il numero di giorni di tolleranza lo stabilisce il personale tecnico nella configurazione del server; il valore predefinito è 7.
 
 ### 3.9 Anti-blocco amministratore
 
-Cadenza non ti permette di fare azioni che lascerebbero il sistema senza nessun amministratore attivo:
+Cadenza non ti permette azioni che lascerebbero il sistema senza nessun amministratore attivo e approvato:
 
-- Non puoi auto-degradarti a docente o studente.
-- Non puoi disattivarti o eliminarti.
-- Non puoi cancellare l'ultimo admin attivo dell'istituto.
+- Non puoi cambiare il tuo ruolo, disattivarti, rifiutarti o eliminarti: serve un altro amministratore.
+- Non puoi disattivare, declassare, rifiutare o cancellare l'**ultimo admin attivo** dell'istituto, né includerlo in una cancellazione in blocco.
+- Il **Forza riallineamento** dai gruppi Microsoft 365 (§3.6bis) rispetta la stessa regola.
+- Il controllo vale anche quando due amministratori fanno operazioni nello stesso momento.
 
-Per dismettere un admin servono almeno **due** admin attivi, in modo che ne resti sempre uno. Se hai bisogno di chiudere completamente il Conservatorio (cessazione), serve un intervento del personale tecnico (DBA con accesso al database).
+Il messaggio è «Operazione bloccata: questo è l'ultimo amministratore attivo. Promuovi prima un altro utente ad admin.». Per dismettere un admin servono quindi almeno **due** admin attivi.
+
+**Admin non approvati**: un utente con ruolo admin ma in stato «In attesa» o «Rifiutato» non ha i poteri di amministrazione. Le funzioni di amministrazione gli rispondono «Account in attesa di approvazione» (o «rifiutato»). Un altro admin deve approvarlo dalla pagina Utenti. Prima del rilascio della 1.23.2 è stato verificato che tutti gli admin in uso fossero approvati.
 
 ---
 
@@ -465,6 +521,10 @@ Quando un utente prova a prenotare, Cadenza verifica in ordine:
 
 Se uno dei controlli fallisce, l'utente vede un messaggio leggibile nella propria interfaccia che spiega esattamente cosa non torna (es. "Hai superato le ore settimanali consentite").
 
+Giorni, settimane e mesi si contano secondo il fuso orario dell'istituto: una prenotazione alle 00:30 conta sul giorno in cui inizia.
+
+> **Prenotazioni del Monte Ore**: quelle create dal piano didattico (§8) non consumano le ore e le quote delle prenotazioni libere e non seguono durata massima e anticipo. Occupano però l'aula e il tempo del docente, quindi nessun altro può prenotare la stessa aula in quella fascia.
+
 ### 6.1 Tab "Per ruolo"
 
 ![Tab Per ruolo — limiti base per studenti, docenti e admin](screenshots/rules-per-ruolo.png)
@@ -614,13 +674,13 @@ Quando uno studente prova a prenotare 2h in Aula 12 (pianoforte coda) il marted�
 
 Stesso schema delle quote aule, ma applicato all'**inventario strumenti**:
 
-| Campo           | Significato                                             |
-| --------------- | ------------------------------------------------------- |
-| Ruolo           | Admin · Docente · Studente                              |
-| Scope           | `family` (archi, fiati, ecc.) · `instrument` · `global` |
-| Max simultanei  | Quanti prestiti aperti contemporaneamente               |
-| Max giorni anno | Quanti giorni cumulati in un anno solare                |
-| Attivo          | Disabilita la quota senza eliminarla                    |
+| Campo           | Significato                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| Ruolo           | Admin · Docente · Studente                                                                                  |
+| Scope           | `family` (archi, fiati, ecc.) · `instrument` · `global`                                                     |
+| Max simultanei  | Quanti prestiti aperti contemporaneamente. Contano tutte le richieste aperte, anche con date future diverse |
+| Max giorni anno | Quanti giorni cumulati in un anno solare                                                                    |
+| Attivo          | Disabilita la quota senza eliminarla                                                                        |
 
 ### 6.3 Tab "Eccezioni"
 
@@ -632,7 +692,7 @@ Le eccezioni **sospendono o sostituiscono** una regola/quota per:
 
 - una **finestra temporale** specifica (es. "durante la sessione esami sospendi la quota weekend")
 - uno **specifico ruolo** (es. "tutti gli studenti dal 1 al 15 giugno")
-- una **specifica aula** ⭐ NUOVO (es. "Aula 5: max 2h/giorno per gli studenti dal 1 al 30 giugno")
+- una **specifica aula** (es. "Aula 5: max 2h/giorno per gli studenti dal 1 al 30 giugno")
 - una combinazione delle precedenti (ruolo + aula + finestra)
 
 L'eccezione ha priorità sulla regola/quota originaria. Ogni modifica viene tracciata nel registro attività.
@@ -666,7 +726,7 @@ Ogni riga della lista mostra: nome dell'eccezione + tipo (`block` viola scuro ·
 | Nome                   | Etichetta libera (es. "Saggi sessione estiva")                              |
 | Tipo                   | `block` (chiusura totale) oppure `time_window` (limite ore in una finestra) |
 | Si applica a           | Tutti · solo studenti · solo docenti · solo admin                           |
-| **Aula** ⭐ NUOVO      | Tutte le aule (default) oppure una specifica aula                           |
+| **Aula**               | Tutte le aule (default) oppure una specifica aula                           |
 | Ore max nella finestra | Solo se `time_window` (es. 2 ore)                                           |
 | Giorni della settimana | 7 bottoni Lun–Dom; vuoto = ogni giorno                                      |
 | Data singola / range   | Toggle: data unica oppure dal–al                                            |
@@ -756,7 +816,7 @@ In alternativa, più rapida: una singola eccezione `block` su tutte le aule **ec
 | Aula         | Tutte le aule           |
 | Dal · Al     | 2026-12-24 · 2027-01-06 |
 
-> In alternativa puoi usare il modulo Monte Ore → tab Sospensioni (§8.4): più ricco, perché ti gestisce anche gli slot Monte Ore esistenti.
+> In alternativa puoi usare **Calendario didattico → Sospensioni / festività** del Monte Ore (§8.7): oltre a bloccare le prenotazioni, sospende le lezioni del Monte Ore già pianificate in quelle date.
 
 ##### Scenario 6 — Sciopero / festa patronale (1 giorno)
 
@@ -811,7 +871,7 @@ Il "minimo comune multiplo" temporale del sistema è **30 minuti**. Tutte le quo
 
 URL: `/admin/bookings-management` — voce di sidebar **Gestione prenotazioni**.
 
-> **Novità v1.5.1**: una sola pagina che concentra tutto ciò che concerne le _regole e l'amministrazione delle prenotazioni quotidiane_. Sostituisce le tre voci di sidebar separate _Regole prenotazioni_, _Tipi prenotazione_ e _Approvazioni_ che da v1.5.0 erano già un trio logico ma erano spezzettate su 3 URL.
+Una sola pagina concentra tutto ciò che riguarda le _regole e l'amministrazione delle prenotazioni quotidiane_: sostituisce le vecchie voci separate _Regole prenotazioni_, _Tipi prenotazione_ e _Approvazioni_.
 
 <!-- TODO screenshot: pagina /admin/bookings-management con i 3 tab visibili in alto a card grandi -->
 
@@ -837,14 +897,14 @@ Catalogo dei tipi che lo studente / docente vede nel dropdown "Tipo prenotazione
 
 - **Codice tecnico** (immutabile dopo creazione, usato in API e nelle relazioni — es. `studio_individuale`, `lezione`).
 - **Etichetta italiana** (visibile nel dropdown — es. "Studio individuale", "Lezione").
-- **Colore card** (riprodotto sul calendario, sul Display kiosk e sul Mirror Excel — vedi §12.4bis per la mappatura cromatica).
+- **Colore card** (riprodotto sul calendario, sull'Infopoint e nell'export Excel — vedi §12.4bis per la mappatura cromatica).
 - **Ruoli abilitati** (chi può scegliere questo tipo: studente / docente / admin).
 
 > **Attenzione**: spegnere un tipo prenotazione lo rende invisibile nei form futuri, ma **non** modifica le prenotazioni storiche già taggate con quel tipo, che restano nel DB con il loro `bookingType` originale.
 
 ### 6bis.4 Tab "Approvazioni"
 
-Contenuto identico a §7.1 (coda `pending_approval`). Il badge sul tab si aggiorna in real-time (poll ogni 30s) — comodo per la prima cosa al lunedì mattina.
+Contenuto identico a §7.1 (coda `pending_approval`). Il contatore sul tab si aggiorna da solo ogni minuto — comodo per la prima cosa al lunedì mattina.
 
 ### 6bis.5 Perché una macro pagina
 
@@ -874,11 +934,16 @@ Qui finiscono:
 
 - prenotazioni su aule che richiedono approvazione (sale concerti, auditorium)
 - prenotazioni di utenti il cui ruolo richiede approvazione (es. studenti in periodo di prova)
-- prenotazioni che violano un'eccezione "approva-prima" (rara)
+- prenotazioni modificate da un utente su un'aula che richiede approvazione: la modifica torna in coda
+- posti della lista d'attesa accettati su un'aula che richiede approvazione
+
+Le richieste degli amministratori non passano dalla coda.
 
 Per ogni richiesta vedi: utente, ruolo, aula, edificio, data/ora, durata, motivo. I bottoni sono **✓ Approva** (la prenotazione diventa confermata e va nel calendario) e **✗ Rifiuta** (apre un dialog con la textarea "Motivo del rifiuto" — il messaggio arriva via email all'utente).
 
-In testa alla pagina compare anche una card-link a **"Variazioni Monte Ore"** con un badge contatore `N in sospeso`: ti porta a `/admin/monte-ore?tab=amendments`. Si aggiorna automaticamente ogni 60 secondi.
+**Avviso via email**: per ogni nuova richiesta in attesa **tutti gli amministratori** ricevono un'email con il nome e l'email di chi ha prenotato. Vale anche per le prenotazioni rapide create da un modello.
+
+In testa alla pagina compare anche una card-link a **"Variazioni Monte Ore"** con un contatore delle richieste in sospeso: ti porta a **Gestione Monte Ore**, dove apri la scheda **Richieste variazioni** (§8.12). Si aggiorna automaticamente ogni 60 secondi.
 
 ### 7.2 Registro attività ⭐
 
@@ -917,35 +982,35 @@ Lo scambio avviene in modo **atomico** (o riesce su entrambe o non tocca nulla).
 
 ### 7.3 Bookings page
 
-URL: `/admin/bookings` — alias deprecato di `/admin/activity-log`. Mantenuto solo perché qualcuno ha il bookmark; usa la pagina **Registro attività** per i nuovi flussi.
+URL: `/admin/bookings` — vecchio indirizzo che ora apre direttamente il **Registro attività**. Resta solo per i segnalibri esistenti.
 
 ![Pagina Bookings (alias) — stessa tabella del Registro attività](screenshots/bookings-overview.png)
 
-### 7.4 ⭐ Scheda concerto (v1.15)
+### 7.4 Scheda concerto
 
-Le prenotazioni di tipo **`concerto`** possono avere una **scheda informativa** dedicata che viene mostrata in rotazione sul Display kiosk (vedi §12.7) e nei feed pubblici. La scheda è gestita dal proprietario della prenotazione (docente) o dall'admin.
+Le prenotazioni di tipo **`concerto`** possono avere una **scheda informativa** dedicata che viene mostrata in rotazione sull'Infopoint (vedi §12.7) e nei feed pubblici. La scheda è gestita dal proprietario della prenotazione (docente) o dall'admin.
 
 #### Come aprirla
 
-Dal Registro attività o dalla Dashboard utente, individua una prenotazione con tipo `concerto`, click su **"⋮"** → **"Scheda concerto"**. Si apre un dialog (`ConcertInfoDialog`). Se la scheda non esiste ancora, il form parte vuoto e il primo salvataggio la crea.
+Da **Le mie prenotazioni** individua una prenotazione di tipo `concerto` e scegli **Scheda concerto**. Se la scheda non esiste ancora, il form parte vuoto e il primo salvataggio la crea. La locandina si carica dopo aver salvato la scheda.
 
 #### Campi della scheda
 
-| Campo                          | Obbligatorio            | Note                                                                                                                              |
-| ------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Titolo**                     | Sì                      | Es. "Concerto di primavera" — max 255 caratteri                                                                                   |
-| **Tipologia evento** ⭐ v1.15  | Sì (default `concerto`) | 5 opzioni: Concerto · Saggio · Masterclass · Conferenza · Lezione aperta                                                          |
-| **Descrizione breve** ⭐ v1.15 | No                      | Sub-headline mostrata sotto al titolo sul kiosk (max 500 caratteri)                                                               |
-| **Lingua** ⭐ v1.15            | No                      | Bandierina sul kiosk: IT · EN · FR · DE · ES o "Nessuna"                                                                          |
-| **Esecutori e strumenti**      | No                      | Una riga per ciascun esecutore — vengono renderizzati come elenco sul kiosk (max 6 visibili)                                      |
-| **Autori e programma**         | No                      | Una riga per brano/autore — idem                                                                                                  |
-| **Locandina**                  | No                      | Upload PNG/JPEG/WEBP/HEIC. Ridimensionata automaticamente a 1200×675 WebP. Se assente, il kiosk usa l'immagine di default blurata |
+| Campo                     | Obbligatorio            | Note                                                                                                                                         |
+| ------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Titolo**                | Sì                      | Es. "Concerto di primavera" — max 255 caratteri                                                                                              |
+| **Tipologia evento**      | Sì (default `concerto`) | 5 opzioni: Concerto · Saggio · Masterclass · Conferenza · Lezione aperta                                                                     |
+| **Descrizione breve**     | No                      | Sub-headline mostrata sotto al titolo sul kiosk (max 500 caratteri)                                                                          |
+| **Lingua**                | No                      | Bandierina sul kiosk: IT · EN · FR · DE · ES o "Nessuna"                                                                                     |
+| **Esecutori e strumenti** | No                      | Una riga per ciascun esecutore — vengono renderizzati come elenco sul kiosk (max 6 visibili)                                                 |
+| **Autori e programma**    | No                      | Una riga per brano/autore — idem                                                                                                             |
+| **Locandina**             | No                      | PNG, JPG, WEBP o HEIC, verticale 3:4. Ridotta automaticamente al massimo a 1200×1600. Se assente, il kiosk usa l'immagine di default sfocata |
 
 #### Come appare sul kiosk
 
-La slide concerto (in rotazione sul Display kiosk dopo le griglie aule) mostra:
+La slide concerto (in rotazione sull'Infopoint dopo le griglie aule) mostra:
 
-- **Chip colorato in alto-sinistra** con la tipologia dell'evento. v1.15 introduce 5 temi cromatici distintivi:
+- **Chip colorato in alto a sinistra** con la tipologia dell'evento, in 5 colori distinti:
 
 | Tipologia        | Colore chip                |
 | ---------------- | -------------------------- |
@@ -961,388 +1026,298 @@ La slide concerto (in rotazione sul Display kiosk dopo le griglie aule) mostra:
 - **Esecutori** (colonna sinistra) e **Programma** (colonna destra)
 - Background: la locandina caricata (nitida) oppure l'immagine default blurata
 
-> **Backward-compatible**: tutte le schede concerto create prima della v1.15 vengono renderizzate come `concerto` (chip ambra) — esattamente come prima. Non serve aggiornare manualmente i record esistenti.
+> Le schede concerto create prima della 1.15 appaiono come `concerto` (chip ambra): non serve aggiornarle a mano.
 
 #### Quando aggiornare la scheda
 
-- **Subito dopo aver prenotato la sala**, anche se mancano dettagli — almeno il titolo. Il kiosk inizia a mostrarla al pubblico nelle giornate precedenti il concerto (default: 30 giorni di look-ahead, configurabile per edificio in §12.7).
+- **Subito dopo aver prenotato la sala**, anche se mancano dettagli — almeno il titolo. Il kiosk inizia a mostrarla al pubblico nelle giornate precedenti il concerto (i giorni di anticipo si impostano nella card **Concerti** dell'Infopoint, §12.7).
 - **Aggiungi la locandina** appena disponibile — il kiosk diventa molto più attrattivo.
 - **Imposta la tipologia corretta** se non è un concerto in senso stretto — il chip cyan/fucsia/grigio/smeraldo cattura l'attenzione e comunica subito di che evento si tratta.
 
 ---
 
-## 8. Monte Ore — workflow dalla versione 1.17
+## 8. Monte Ore
 
-### 8.0.1 Contratti e calendario
+URL: `/admin/monte-ore` — voce di sidebar **Gestione Monte Ore**, visibile solo su schermi larghi e solo se il modulo Monte Ore è attivo (§12.9).
 
-Alla creazione dell'utenza docente assegna il contratto: cattedra intera richiede 324 ore esatte, tempo definito ammette fino a 162 ore positive, collaborazione richiede un numero individuale positivo. Utenza e ore vengono salvate insieme. Le tipologie precedenti/custom restano disponibili e non vengono convertite automaticamente.
+### 8.1 Come funziona
 
-Scegli l'anno accademico nel pannello Monte Ore. Configura calendario didattico, finestra di inserimento, vacanze/blocchi e **massimo richieste annuali**. Il massimo può essere zero; conta tutti gli invii successivi all'attivazione del nuovo workflow, compresi quelli rifiutati. Una richiesta con più operazioni consuma una sola unità.
+Ogni docente compila ogni anno il proprio **piano Monte Ore**: le fasce settimanali di lezione e le date effettive in cui si tengono. Tu lo verifichi, assegni le aule e, approvandolo, Cadenza crea tutte le prenotazioni. Dopo l'approvazione il piano si cambia solo con **richieste di variazione**, che decidi tu.
 
-Una modifica al calendario che coinvolge date selezionate presenta l'elenco dell'impatto e richiede conferma. Alla conferma le lezioni future interessate vengono sospese, le prenotazioni cancellate e i piani marcati da rivalidare; parte un'email al docente. Date già svolte richiedono una gestione separata e non vengono riscritte.
+Gli stati di un piano sono:
 
-### 8.0.2 Revisione e approvazione iniziale
+| Stato                   | Significato                                                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bozza**               | Il docente lo sta compilando, oppure gli hai chiesto una modifica (§8.10)                                                                                      |
+| **In attesa**           | Inviato dal docente o importato da Excel: aspetta la tua revisione                                                                                             |
+| **Rifiutata**           | Rifiutato con motivazione: il docente può correggerlo e inviarlo di nuovo                                                                                      |
+| **Prenotazioni create** | Approvato e operativo: le prenotazioni sono nel calendario                                                                                                     |
+| **Approvata**           | Piano approvato ma ancora senza prenotazioni (per esempio dopo **Annulla generazione**): usa **Crea prenotazioni dal monte ore** per renderlo operativo (§8.9) |
 
-Apri la proposta e scegli **Verifica aule e approva**. Assegna l'aula definitiva a tutte le date oppure singolarmente. **Verifica piano e aule** mostra ore, date e conflitti. Quando la verifica è positiva puoi scegliere **Approva e crea prenotazioni**.
+Il ciclo di un anno, in breve:
 
-La conferma ricontrolla contratto, calendario e disponibilità. Un conflitto annulla l'intera operazione; non vengono create prenotazioni parziali. Per chiedere correzioni preliminari riporta la proposta in bozza con motivazione. Le correzioni precedenti all'approvazione non consumano richieste annuali.
+1. Prepari e pubblichi l'anno accademico (§8.4) e ne controlli il calendario didattico (§8.6–§8.8).
+2. I docenti compilano e inviano il piano entro la finestra di invio.
+3. Verifichi aule e conflitti e approvi: le prenotazioni vengono create tutte insieme (§8.9).
+4. Durante l'anno decidi le richieste di variazione (§8.12) e rivalidi i piani toccati da cambi di calendario o di contratto (§8.13).
 
-### 8.0.3 Decisione sulle variazioni
+### 8.2 Layout della pagina
 
-Apri **Richieste variazioni**. **Rivedi / modifica** mostra la richiesta originale e permette di modificare le operazioni prima di approvarle. Puoi cambiare orario, aula, destinazione, cancellazioni/recuperi e aggiunte. La soluzione finale deve mantenere il totale contrattuale e rispettare calendario e conflitti.
+In alto, la card con il selettore **Anno accademico** e il pulsante **Importa Excel** (§8.11). In header, il pulsante **Calendario didattico** porta alla pagina di configurazione dell'anno (§8.6).
 
-- **Approva** applica la richiesta.
-- **Modifica e approva** richiede una motivazione e conserva originale e soluzione finale.
-- **Rifiuta** richiede una motivazione e lascia il piano invariato.
+Sotto, **3 schede**:
 
-Decisione, date, prenotazioni e accodamento dell'email vengono salvati insieme. Un errore lascia la richiesta pendente. Una richiesta basata su una versione superata non può essere approvata: rifiutala motivando e chiedi al docente una nuova proposta di variazione.
+- **Proposte** — i piani dei docenti, con filtro per stato: In attesa (predefinito), Approvata, Prenotazioni create, Rifiutata, Bozza, Tutte. Ogni riga mostra docente, contratto se diverso da titolare, badge «importata», numero di fasce, ore pianificate rispetto alla soglia (verde se rispettata, ambra se no), stato e data di invio. **Apri** mostra il dettaglio.
+- **Richieste variazioni** — le richieste dei docenti sui piani già operativi, con il contatore di quelle in attesa (§8.12).
+- **Tipologie docenti** — i tipi di contratto e le loro ore (§8.3).
 
-### 8.0.4 Rivalidazione e storico
+### 8.3 Contratti e tipologie docenti
 
-Per un piano operativo da rivalidare usa **Rivalida piano**, inserendo modifiche e motivazione. La rettifica amministrativa non consuma richieste del docente. Cambiare contratto/ore dall'utenza marca i piani operativi per una rivalidazione esplicita.
+Assegni il contratto dal form dell'utente docente (§3.5). Le tre tipologie di sistema sono:
 
-I piani precedenti mantengono lo snapshot della soglia storica fino alla rivalidazione; prenotazioni e decisioni non vengono cancellate. `approved` senza prenotazioni resta leggibile come stato precedente: usa la verifica/approvazione per renderlo operativo. Le nuove approvazioni completate hanno prenotazioni definitive e stato operativo.
+| Tipologia                | Ore annuali                              |
+| ------------------------ | ---------------------------------------- |
+| **Titolare di cattedra** | 324 ore esatte                           |
+| **Tempo definito**       | fino a 162 ore                           |
+| **Collaborazione**       | ore individuali obbligatorie nell'utenza |
 
-Le email passano dalla coda esistente con retry. In **Mail outbox** controlla messaggi accodati, inviati al server SMTP o falliti e usa il reinvio amministrativo quando necessario.
+Il piano del docente deve rispettare la regola del suo contratto: per i titolari e le collaborazioni il totale deve coincidere con le ore previste, per il tempo definito non deve superarle.
 
-### 8.0.5 Controllo prima della migrazione
+![Tab Tipologie docenti — anagrafica contratti con soglia ore di default](screenshots/admin-monteore-contract-types.png)
 
-Dalla radice del progetto: `node backend/scripts/monte-ore-inventory.js`. Il rapporto contiene ID e conteggi, senza nomi o email: contratti mancanti, collaborazioni senza ore, stati delle proposte e delle variazioni. La migrazione al boot è additiva e ripetibile; non usare `DB_SYNC_MODE=force` in produzione.
+Nella scheda **Tipologie docenti** (card **Tipologie contrattuali docenti**) la tabella mostra **Codice**, **Etichetta**, **Ore default**, **Vincolo giorni**, **Stato** e **Azioni**. Con **Nuova tipologia** crei un contratto personalizzato:
 
----
+- **Etichetta** e **Codice** (il codice nasce dall'etichetta e non si cambia più)
+- **Regola ore annuali**: Obiettivo esatto, Massimo o Minimo
+- **Ore individuali obbligatorie nell'utenza docente**
+- **Soglia di ore predefinita**: se vuota, vale la soglia dell'anno accademico
+- **Esente dal vincolo 2-4 giorni/settimana**
+- **Ordine in lista** e **Note interne (opzionale)**
 
-### 8.1 Layout della pagina
+Le tre tipologie di sistema mantengono la loro regola e si possono solo disattivare, non eliminare. Le tipologie precedenti o personalizzate restano disponibili e non vengono convertite in automatico. Se modifichi una tipologia già assegnata, Cadenza ti mostra quanti docenti sono coinvolti prima di salvare.
 
-Pagina con **3 macro-tab card**:
+### 8.4 Anni accademici
 
-- **Proposte** — coda proposte da approvare/generare
-- **Richieste variazioni** — variazioni post-approvazione, badge contatore in sospeso
-- **Tipologie docenti** — gestione tipi contratto e impatto sull'override individuale
-
-![Tab Tipologie docenti — anagrafica contratti (titolare, supplente, contratto orario…) con soglia ore di default](screenshots/admin-monteore-contract-types.png)
-
-In header c'è il pulsante **"Calendario didattico"** che porta alla pagina di configurazione (vedi §8.3).
-
-### 8.2ter ⭐ Gestione anno accademico (AA)
-
-> Novità di maggio 2026. Cadenza supporta nativamente **più anni accademici in parallelo**: AA in corso, AA prossimo (per la finestra di inserimento di settembre/ottobre), eventuali AA passati per consultazione/audit.
-
-<!-- TODO screenshot: selettore AA nel pannello Monte Ore con i 3 badge contestuali (corrente, prossimo, attivato per docenti) -->
-
-In testa al pannello `/admin/monte-ore` c'è un **selettore AA** (componente `AcademicYearSelector`): mostra l'elenco degli AA presenti per l'istituto, con **badge contestuali** ("corrente", "prossimo", "attivato per docenti"). La scelta è ricordata in `localStorage`, così la prossima volta riapri la pagina sull'AA che stavi lavorando.
-
-#### Bootstrap automatico delle festività
-
-Al boot del server (`server.js` → `ensureBootstrapForActiveYears()`), **per ogni istituto** Cadenza:
-
-1. Garantisce che esistano i `monte_ore_settings` per l'AA corrente e per quello successivo.
-2. Garantisce che esistano le **6 festività deterministiche** elencate sotto.
-
-L'operazione è **idempotente**: ri-eseguibile ad ogni boot senza duplicare nulla (errori isolati per non bloccare lo startup).
-
-Le 6 festività deterministiche pre-popolate per ogni AA:
-
-| Nome                    | Data / range                        | Calcolo                               |
-| ----------------------- | ----------------------------------- | ------------------------------------- |
-| Immacolata              | 8 dicembre                          | fissa                                 |
-| Vacanze di Natale       | 24 dicembre → 6 gennaio             | fissa (full_week)                     |
-| Vacanze di Pasqua       | Venerdì Santo → Martedì dell'Angelo | Computus di Gauss (`computeEaster()`) |
-| Festa della Liberazione | 25 aprile                           | fissa                                 |
-| Festa dei Lavoratori    | 1 maggio                            | fissa                                 |
-| Festa della Repubblica  | 2 giugno                            | fissa                                 |
-
-Tutte queste righe sono comunque **modificabili e cancellabili** dall'editor Sospensioni come una qualsiasi altra (vedi §8.4): se la tua sede chiude in date diverse, le cambi qui senza dover toccare codice.
-
-> **Festività rimosse vs prima del rollout**: Tutti i Santi (1 nov) e Ferragosto (15 ago) non sono più nel set automatico — fuori dal periodo di lezione, l'admin le aggiunge manualmente solo se servono.
+Il selettore **Anno accademico** elenca gli anni dell'istituto con la fase («Passato», «In corso», «Prossimo», «Futuro»). Accanto all'anno scelto compaiono i badge della fase, della finestra di invio («Invio aperto» / «Invio chiuso») e dello stato. La scelta viene ricordata dal browser.
 
 #### Stati dell'anno: bozza, pubblicato, archiviato
 
-Ogni anno accademico ha uno stato, mostrato come badge nel selettore accanto alla fase («Passato», «In corso», «Prossimo», «Futuro»):
+| Stato          | Significato                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bozza**      | Preparazione riservata all'amministrazione. I docenti non possono compilare né inviare piani per questo anno; il pulsante **Pubblica anno** lo rende utilizzabile              |
+| **Pubblicato** | Anno operativo: i docenti compilano, tu approvi e gestisci le variazioni                                                                                                       |
+| **Archiviato** | Anno concluso: **Archivia anno** compare solo per gli anni passati. Calendario e piani restano in sola lettura finché non usi **Ripubblica anno**. Nessun dato viene eliminato |
 
-| Stato          | Significato                                                                                                                                                                                               |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bozza**      | Preparazione riservata all'amministrazione. I docenti non possono compilare né inviare piani per questo anno; il pulsante **Pubblica anno** lo rende utilizzabile                                         |
-| **Pubblicato** | Anno operativo: i docenti compilano, l'admin approva e gestisce le variazioni                                                                                                                             |
-| **Archiviato** | Anno concluso: **Archivia anno** è disponibile solo per anni passati e toglie l'eventuale «avvio». Il calendario resta in sola lettura finché non si usa **Ripubblica anno**. Nessun dato viene eliminato |
+All'avvio del server Cadenza prepara in automatico, se mancano, l'anno corrente e il successivo con la configurazione standard. Questi anni nascono in **Bozza**: controllali e pubblicali. Gli anni già configurati non vengono toccati, comprese le festività che hai spostato o eliminato.
 
-Gli anni creati prima di questa funzione risultano pubblicati. All'avvio del server vengono creati in automatico l'anno corrente e il successivo con la configurazione standard (le sei festività).
-
-#### Creazione di un nuovo AA
+#### Creazione di un nuovo anno
 
 Dal selettore scegli la voce finale **Crea nuovo anno accademico…**: si apre un dialog in due passi.
 
-1. **Dati di partenza.** Indica l'anno (`YYYY/YYYY`, il secondo numero è il primo + 1; un anno già esistente si modifica dal calendario, non si ricrea) e l'**Origine dati**: _Configurazione standard_ oppure _Copia da un anno precedente_. In quest'ultimo caso scegli l'anno sorgente e le parti da copiare: regole (soglia ore, massimo variazioni, vincoli giornalieri), periodo lezioni e finestra di invio, sospensioni personalizzate, sessioni d'esame.
-2. **Anteprima.** Controlla le date, la soglia, il massimo di variazioni, le sospensioni previste e il numero di giorni disponibili dal lunedì al sabato (non verifica le aule). Date e soglie si possono correggere qui, ma ogni modifica richiede di **Aggiornare l'anteprima** prima di salvare.
+1. **Dati di partenza.** Indica l'anno (`AAAA/AAAA`, il secondo numero è il primo + 1; un anno già esistente si modifica dal calendario, non si ricrea) e l'**Origine dati**: _Configurazione standard_ oppure _Copia da un anno precedente_. In quest'ultimo caso scegli l'anno sorgente e le parti da copiare: regole (soglia ore, massimo variazioni, vincoli giornalieri), periodo lezioni e finestra di invio, sospensioni personalizzate, sessioni d'esame.
+2. **Anteprima.** Controlla le date, la soglia, il massimo di variazioni, le sospensioni previste e il numero di giorni disponibili dal lunedì al sabato (non verifica le aule). Date e soglie si possono correggere qui, ma ogni modifica richiede di **aggiornare l'anteprima** prima di salvare.
 
-Infine **Salva bozza** oppure **Pubblica anno**. Le sei sospensioni standard (Immacolata, Natale, Pasqua, 25 aprile, 1 maggio, 2 giugno) vengono sempre ricalcolate; le altre si copiano solo se lo scegli. I piani dei docenti e le prenotazioni non vengono mai copiati. Un anno copiato conserva giorno e mese delle date (il 29 febbraio diventa 28 febbraio quando serve): il giorno della settimana può cambiare, quindi controlla ponti e sessioni. La creazione passa da `POST /api/admin/monte-ore/academic-years` (anteprima: `.../academic-years/preview`), in transazione. Dettagli e migrazione in [`ANNI_ACCADEMICI.md`](ANNI_ACCADEMICI.md).
+Infine **Salva bozza** oppure **Pubblica anno**. Le sei sospensioni standard vengono sempre ricalcolate; le altre si copiano solo se lo scegli. I piani dei docenti e le prenotazioni non vengono mai copiati. Un anno copiato conserva giorno e mese delle date (il 29 febbraio diventa 28 febbraio quando serve): il giorno della settimana può cambiare, quindi controlla ponti e sessioni.
 
-### 8.2quater ⭐ Override AA attivo per docenti
+Le sei festività standard sono:
 
-> Quando i docenti aprono `/monte-ore`, normalmente Cadenza decide da sola quale AA mostrare (AA in corso, oppure prossimo se la finestra di submission è aperta — tipicamente 15 set → 15 ott). Da maggio 2026 l'admin può **forzare esplicitamente** quale AA i docenti vedono, sovrascrivendo questa logica.
+| Nome                    | Date                                |
+| ----------------------- | ----------------------------------- |
+| Immacolata              | 8 dicembre                          |
+| Vacanze di Natale       | 24 dicembre → 6 gennaio             |
+| Vacanze di Pasqua       | Venerdì Santo → Martedì dopo Pasqua |
+| Festa della Liberazione | 25 aprile                           |
+| Festa dei Lavoratori    | 1 maggio                            |
+| Festa della Repubblica  | 2 giugno                            |
 
-Accanto al selettore AA c'è un bottone toggle:
+Sono modificabili ed eliminabili come qualsiasi altra sospensione (§8.7). Tutti i Santi e Ferragosto non sono inclusi: aggiungili a mano se servono.
 
-- **"Avvia"** quando l'AA selezionato (pubblicato) non è ancora quello avviato → dopo conferma, l'AA diventa «In corso» e l'unico visibile ai docenti; i precedenti diventano «Passato», il successivo «Prossimo».
-- **"Ripristina automatico"** quando lo era già → rimuove l'override, si torna alla logica automatica del calendario e della finestra di invio.
+### 8.5 Avvia: quale anno vedono i docenti
 
-Il pulsante compare solo per anni **pubblicati**: un anno in bozza o archiviato non può essere avviato (errore `ACADEMIC_YEAR_NOT_PUBLISHED`).
+Normalmente Cadenza decide da sola quale anno mostrare ai docenti in base al calendario e alla finestra di invio. Accanto al selettore, per un anno **pubblicato**, c'è il pulsante:
 
-**Garanzie**:
+- **Avvia** — dopo la conferma l'anno diventa «In corso» ed è quello che i docenti vedono; i precedenti diventano «Passato», il successivo «Prossimo». La finestra di conferma mostra come cambia la fase di ogni anno.
+- **Ripristina automatico** — compare quando l'anno è già avviato: torna alla scelta automatica.
 
-- Al massimo **1 AA attivo per istituto** (UNIQUE INDEX parziale a livello DB su `monte_ore_settings.isActiveForTeachers`).
-- L'attivazione è **atomica in transazione**: disattiva tutti gli altri AA dell'istituto, attiva quello indicato (`POST /api/admin/monte-ore/academic-years/:aa/activate-for-teachers`).
-- Quando l'override è attivo, il docente vede in cima alla pagina un banner: _"Stai compilando il monte ore per l'AA X/X+1 (attivato dall'amministrazione)"_.
+Può essere avviato un solo anno alla volta. Un anno in bozza o archiviato non si può avviare. Avviare un anno non apre la compilazione: l'invio dei piani segue sempre le date del calendario. Il docente vede in cima alla sua pagina che l'anno è stato attivato dall'amministrazione.
 
-> **Quando usarlo**: a inizio settembre vuoi che i docenti compilino subito il 2027/2028 anche se la finestra di submission ufficiale non è ancora aperta. Oppure a fine giugno vuoi che ri-vedano il 2025/2026 in corso per chiudere le ultime variazioni, mentre tu intanto prepari il prossimo. Senza override, la priorità automatica è: AA con finestra di submission aperta > AA in corso.
+> **Quando usarlo**: a inizio settembre vuoi che i docenti vedano già il nuovo anno; oppure a fine giugno vuoi che continuino a vedere l'anno in corso per chiudere le ultime variazioni, mentre tu prepari il successivo.
 
-### 8.3 Configurazione settings (admin · una volta all'anno)
+### 8.6 Calendario didattico
 
-URL diretto: `/admin/monte-ore/settings`.
+URL diretto: `/admin/monte-ore/settings` — pulsante **Calendario didattico** nella pagina del Monte Ore. In alto trovi il selettore dell'anno e **Scarica template Excel** (§8.11).
 
-![Tab Settings Monte Ore — soglia 324h, finestra lezioni, finestra inserimento](screenshots/monteore-settings.png)
+![Calendario didattico Monte Ore — periodo lezioni, finestra di invio e soglie](screenshots/monteore-settings.png)
 
-| Campo                               | Esempio                 | Note                                                                               |
-| ----------------------------------- | ----------------------- | ---------------------------------------------------------------------------------- |
-| Anno accademico start / end         | 2026-11-01 / 2027-10-31 | Sempre dal 1 novembre al 31 ottobre dell'anno (validato dal server)                |
-| Finestra lezioni start / end        | 2026-10-01 / 2027-06-30 | I docenti possono pianificare lezioni solo dentro questa finestra                  |
-| Finestra inserimento proposte       | 2026-09-15 / 2026-10-15 | Periodo in cui i docenti possono compilare/sottomettere proposte                   |
-| Soglia ore annue                    | 324                     | Default contratto AFAM. Personalizzabile (es. 270h per docenti part-time)          |
-| Max richieste variazione            | 3                       | Tetto annuale di amendments per proposta                                           |
-| ⭐ Max ore consecutive in un giorno | 9 (oppure vuoto)        | v1.14: vincolo Art. 2.2 Regolamento. Vuoto = nessun limite                         |
-| ⭐ Pausa obbligatoria dopo (ore)    | 7 (oppure vuoto)        | v1.14: vincolo Art. 2.1 Regolamento. Soglia ore consecutive oltre cui scatta pausa |
-| ⭐ Durata pausa (minuti)            | 30 (oppure vuoto)       | v1.14: durata minima della pausa che "spezza" un blocco consecutivo                |
+Card **Periodo lezioni e finestra inserimento**:
 
-> I limiti di **2-4 giorni diversi a settimana** non sono un campo dei settings: si applicano a tutti i piani, salvo i docenti con l'opzione «Esente vincolo 2-4 giorni/sett.» nel form utente (§3.5) o i tipi di contratto che la prevedono. Le prenotazioni generate dal Monte Ore ignorano durata massima, anticipo e quote delle regole di prenotazione.
+| Campo                                                   | Valore proposto per un nuovo anno        | Note                                                              |
+| ------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
+| **Inizio / Fine anno accademico**                       | 1 novembre / 31 ottobre                  | Fissi, in sola lettura                                            |
+| **Inizio lezioni** / **Fine lezioni**                   | primo lunedì dal 1 novembre / 31 ottobre | I docenti pianificano lezioni solo dentro questo periodo          |
+| **Apertura invio docenti** / **Chiusura invio docenti** | 1 settembre / 31 ottobre                 | Periodo in cui i docenti possono inviare il piano                 |
+| **Soglia minima ore**                                   | 324                                      | Vale per i docenti senza tipologia o override con ore proprie     |
+| **Max richieste variazione / anno**                     | 3                                        | Può essere zero. Conta ogni richiesta inviata, anche se rifiutata |
 
-> **Importante**: una volta che le proposte sono state approvate e generate, modificare i settings **non rigenera** automaticamente le prenotazioni. Per cambiare la finestra lezioni a metà anno servono variazioni (amendments) per ogni proposta interessata.
+Una richiesta di variazione con più modifiche conta una sola volta. Il conteggio è ripartito da zero con il flusso introdotto nella 1.17.
 
-#### ⭐ Vincoli giornalieri (v1.14, opzionali)
+Un anno archiviato è in sola lettura: «Anno archiviato. Ripubblicalo per modificarlo.»
 
-I tre campi `maxHoursPerDay`, `dailyBreakAfterHours` e `dailyBreakMinutes` sono **opzionali** e implementano l'Art. 2 del Regolamento per l'Espletamento del Monte Ore Docenti (es. Delibera C.A. 163/2019 — Conservatorio Tchaikovsky):
+#### Vincoli giornalieri (opzionali)
 
-- **`maxHoursPerDay`** — somma massima di ore di lezione nello stesso giorno. La verifica somma TUTTE le schedules con lo stesso `dayOfWeek`. Vuoto = nessun limite.
-- **`dailyBreakAfterHours`** + **`dailyBreakMinutes`** — vincolo pausa: oltre N ore consecutive scatta l'obbligo di una pausa di almeno X minuti. Un blocco di lezioni è considerato "consecutivo" se le schedules sono separate da meno di X minuti.
+Tre campi facoltativi applicano l'Art. 2 del Regolamento per l'espletamento del Monte Ore (es. Delibera C.A. 163/2019 del Conservatorio Tchaikovsky). Vuoto = nessun limite.
 
-**Regola di coerenza**: i due campi della pausa devono essere **entrambi vuoti** o **entrambi valorizzati**. Compilare solo uno dei due → il pulsante "Salva" si disabilita con messaggio rosso _"Compilare entrambi o lasciarli entrambi vuoti"_.
+- **Max ore consecutive in un giorno** — in pratica è il totale delle ore di lezione nello stesso giorno della settimana.
+- **Pausa obbligatoria dopo (ore)** + **Durata pausa (minuti)** — oltre quel numero di ore di lezione consecutive serve una pausa di almeno quei minuti. Due lezioni separate da meno minuti contano come un unico blocco.
 
-**Come si comporta il sistema:**
+I due campi della pausa vanno compilati entrambi o lasciati entrambi vuoti; altrimenti il salvataggio è bloccato con il messaggio «Compila entrambi i campi della pausa (ore + minuti), oppure lasciali entrambi vuoti.»
 
-| Situazione                         | Risultato                                                |
-| ---------------------------------- | -------------------------------------------------------- |
-| Tutti i 3 campi vuoti (default)    | Vincoli disabilitati — comportamento pre-v1.14 invariato |
-| Solo `maxHoursPerDay` valorizzato  | Solo controllo somma ore giornaliere                     |
-| Entrambi i break-field valorizzati | Solo controllo pausa dopo X ore consecutive              |
-| Tutti e 3 valorizzati              | Entrambi i controlli applicati                           |
+Quando un docente supera i limiti, vede un avviso con i giorni da correggere (es. «Lunedì: 10h totali (massimo: 9h)») e non può inviare il piano finché non li risolve.
 
-**Cosa vede il docente** quando viola i vincoli mentre compone il proprio monte ore (sotto al pulsante "Invia"):
+> I limiti di **2-4 giorni diversi a settimana** non sono un campo del calendario: valgono per tutti i piani, salvo i docenti esentati nel form utente (§3.5) o con una tipologia esente (§8.3).
 
-```
-⚠️ Attenzione — vincoli giornalieri violati
-   • Lunedì: 10h totali (massimo: 9h)
-   • Mercoledì: 8h consecutive senza pausa di almeno 30 min
-```
+#### Modifiche che toccano lezioni già pianificate
 
-Il submit è **bloccato** finché non risolve le violazioni: il backend ritorna 400 con error code `DAILY_HOURS_EXCEEDED` o `BREAK_REQUIRED` e payload `violations[]` con dettaglio per ogni giorno problematico.
+Se cambi periodo lezioni, sospensioni o sessioni d'esame e la modifica coinvolge date già scelte nei piani, Cadenza ti mostra quanti piani e quali date sono toccati e chiede conferma. Confermando:
 
-**Esempio pratico — Regolamento Tchaikovsky 2019:**
+- le lezioni future coinvolte vengono sospese e le loro prenotazioni cancellate;
+- i piani vengono segnati **da rivalidare** (§8.13) e il docente riceve un'email.
 
-```
-Max ore consecutive in un giorno: 9
-Pausa obbligatoria dopo: 7 ore consecutive, durata almeno 30 minuti
-```
+Le date già svolte non vengono riscritte. Riaprire delle date non riattiva da sola le lezioni cancellate: per ripristinarle serve una scelta esplicita.
 
-### 8.4 Sospensioni didattiche
+### 8.7 Sospensioni / festività
 
-In coda alla pagina Settings c'è una tabella con tutte le sospensioni dell'anno accademico:
+Nella pagina del calendario, la card **Sospensioni / festività** elenca le chiusure dell'anno con **Nome**, date, **Tipo** e **Azioni** (✎ **Modifica sospensione**, 🗑 **Elimina sospensione**, con conferma). Le sessioni d'esame hanno una card propria (§8.8).
 
-| Colonna   | Contenuto                                                                        |
-| --------- | -------------------------------------------------------------------------------- |
-| Nome      | Es. "Vacanze di Natale"                                                          |
-| Dal · Al  | Range date                                                                       |
-| Tipo      | "Settimana intera" oppure "Parziale"                                             |
-| Categoria | `holiday` (festività deterministica) · `exam_session` · `custom` (creata a mano) |
-| Azioni    | ✎ Modifica · 🗑 Elimina (con conferma)                                            |
+Il **Tipo** decide come appare la chiusura nella griglia dei docenti:
 
-Da maggio 2026 le sospensioni hanno un campo **`category`** che le distingue per natura:
+- **Parziale (giorni rossi)** — i giorni inclusi diventano celle rosse non cliccabili.
+- **Settimana intera (riga nascosta)** — la settimana sparisce dalla griglia.
 
-- **`holiday`** — righe deterministiche create dal bootstrap automatico (vedi §8.2ter). Modificabili come tutte le altre.
-- **`exam_session`** — sessioni d'esame, gestite da una card separata (§8.4bis).
-- **`custom`** — tutto il resto (ponti, ferie istituzionali, saggi straordinari, ecc.) inserito a mano.
+Con **Aggiungi** compili **Nome**, **Dal**, **Al** e **Tipo**. Solo per una nuova sospensione **Parziale** puoi spuntare **Applica anche alle prenotazioni regolari di tutti gli utenti**: Cadenza crea un'eccezione di blocco nelle regole di prenotazione (§6.3) per le stesse date. Se poi modifichi la sospensione, l'eccezione si aggiorna; se la elimini, sparisce anche l'eccezione.
 
-Form sospensione (inline): nome, data inizio/fine, tipo, categoria, e un interruttore **"Applica alle prenotazioni"** che, se attivo, crea automaticamente un'eccezione `block` nella sezione Regole.
+Se esiste già una sospensione con lo stesso nome e le stesse date, Cadenza non ne crea un doppione.
 
-#### Modifica inline (✎)
+Sospensioni tipiche da verificare all'inizio dell'anno (le sei festività standard ci sono già):
 
-Da maggio 2026 ogni riga della tabella ha l'**icona matita** accanto al cestino: apre lo stesso form usato per la creazione, prepopolato con i valori esistenti, e chiama `PATCH /api/admin/monte-ore/suspensions/:id`. È il modo veloce per correggere un range date sbagliato o rinominare una festività senza eliminare e ricreare.
-
-> **Limite noto in edit**: il flag "Applica anche alle prenotazioni regolari" è visibile **solo in modalità creazione**. Aggiornare la `BookingRuleException` linkata richiederebbe un delete+recreate atomico; nel frattempo, se devi cambiare quel flag su una sospensione esistente, eliminala e ricreala (due click).
-
-#### Anti-duplicato
-
-POST `/api/admin/monte-ore/suspensions` e `/exam-sessions` controllano l'esistenza di una riga equivalente prima di crearne una nuova. Doppio click sull'UI o retry HTTP non producono più N copie: il backend risponde **`409 DUPLICATE`** restituendo nel body la riga esistente.
-
-A livello DB c'è anche una **UNIQUE INDEX** su `(instituteId, academicYear, LOWER(TRIM(name)), dateFrom, dateTo)` — safety net per qualsiasi futura via di scrittura (script, import, integrazioni). Una migration di cleanup ha rimosso eventuali duplicati pregressi tenendo la riga con id più basso (così da preservare le `bookingRuleExceptionId` linkate alle righe più vecchie).
-
-Sospensioni tipiche da inserire/verificare all'inizio dell'anno (le prime 6 le crea già il bootstrap automatico):
-
-- Festività nazionali (1 nov, 8 dic, 25 dic, 1 gen, 6 gen, Pasqua e lunedì dell'Angelo, 25 apr, 1 mag, 2 giu, 15 ago)
-- Ferie istituzionali (es. 24 dic – 6 gen, 1–7 settembre)
-- Sessioni esami (es. 10–25 gen, 10–25 giu) — preferibile gestirle dalla card dedicata in §8.4bis
+- Ferie istituzionali e ponti (es. 1–7 settembre)
 - Eventi straordinari (es. saggi pubblici dell'istituto)
+- Festività locali (es. il Santo patrono)
 
-Quando applichi alle prenotazioni esistenti, Cadenza marca gli slot Monte Ore futuri come "sospesi", crea un amendment automatico per ogni proposta toccata e notifica i docenti via email.
+### 8.8 Sessioni d'esame
 
-### 8.4bis ⭐ Card "Sessioni d'esame"
+Sotto le sospensioni, la card **Sessioni d'esame** elenca i periodi di esame con **Nome**, **Dal**, **Al**, **Note** e **Azioni**. Con **Aggiungi sessione** apri il dialog **Nuova sessione d'esame** (Nome, Dal, Al, Note facoltative).
 
-<!-- TODO screenshot: card sessioni esame con tabella e dialog add/edit -->
+Le giornate coperte da una sessione d'esame non accettano lezioni del Monte Ore e compaiono in rosso, con la scritta «Esame», nel template Excel (§8.11).
 
-Le sessioni d'esame sono semanticamente diverse dalle festività, ma usano la stessa tabella `monte_ore_suspensions` con `category = 'exam_session'`. Per chiarezza, in `/admin/monte-ore/settings` hanno una **card dedicata** (`ExamSessionsEditor`): stesso form add/edit di una sospensione qualsiasi, ma filtrata per categoria, con badge "Sessione esami" sulle righe.
+### 8.9 Revisione e approvazione
 
-Sono utili per:
+Nella scheda **Proposte** apri un piano con **Apri**. Il dettaglio mostra:
 
-- Far apparire i giorni di esame **in rosso nel template Excel** (label "Esame", cella per cella nelle settimane parzialmente coperte; vedi §8.5quater).
-- Escluderli automaticamente dalla generazione slot Monte Ore.
+- **Ore proposte / soglia annua**, con l'**Origine soglia** (soglia fissata all'invio, deroga individuale o soglia standard) e quante ore mancano;
+- le **Note del docente**, l'**Origine** se il piano è stato importato da Excel, il **Motivo del rifiuto** se è stato rifiutato;
+- la tabella **Fasce orarie** (Giorno, Orario, Aula, Tipo, Attività). Finché il piano non è operativo puoi aggiungere, modificare o togliere fasce.
 
-CRUD via endpoint dedicati `GET/POST/PATCH/DELETE /api/admin/monte-ore/exam-sessions`.
+I pulsanti in fondo dipendono dallo stato:
 
-### 8.5ter ⭐ "Richiedi modifica" — riapertura controllata della proposta (v1.6)
+| Pulsante                                 | Quando compare                                    |
+| ---------------------------------------- | ------------------------------------------------- |
+| **Verifica aule e approva**              | Piano In attesa                                   |
+| **Crea prenotazioni dal monte ore**      | Piano Approvata, con un'aula su ogni fascia       |
+| **Rifiuta**                              | Piano In attesa (motivazione visibile al docente) |
+| **Richiedi modifica**                    | Piano In attesa o Approvata (§8.10)               |
+| **Annulla generazione**                  | Piano Prenotazioni create                         |
+| **Rivalida piano e comunica al docente** | Piano Prenotazioni create da rivalidare (§8.13)   |
 
-> Novità di maggio 2026. Risponde al caso "la proposta è quasi corretta ma manca un dettaglio": non vuoi rifiutarla (il docente dovrebbe rifare tutto da capo) né approvarla (ci sono ancora problemi).
+**Verifica aule e approva** apre la finestra **Verifica piano e aule**, con le ore totali e il numero di lezioni:
 
-Nel dettaglio della proposta, **finché lo stato è `In attesa` o `Approvata`**, accanto ai bottoni Approva / Rifiuta compare ora **"Richiedi modifica"** (icona ↻). Click su quel bottone apre un dialog con una textarea **"Motivazione"** (max 500 caratteri): il testo che scrivi verrà mostrato al docente in un banner rosso sulla sua pagina `/monte-ore`.
+1. Assegna l'aula definitiva a **tutte le lezioni** con il primo menu, oppure data per data.
+2. Premi **Verifica piano e aule**: Cadenza controlla ore, date, calendario e disponibilità delle aule e mostra i conflitti. Se non ce ne sono vedi «Nessun conflitto: piano pronto per l'approvazione».
+3. Premi **Approva e crea prenotazioni**.
 
-Effetti del click "Riporta in bozza":
+La conferma ricontrolla tutto: se nel frattempo è nato un conflitto, l'operazione si annulla per intero e non viene creata nessuna prenotazione. Se va a buon fine, il piano passa a **Prenotazioni create**. Le correzioni chieste prima dell'approvazione non consumano le richieste di variazione del docente.
 
-| Stato di partenza | Cosa fa "Richiedi modifica"                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `In attesa`       | Riporta in `bozza`. Il docente può modificare e re-inviare.                                                                                                              |
-| `Approvata`       | Riporta in `bozza`. Le aule assegnate restano (non vengono perse), ma la firma di approvazione viene annullata. Va re-inviata + ri-approvata.                            |
-| `Generata`        | **Non disponibile**: prima usa "Annulla generazione" per cancellare i Booking, poi "Richiedi modifica" diventa attivo. Cadenza te lo segnala con un tooltip sul bottone. |
+**Annulla generazione** cancella le prenotazioni create e riporta il piano ad **Approvata**: serve, per esempio, prima di chiedere una modifica al docente o di sostituire il piano con un import.
 
-**Differenza con "Rifiuta"**: il rifiuto è una decisione definitiva e va motivata come tale (la proposta è incompatibile con i vincoli). "Richiedi modifica" è una **collaborazione**: stai chiedendo una correzione mirata, e il docente lo capisce dal banner.
+### 8.10 Richiedi modifica
 
-**Esempi pratici di motivazione**:
+Quando il piano è quasi corretto ma manca un dettaglio, invece di rifiutarlo usa **Richiedi modifica** (piano In attesa o Approvata). Si apre il dialog **Richiedi modifica al docente**: scrivi la motivazione (massimo 500 caratteri) e premi **Riporta in bozza**.
 
-- "Mancano 12 ore alla soglia 324h: aggiungi una fascia di 4h × 3 settimane."
-- "Aula 12 non disponibile più il martedì pomeriggio (corso jazz). Spostala su Aula 5 o cambia orario."
-- "Hai messo 5 giorni a settimana: rivedi in massimo 4 giorni come da CCNL."
-- "Sopra soglia (340h vs 324). Ottimo, ma riduci le ore o aggiorniamo la deroga: contattaci."
+| Stato di partenza       | Effetto                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| **In attesa**           | Torna in Bozza. Il docente vede un banner con la motivazione, corregge e invia di nuovo   |
+| **Approvata**           | Torna in Bozza: l'approvazione viene annullata e il piano va inviato e approvato di nuovo |
+| **Prenotazioni create** | Non disponibile: usa prima **Annulla generazione**                                        |
 
-Tutte le richieste di modifica passano per il **registro attività** (chi, quando, cosa). Il docente vede il banner rosso finché non re-invia.
+**Differenza con «Rifiuta»**: il rifiuto è una decisione sul piano, che non è compatibile con i vincoli. «Richiedi modifica» chiede una correzione mirata.
 
-### 8.5quater ⭐ Import Excel monte ore (admin)
+Esempi di motivazione:
 
-> Novità di maggio 2026. Permette all'admin di **caricare una proposta monte ore al posto del docente**, importando il template Excel pre-popolato. Utile quando il docente ha consegnato il piano cartaceo/PDF e tu vuoi inserirlo nel sistema senza creargli un account-fantasma o inviargli lo stesso file da compilare online.
+- "Mancano 12 ore alla soglia di 324: aggiungi una fascia di 4 ore per 3 settimane."
+- "L'Aula 12 non è più disponibile il martedì pomeriggio: scegli un altro orario."
+- "Hai messo 5 giorni a settimana: concentra le lezioni in massimo 4 giorni."
 
-<!-- TODO screenshot: bottone "Importa Excel" + dialog drop-zone con esito (docente, AA, fasce create, warnings) -->
+### 8.11 Import Excel
 
-#### Template Excel pre-popolato
+Puoi caricare il piano **al posto del docente**, per esempio quando lo ha consegnato su carta.
 
-Bottone **"Scarica template Excel"** nel pannello (`GET /api/admin/monte-ore/import-template.xlsx?academicYear=YYYY/YYYY`). Genera un file `.xlsx` con 5 fogli:
+#### Template
 
-| Foglio      | Contenuto                                                                                                                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Istruzioni  | Legenda colori e regole di compilazione                                                                                                                                                           |
-| Anagrafica  | Campi del docente. **Email è la chiave di lookup** — l'admin la pre-compila o il docente la inserisce                                                                                             |
-| Orario      | Griglia settimana × giorno per tutto l'AA. Sospensioni evidenziate in **rosso** (festività + sessioni d'esame, sia full_week sia singoli giorni). Fuori periodo di lezioni resta in grigio chiaro |
-| Sospensioni | Lista delle righe del foglio Orario marcate in rosso (festività + sessioni d'esame), con date e categoria                                                                                         |
-| Settimane   | Lista calendario settimane lavorative dell'AA (numero settimana, lunedì → sabato)                                                                                                                 |
+Nella pagina del calendario, **Scarica template Excel** genera un file per l'anno scelto con 5 fogli:
 
-> **Festività a cavallo di due settimane** (es. Pasqua: Ven Santo → Mar dell'Angelo, 5 giorni a cavallo di Lun-Sab): non riempiono mai una settimana intera in modalità full_week. Il template fa rendering **cella per cella in rosso** con label "Festa" / "Esame" e commento col nome — niente più giorni "persi". Settimane interamente sospese (es. Natale full week) restano renderizzate come riga unica merge con label "SOSPENSIONE: …".
+| Foglio            | Contenuto                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Istruzioni**    | Legenda dei colori e regole di compilazione                                                                             |
+| **Anagrafica**    | Dati del docente. **L'email è la chiave** con cui Cadenza trova il docente                                              |
+| **Orario**        | Griglia settimana × giorno per tutto l'anno. Festività e sessioni d'esame in rosso; fuori dal periodo lezioni in grigio |
+| **Sospensioni**   | Elenco delle chiusure segnate in rosso, con date e categoria                                                            |
+| **Tipi attività** | I tipi di attività utilizzabili                                                                                         |
 
-#### Compilazione (lato docente o admin)
+Le festività a cavallo di due settimane (come Pasqua) sono segnate in rosso cella per cella, con la scritta «Festa» o «Esame»; le settimane interamente chiuse sono una riga unica «SOSPENSIONE».
 
-Nel foglio **Orario**, ogni cella libera (non rossa) accetta una stringa nel formato:
+#### Compilazione
 
-```
-HH:MM-HH:MM
-```
-
-Per più fasce nello stesso giorno, separale con punto e virgola:
-
-```
-09:00-12:00; 14:00-17:00
-```
-
-Si può indicare un'aula opzionale fra parentesi (verrà letta come `roomHint`, ovvero un suggerimento testuale; **l'aula effettiva la assegna l'admin dopo**):
-
-```
-09:00-12:00 (Aula 12); 14:00-17:00 (Aula 5)
-```
-
-Il parser ignora celle che cadono in zone sospensione. Per segmenti malformati produce **warning non bloccanti** che vedi nell'esito del dialog.
+Nel foglio **Orario** ogni cella libera accetta un orario nel formato `HH:MM-HH:MM`. Più fasce nello stesso giorno si separano con il punto e virgola: `09:00-12:00; 14:00-17:00`. Tra parentesi puoi suggerire l'aula: `09:00-12:00 (Aula 12)`. È solo un suggerimento: l'aula definitiva la assegni tu in approvazione. Le celle nelle chiusure vengono ignorate; gli orari scritti male producono avvisi che non bloccano l'import.
 
 #### Caricamento
 
-Bottone **"Importa Excel"** nel pannello admin → apre `ImportExcelDialog` con drop-zone.
+Nella pagina del Monte Ore premi **Importa Excel**: si apre **Importa monte ore da Excel**. Trascina il file `.xlsx` (massimo 5 MB).
 
-- Validazione client: estensione `.xlsx` + max 5 MB.
-- Validazione server (`POST /api/admin/monte-ore/import`, multer memoryStorage, whitelist mime+ext): file/AA validi, ricerca `User` per email (inclusi soft-deleted).
-- Checkbox **"Sovrascrivi se esiste"** (default ON): se il docente ha già una proposta in `bozza`/`in attesa`/`rifiutata` per quell'AA, viene upsertata. Per gli stati `approvata`/`generata` serve `?force=true` (checkbox **"Forza sovrascrittura"** che compare al verificarsi del 409).
+- **Sovrascrivi proposta esistente** (attivo di default): se il docente ha già un piano in Bozza, In attesa o Rifiutata per quell'anno, viene sostituito.
+- Se il piano è già Approvata, compare l'avviso «Proposta in stato non sovrascrivibile» con l'opzione **Forza sovrascrittura** e il pulsante **Forza import**.
+- Un piano con **Prenotazioni create** non si sostituisce: usa prima **Annulla generazione** (§8.9).
+- Se l'email del foglio Anagrafica non corrisponde a nessun utente, compare «Email non trovata»: crea l'utente o correggi l'email.
 
-#### Risultato
+Il piano importato entra **In attesa**, con il badge **importata** nell'elenco e il riquadro **Origine** nel dettaglio (data e nome del file). Poi lo tratti come gli altri: assegni le aule e approvi (§8.9).
 
-L'import crea la proposta in stato **`submitted`** con:
+### 8.12 Richieste di variazione
 
-- `source = 'admin_import'`
-- `importedAt = NOW()`, `importedById = <id admin>`
-- `importSourceRef = <nome file>`
-- Schedule aggregato per `(dayOfWeek, startTime, endTime)`; `roomId = null` (l'admin assegna le aule dopo); `roomHint` come nota se presente fra parentesi.
+Dopo l'approvazione il docente cambia il piano solo con una richiesta di variazione. Una richiesta può contenere più modifiche: cancellare una lezione, aggiungerla nel calendario, cambiare orario o aula, spostarla o aggiungere una nuova data. Il piano resta valido fino alla tua decisione.
 
-Nel pannello le proposte importate hanno:
+Nella scheda **Richieste variazioni** (filtro: in attesa o tutte) la tabella mostra **Docente**, **Tipo**, **Cella**, **Note**, **Stato** e **Azioni**. Per le richieste decise vedi anche se l'email al docente è stata inviata al server SMTP o se l'invio è fallito.
 
-- **Badge "Importata"** sulla card lista
-- **Blocco "Origine"** nel `DetailDialog` con nome admin importatore, data e nome file sorgente
+Le azioni sono:
 
-#### Errori comuni
+- **Rivedi / modifica** — mostra la **Richiesta originale** e ti permette di cambiare le modifiche prima di approvarle (orario, aula, destinazione, cancellazioni, recuperi e aggiunte). Se cambi qualcosa, la motivazione è obbligatoria: premi **Modifica e approva**. Originale e soluzione finale restano nello storico.
+- **Approva** — applica la richiesta. Per una vecchia richiesta di nuovo giorno scegli prima l'**Aula assegnata**.
+- **Rifiuta** — lascia il piano invariato. Scrivi sempre una motivazione: viene mostrata al docente e senza motivazione il rifiuto non viene accettato.
 
-| HTTP | Cosa significa                                                 | Cosa fare                                                                                          |
-| ---- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 400  | File mancante / formato Excel non valido / AA non riconosciuto | Riprova con il template scaricato dalla **stessa pagina** (l'AA è incorporato)                     |
-| 400  | Email mancante nel foglio Anagrafica                           | Compila il campo Email — è la chiave di lookup                                                     |
-| 404  | Docente non trovato per quell'email                            | L'utente deve esistere nel sistema (anche soft-deleted va bene). Crea l'account o correggi l'email |
-| 409  | Conflitto stato (esiste già una proposta approvata/generata)   | Compare la checkbox **"Forza sovrascrittura"** nel dialog → ri-conferma per sovrascrivere          |
+La soluzione finale deve rispettare le ore del contratto, il calendario e i conflitti. Decisione, date, prenotazioni ed email al docente vengono salvate insieme: se qualcosa va storto la richiesta resta in attesa. Una richiesta basata su una versione superata del piano non si può approvare: rifiutala motivando e chiedi al docente di inviarne una nuova. Negli anni archiviati le richieste non si decidono.
 
-> **Workflow consigliato**: import → apri la proposta in tab Proposte → assegna le aule mancanti (le fasce hanno `roomId = null`) → Approva → Crea prenotazioni. Stesso ciclo delle proposte inviate direttamente dai docenti.
+Il docente vede quante richieste ha già usato rispetto al massimo annuale (§8.6).
 
-### 8.8 Calendario didattico (vista pubblica)
+### 8.13 Rivalidazione e storico
 
-Nella pagina docente `/monte-ore` c'è un bottone **"Calendario didattico"** che esporta in PDF/iCal:
+Un piano operativo viene segnato **da rivalidare** quando:
 
-- per il docente: il proprio piano annuale
-- per la Direzione (link admin): vista aggregata di tutto il monte ore del Conservatorio (incrocio aule × docenti)
+- una modifica al calendario tocca le sue date (§8.6);
+- cambi contratto, ore o esenzione del docente (§3.5).
 
-Utile da inviare al sindacato o alla segreteria per i registri di insegnamento.
+Il docente vede il motivo e, finché il piano non è rivalidato, non può chiedere variazioni. Apri il piano e usa **Rivalida piano e comunica al docente**: inserisci le modifiche necessarie e la motivazione. La rettifica amministrativa non consuma le richieste del docente.
 
-### 8.10bis ⭐ Deroga finestra di inserimento per il singolo docente (v1.6)
+I piani approvati prima della 1.17 conservano la soglia di ore in vigore allora fino alla rivalidazione; prenotazioni e decisioni non vengono cancellate.
 
-> Casistica tipica: la finestra Monte Ore istituzionale era 15 set – 15 ott. È il 10 novembre e un nuovo docente (subentro per sostituzione, contratto firmato a stagione iniziata) deve presentare la sua proposta. Non vuoi riaprire la finestra globale per tutti.
-
-Nel form _Modifica utente_ del singolo docente, accanto agli altri campi Monte Ore, compare ora il campo:
-
-| Campo                                 | Significato                                                                                                                                              |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Finestra Monte Ore aperta fino al** | Data (YYYY-MM-DD). Se valorizzata, **solo questo docente** può inviare/modificare la proposta fino a quella data, anche se la finestra globale è chiusa. |
-
-Quando il docente arriva a `/monte-ore` e fa "Invia al coordinatore", il sistema controlla nell'ordine:
-
-1. La finestra globale (`Settings → Finestra inserimento`) è aperta?
-2. Se no, il singolo docente ha una data di deroga `≥ oggi`?
-
-Se entrambe le risposte sono "no", la submit viene bloccata con messaggio chiaro. Altrimenti la proposta viene inviata regolarmente.
-
-**Quando usarla**:
-
-- Subentro contrattuale tardivo (es. nomine MIUR di novembre/gennaio)
-- Recupero su un docente che ha avuto un problema con la procedura
-- Anno accademico atipico (es. apertura ritardata, prolungamento)
-
-**Quando NON usarla**:
-
-- Se tutti i docenti sono in ritardo, **riapri la finestra globale** invece (è un'azione singola e più tracciabile).
-- Se la deroga serve per più di 2-3 docenti, valuta se la finestra istituzionale è dimensionata bene.
-
-Tutte le deroghe sono nel registro attività con utente, valore, motivazione testuale.
+Le email al docente passano dalla coda della posta con nuovi tentativi automatici. In **Impostazioni Server → Servizi → Coda email** controlli i messaggi accodati, inviati o falliti e li reinvii se serve (§12.2).
 
 ## 9. Inventario strumenti
 
@@ -1426,42 +1401,48 @@ URL: `/admin/analytics`
 
 ### 10.1 Layout
 
-In alto: bottoni **Export CSV** e **Export PDF** + filtro per data (dal–al). Sotto: 4 KPI tiles, una heatmap occupazione 7×24, una linea trend ultime 8 settimane, e i top 10 aule + top 10 utenti.
+In alto: bottoni **Esporta CSV** ed **Esporta PDF** e il filtro per date. Sotto: 4 indicatori, la mappa **Occupazione per fascia oraria**, il **Trend ultime 8 settimane**, la **Top 10 aule per ore** e la **Top 10 utenti per ore**.
 
 ### 10.2 Filtri
 
-| Elemento  | Default      |
-| --------- | ------------ |
-| Date from | Oggi - 30 gg |
-| Date to   | Oggi         |
-| Apply     | Refresh dati |
+| Elemento        | Default         |
+| --------------- | --------------- |
+| **Data inizio** | Oggi − 30 gg    |
+| **Data fine**   | Oggi            |
+| **Aggiorna**    | Ricarica i dati |
 
-### 10.3 KPI grid (4 card)
+Giorni e settimane si contano secondo il fuso orario dell'istituto.
 
-- **Confermate** — prenotazioni confermate nel periodo
-- **Auto-cancellate** — auto-cancellate per no-show o cutoff
-- **No-show %** — `auto-cancellate / (confermate + auto-cancellate) × 100`
+### 10.3 Indicatori (4 card)
+
+- **Prenotazioni confermate** — prenotazioni confermate nel periodo
+- **Auto-cancellate (no-show)** — prenotazioni annullate in automatico per mancato check-in
+- **Tasso no-show** — auto-cancellate / (confermate + auto-cancellate) × 100
 - **Totale create** — tutte le richieste, indipendentemente dallo stato finale
+
+Le prenotazioni eliminate non entrano nel conteggio delle auto-cancellate né nel totale.
 
 ### 10.4 Visualizzazioni
 
-- **Heatmap 7×24**: griglia giorno × ora, cella più scura = più prenotata (ti dice quando il Conservatorio è davvero pieno).
-- **Trend ultime 8 settimane**: ore prenotate per settimana ISO.
-- **Top 10 aule per ore**: bar chart orizzontale (le aule più richieste).
-- **Top 10 utenti per ore** (visibile solo agli admin, non condivisibile esternamente).
+- **Occupazione per fascia oraria**: griglia giorno × ora di inizio, cella più scura = più prenotazioni (ti dice quando il Conservatorio è davvero pieno).
+- **Trend ultime 8 settimane**: ore prenotate per settimana.
+- **Top 10 aule per ore**: le aule più richieste.
+- **Top 10 utenti per ore**: dati visibili solo agli amministratori, da non condividere all'esterno.
 
 ### 10.5 Export
 
-- **Export CSV** — file con i dati grezzi del periodo
-- **Export PDF** — formato A4 landscape, pronto da archiviare
+- **Esporta CSV** — file con i dati del periodo
+- **Esporta PDF** — formato A4 orizzontale, pronto da archiviare
 
-> Per la **trasparenza GDPR**: nei report esportati i dati utente nei top 10 sono anonimizzati per default. Spuntando "Includi nomi" la scelta viene tracciata nel registro attività.
+Se la sessione è scaduta, l'export ti riporta al login invece di mostrare un errore.
 
 ---
 
 ## 11. Annunci
 
 URL: `/admin/announcements`
+
+Gli utenti leggono gli annunci a loro destinati nella pagina **Annunci** (`/announcements`) del menu principale e, se lo scegli, ricevono anche un'email.
 
 ![Pagina Annunci — griglia di card con badge audience e azioni inline](screenshots/announcements-overview.png)
 
@@ -1490,14 +1471,14 @@ In header: bottone **+ Nuovo annuncio**. Sotto, una griglia di card animate. Ogn
 
 ### 11.2 Audience targeting
 
-| Tipo     | Esempio               | Visibilità                                                |
-| -------- | --------------------- | --------------------------------------------------------- |
-| Tutti    | —                     | Tutti gli utenti + display kiosk                          |
-| Ruolo    | `docente`             | Solo docenti                                              |
-| Corso    | `DCPL34 (Pianoforte)` | Studenti del corso indicato                               |
-| Edificio | `Edificio centrale`   | Solo display kiosk dell'edificio (non nel feed personale) |
+| Tipo     | Esempio               | Visibilità                                            |
+| -------- | --------------------- | ----------------------------------------------------- |
+| Tutti    | —                     | Tutti gli utenti + Infopoint                          |
+| Ruolo    | `docente`             | Solo docenti                                          |
+| Corso    | `DCPL34 (Pianoforte)` | Studenti del corso indicato                           |
+| Edificio | `Edificio centrale`   | Solo Infopoint dell'edificio (non nel feed personale) |
 
-Gli annunci **pinnati** finiscono anche nella rotazione del display kiosk pubblico nelle aule (vedi §12.7 per la configurazione globale del display).
+Gli annunci finiscono anche nella rotazione dell'Infopoint; puoi limitarla ai soli annunci pinnati (vedi §12.7).
 
 ---
 
@@ -1507,28 +1488,28 @@ URL: `/admin/server-settings`
 
 ### 12.0 Hub di navigazione macro/sub-tab
 
-La pagina è un **hub** organizzato in macro-tab in alto + sub-tab quando la macro è "Servizi":
+La pagina è organizzata in schede in alto, con sotto-schede nella scheda **Servizi**:
 
 ```
 Impostazioni Server
-├─ Servizi   ├─ Mail · Mail Outbox · Messaging · Backups · Export Excel
+├─ Servizi   ├─ Servizio Posta · Coda email · Bot messaging · Backup · Export Excel
 ├─ Aspetto
-├─ QR Codes
-├─ Display
-├─ Audit Log
+├─ QR Code
+├─ Infopoint
+├─ Registro Log
 └─ Moduli
 ```
 
-| Macro     | Sub-tab                                                 | Sezione manuale                          |
-| --------- | ------------------------------------------------------- | ---------------------------------------- |
-| Servizi   | Mail · Mail Outbox · Messaging · Backups · Export Excel | §12.1 · §12.2 · §12.3 · §12.4 · §12.4bis |
-| Aspetto   | (nessuna sub)                                           | §12.5                                    |
-| QR Codes  | (nessuna sub)                                           | §12.6                                    |
-| Display   | (nessuna sub)                                           | §12.7                                    |
-| Audit Log | (nessuna sub)                                           | §12.8                                    |
-| Moduli    | (nessuna sub)                                           | §12.9                                    |
+| Scheda       | Sotto-schede                                                        | Sezione manuale                          |
+| ------------ | ------------------------------------------------------------------- | ---------------------------------------- |
+| Servizi      | Servizio Posta · Coda email · Bot messaging · Backup · Export Excel | §12.1 · §12.2 · §12.3 · §12.4 · §12.4bis |
+| Aspetto      | —                                                                   | §12.5                                    |
+| QR Code      | —                                                                   | §12.6                                    |
+| Infopoint    | —                                                                   | §12.7                                    |
+| Registro Log | —                                                                   | §12.8                                    |
+| Moduli       | —                                                                   | §12.9                                    |
 
-### 12.1 Servizi → Mail (SMTP)
+### 12.1 Servizi → Servizio Posta (SMTP)
 
 ![Sotto-tab Servizi → Mail](screenshots/server-settings-servizi-mail.png)
 
@@ -1563,11 +1544,9 @@ Dropdown per selezionare un template della libreria (badge `OFF` se disabilitato
 
 Compili destinatario e tipo email (Generica · uno specifico template), clicchi **Invia test** e vedi il risultato sotto: ✅ verde se il messaggio è partito, ❌ rosso con dettaglio se ha fallito.
 
-### 12.2 Servizi → Mail Outbox
+### 12.2 Servizi → Coda email
 
-URL legacy: `/admin/mail-outbox` (ora sub-tab di Server Settings).
-
-![Sotto-tab Servizi → Mail Outbox — coda email, banner salute SMTP, retry e cleanup](screenshots/mail-outbox-overview.png)
+![Sotto-tab Servizi → Coda email — coda email, banner salute SMTP, retry e cleanup](screenshots/mail-outbox-overview.png)
 
 #### Banner di salute SMTP
 
@@ -1588,9 +1567,9 @@ Aggiornato ogni 30 secondi automaticamente.
 
 Le colonne sono: stato, tipo template, destinatario, oggetto, tentativi (`N / max`), quando (data inviata o prossimo tentativo), azioni: 🔄 **Riprova** (solo se "fallite") e 🗑 **Elimina**.
 
-### 12.3 Servizi → Messaging
+### 12.3 Servizi → Bot messaging
 
-![Sotto-tab Servizi → Messaging — adapter Telegram/WhatsApp/Signal/Email IMAP](screenshots/server-settings-servizi-messaging.png)
+![Sotto-tab Servizi → Bot messaging — adapter Telegram/WhatsApp/Signal/Email IMAP](screenshots/server-settings-servizi-messaging.png)
 
 Una card per ogni canale (**Telegram · WhatsApp · Signal · Email/IMAP**). Ognuna ha:
 
@@ -1601,38 +1580,46 @@ Una card per ogni canale (**Telegram · WhatsApp · Signal · Email/IMAP**). Ogn
 - Eventuale risultato dell'ultimo test (alert info/error)
 - Bottoni **Test** + **Salva**
 
-I parametri tecnici per ciascun canale (token, secret, webhook URL) sono spiegati passo-passo in `docs/BOT-MESSAGING.md`.
+#### Telegram: configurazione guidata
 
-### 12.4 Servizi → Backups
+La card Telegram mostra i **Passaggi per attivare il bot**, con lo stato di ciascuno:
 
-![Sotto-tab Servizi → Backups — scheduler, lista backup con restore e upload remoto](screenshots/server-settings-backups.png)
+1. Incolla il bot token ottenuto da @BotFather (`/newbot`). Un token scritto male blocca il salvataggio con un messaggio.
+2. **Salva** le impostazioni. Il webhook secret non si scrive a mano: Cadenza lo genera e lo gestisce da solo.
+3. Premi **Configura automaticamente**: Cadenza verifica il token, registra il collegamento con Telegram, pubblica i comandi (/help, /book, /list, /cancel, /check) e le descrizioni del bot. Il pulsante resta disattivato finché ci sono modifiche non salvate.
+4. Attiva il canale.
 
-#### Card "Scheduler"
+**Verifica webhook** interroga Telegram e mostra lo stato reale: «Webhook attivo e allineato», oppure un avviso se manca o punta a un indirizzo diverso. Ogni volta che cambi il token, salva e ripeti **Configura automaticamente**.
 
-Mostra: stato (Attivo/Disattivato), orario pianificato, prossimo run e — sotto — l'esito dell'**ultimo run** (✅ verde o ❌ rosso con dettaglio).
+### 12.4 Servizi → Backup
 
-Configurazione (in modalità modifica):
+![Sotto-tab Servizi → Backup — backup automatico, elenco dei backup e caricamento](screenshots/server-settings-backups.png)
 
-| Campo                     | Descrizione                         |
-| ------------------------- | ----------------------------------- |
-| Auto enabled              | Accendi/spegni il backup automatico |
-| Ora · Minuto pianificati  | A che ora locale parte              |
-| Quanti giornalieri tenere | 1–365                               |
-| Quanti settimanali tenere | 1–104                               |
-| Quanti mensili tenere     | 1–60                                |
-| Auto restart              | Riavvia il backend dopo un restore  |
+#### Card "Backup automatico"
 
-#### Card "Lista backup"
+Mostra: **Stato** (Attivo/Disabilitato), **Orario pianificato**, **Prossimo run** e l'esito dell'**ultimo run** (✓ con file e dimensione, oppure ✗ con il dettaglio dell'errore).
 
-Tabella con file, data, size, e azioni:
+Con **Modifica** apri le impostazioni:
 
-- 📥 **Download** — scarica il `.tar.gz`
-- 🔄 **Restore** (con conferma) — ripristina lo stato dell'istante in cui il backup è stato creato. Cadenza salva uno **snapshot pre-restore** prima di sovrascrivere, così puoi tornare indietro se ti accorgi di aver scelto il backup sbagliato. Il bottone "Riavvia backend" appare nella card di successo.
-- 🗑 **Delete** (con conferma)
+| Campo                              | Descrizione                                              |
+| ---------------------------------- | -------------------------------------------------------- |
+| **Backup automatico**              | Accendi/spegni lo snapshot all'orario pianificato        |
+| **Ora (0–23)** · **Minuto (0–59)** | A che ora parte                                          |
+| **Backup giornalieri**             | Quanti tenerne (1–365)                                   |
+| **Backup settimanali**             | Quanti tenerne (1–104)                                   |
+| **Backup mensili**                 | Quanti tenerne (1–60)                                    |
+| **Riavvio backend abilitato**      | Permette il pulsante di riavvio del backend dal pannello |
 
-In header: bottoni **+ Backup adesso** e **⤒ Upload** (per caricare un backup esterno).
+#### Card "Backup disponibili"
 
-> Per la procedura completa di backup, restore e off-site upload (S3, Hetzner Storage Box, rclone, GPG) vedi `docs/BACKUP.md`.
+Tabella con **File**, **Creato**, **Dimensione** e le azioni:
+
+- 📥 **Scarica** — scarica l'archivio del backup
+- 🗑 **Elimina** (con conferma)
+
+In header: **Backup adesso** e **Carica backup esterno**.
+
+> **Ripristino**: dalla 1.20 il ripristino **non si fa più dal pannello**. Il pulsante **Ripristina** è ancora visibile, ma risponde «Il ripristino è consentito solo a servizio offline.». Ripristinare mentre l'applicazione è in funzione non è sicuro: il personale tecnico deve fermare il servizio sul server e lanciare il ripristino da lì. Prima di sovrascrivere, la procedura salva in automatico uno snapshot dello stato attuale. Il database non viene mai ripristinato dai deploy.
 
 ### 12.4bis Servizi → Export Excel (business continuity)
 
@@ -1641,7 +1628,7 @@ Sotto-tab dentro **Servizi** che permette di **continuare a operare anche se Cad
 #### Cosa contiene il file
 
 - **Tab "Prenotazioni"** — lista flat di tutte le prenotazioni confermate dei prossimi N giorni (default 30): ID, Aula, Edificio, Utente, Ruolo, Inizio, Fine, Tipo, Stato.
-- **Tab "Griglia · `<nome sede>`"** — **una tab per ogni edificio**, replica fedele del Display kiosk: matrice aule × slot 30 minuti dalle 08:00 alle 21:00 del giorno corrente. Aule ordinate per piano e poi per nome (numeric-aware: "Aula 9" prima di "Aula 10"). Celle **colorate per tipo** (`studio_individuale` verde · `lezione` azzurro · `prova` ambra · `concerto` rosa · `altro` viola) e i blocchi che coprono più slot consecutivi appaiono come **una sola cella fusa** (proprio come i rettangoli del Display).
+- **Tab "Griglia · `<nome sede>`"** — **una tab per ogni edificio**, replica fedele dell'Infopoint: matrice aule × slot 30 minuti dalle 08:00 alle 21:00 del giorno corrente. Aule ordinate per piano e poi per nome (numeric-aware: "Aula 9" prima di "Aula 10"). Celle **colorate per tipo** (`studio_individuale` verde · `lezione` azzurro · `prova` ambra · `concerto` rosa · `altro` viola) e i blocchi che coprono più slot consecutivi appaiono come **una sola cella fusa** (proprio come i rettangoli dell'Infopoint).
 - **Tab "Info sync"** — quando è stato fatto l'ultimo export, durata, conteggio righe, finestra coperta.
 
 #### Pannello admin
@@ -1676,7 +1663,7 @@ Il backend scrive solo su disco locale. Per averlo sul telefono della portineria
 3. Esegui `sudo bash scripts/setup-rclone-sync.sh cadenza-cloud CadenzaBackup` — lo script crea la cartella `/var/cadenza/sync/` con i permessi giusti, verifica che il remote sia raggiungibile e installa un cron che sincronizza ogni 10 minuti.
 4. La portineria apre l'app OneDrive/Dropbox sul telefono e vede il file aggiornato.
 
-> Procedura completa passo-passo (con headless authorization per server senza browser, troubleshooting, frequenza vs freschezza): [docs/EXCEL_SYNC.md](EXCEL_SYNC.md).
+> La configurazione di `rclone` sul server è compito del personale tecnico.
 
 #### Direzione **volutamente** unidirezionale
 
@@ -1692,12 +1679,12 @@ Le modifiche fatte al foglio dal telefono **NON tornano in Cadenza** al ripristi
 
 Due card:
 
-- **Icona dell'app** — upload del logo brand (PNG/SVG). Il logo appare nella sidebar, sul login, sul display kiosk.
-- **Copyright** — testi che compaiono nel footer di tutte le pagine pubbliche e sul display kiosk.
+- **Icona dell'app** — upload del logo brand (PNG/SVG). Il logo appare nella sidebar, sul login e sull'Infopoint.
+- **Copyright** — testi che compaiono nel footer di tutte le pagine pubbliche e sull'Infopoint.
 
-### 12.6 QR Codes
+### 12.6 QR Code
 
-![Sotto-tab QR Codes — sicurezza check-in IP, generazione QR per aula](screenshots/server-settings-qrcodes.png)
+![Scheda QR Code — sicurezza check-in IP, generazione QR per aula](screenshots/server-settings-qrcodes.png)
 
 #### Card "Sicurezza check-in"
 
@@ -1720,12 +1707,12 @@ Sostituisce il vecchio toggle "Richiedi check-in" presente su ogni singola aula 
 
 La card mostra una tabella con:
 
-| Colonna                 | Contenuto                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Edificio                | Nome + codice + dot color                                                                                   |
-| Aule                    | Conteggio totale aule dell'edificio                                                                         |
-| Override individuali    | N. di aule che hanno un valore esplicito (`Forza ON` / `Forza OFF`) — il resto eredita dal default edificio |
-| **Check-in di default** | Switch on/off: applicato a tutte le aule **che non hanno override**                                         |
+| Colonna              | Contenuto                                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Edificio             | Nome + codice + dot color                                                                                   |
+| Aule                 | Conteggio totale aule dell'edificio                                                                         |
+| Override individuali | N. di aule che hanno un valore esplicito (`Forza ON` / `Forza OFF`) — il resto eredita dal default edificio |
+| **Check-in attivo**  | Switch on/off: applicato a tutte le aule **che non hanno override**                                         |
 
 Lo stato di una singola aula è quindi **a 3 valori** (vedi anche la colonna nel Form Aula in §5.4):
 
@@ -1750,6 +1737,8 @@ Lista delle aule con anteprima del cartello e i bottoni:
 - 📥 **Scarica** — cartello PNG ad alta risoluzione (1400×2000 pixel, 300 dpi), pronto da stampare e affiggere in aula
 - 🔄 **Rigenera** — genera un nuovo QR (i fogli stampati vecchi diventano inutili)
 
+![Cartello QR di un'aula, pronto per la stampa](screenshots/qr-code-aula.png)
+
 Il cartello include la cornice con angoli arrotondati, il logo caricato e la denominazione del Conservatorio. Sotto al QR compaiono sede, aula, codice e un avviso con triangolo: il check-in va effettuato entro l’intervallo configurato dalla piattaforma (`GHOST_GRACE_MINUTES`, attualmente 15 minuti di default) dall’inizio della prenotazione. Se si cambia questo intervallo, scarica e ristampa i cartelli per aggiornare l’avviso.
 
 In header:
@@ -1757,11 +1746,11 @@ In header:
 - **Scarica tutti (ZIP)** — un unico file `qr-aule-AAAA-MM-GG.zip` con i cartelli PNG di tutte le aule, in una cartella per sede (nome file: nome aula e, se presente, codice tra parentesi). Se un'aula non ha ancora un QR, ne viene creato uno; i QR già esistenti **non** vengono rigenerati, quindi i cartelli già affissi restano validi. Se non ci sono aule configurate il download risponde con errore «Nessuna aula configurata». Dalla singola aula resta disponibile **Scarica PNG per la stampa**.
 - **Rigenera tutti** — operazione di emergenza (es. dopo un incidente di sicurezza): invalida tutti i cartelli stampati.
 
-### 12.7 Display Kiosk (admin)
+### 12.7 Infopoint (display kiosk)
 
-![Sotto-tab Display kiosk — rotazione edifici, concerti, annunci, privacy](screenshots/server-settings-display.png)
+![Scheda Infopoint — rotazione edifici, concerti, annunci](screenshots/server-settings-display.png)
 
-Pagina di configurazione globale dello schermo `/display` esposto al pubblico nelle aule.
+Scheda **Infopoint**: configurazione globale dello schermo pubblico `/display` esposto nei corridoi.
 
 #### Card "Rotazione prenotazioni"
 
@@ -1804,7 +1793,7 @@ Se lo slug non matcha alcun edificio (es. typo nell'URL), Cadenza ricade automat
 | Numero massimo    | Da 0 a 50 (`0` = tutti) |
 | Intervallo (sec)  | Da 5 a 600              |
 
-⭐ Da v1.15 il rendering delle slide concerto è arricchito: chip colorato per **tipologia evento** (concerto/saggio/masterclass/conferenza/lezione aperta), **sub-headline descrittiva** sotto al titolo e **bandierina lingua** per eventi internazionali. Vedi §7.4 per la gestione della scheda concerto e l'elenco delle tipologie con i relativi colori chip.
+Le slide concerto mostrano un chip colorato per **tipologia evento** (concerto/saggio/masterclass/conferenza/lezione aperta), **sub-headline descrittiva** sotto al titolo e **bandierina lingua** per eventi internazionali. Vedi §7.4 per la gestione della scheda concerto e l'elenco delle tipologie con i relativi colori chip.
 
 #### Card "Annunci"
 
@@ -1818,25 +1807,25 @@ In fondo: bottone **Salva** (disabilitato se non hai modificato nulla).
 
 > **Anteprima**: il pulsante in header apre `/display` in nuova scheda — utile per verificare la rotazione in tempo reale dopo aver salvato.
 
-### 12.8 Audit Log
+### 12.8 Registro Log
 
-![Sotto-tab Audit Log — tabella eventi con filtri action/target/actor/date](screenshots/server-settings-audit-log.png)
+![Scheda Registro Log — tabella eventi con filtri action/target/actor/date](screenshots/server-settings-audit-log.png)
 
-URL: `/admin/audit-log` (sub-tab di Server Settings; rinominato in "Registro Log" per distinguerlo dal "Registro attività" operativo di §7.2).
+URL: `/admin/audit-log` — scheda **Registro Log** di Impostazioni Server, da non confondere con il **Registro attività** operativo di §7.2. Le voci non sono modificabili: ognuna è agganciata alla precedente, così una manomissione si può scoprire. Dalla 1.23.2 la catena resta corretta anche con molte operazioni contemporanee.
 
 #### Filtri
 
-- **Action**: tutti · POST · PUT · PATCH · DELETE
-- **Target Type**: tipo oggetto interessato (utente, prenotazione, regola, ecc.)
-- **Actor ID**: ID dell'admin
-- **Date From / To**: range temporale
-- **Path Search**: testo libero sulla path API
+- **Azione**: tutte · POST (creazione) · PUT / PATCH (modifica) · DELETE (eliminazione)
+- **Entità**: tipo di oggetto interessato (utente, prenotazione, regola, ecc.)
+- **ID utente**: l'utente che ha fatto l'operazione
+- **Da / A**: intervallo di date
+- **Path**: testo libero sull'indirizzo dell'operazione
 
-Bottoni **Apply** / **Reset** (Reset visibile solo se ci sono filtri attivi).
+Bottoni **Applica** / **Reset** (Reset visibile solo se ci sono filtri attivi).
 
 #### Tabella
 
-50 righe per pagina. Colonne: quando, attore (nome + email), action (badge mono colorato), target, path, status code (verde se OK, rosso se ≥400).
+50 righe per pagina. Colonne: **Quando**, **Utente** (nome + email), **Azione**, **Entità**, **Path**, **Status** (verde se l'operazione è riuscita, rosso se è fallita).
 
 **Click sulla riga** → si espande mostrando il payload, la risposta, l'IP e lo User-Agent.
 
@@ -1846,20 +1835,35 @@ Per conformità GDPR i record dell'audit log oltre i **730 giorni** vengono rimo
 
 ### 12.9 Moduli
 
-![Sotto-tab Moduli — toggle Monte Ore e Prestito strumenti per nascondere voci sidebar](screenshots/server-settings-moduli.png)
+![Sotto-tab Moduli — interruttori Monte Ore e Prestito strumenti](screenshots/server-settings-moduli.png)
 
-Card con due interruttori:
+Card **Moduli attivabili** con un interruttore per modulo:
 
-| Modulo                 | Effetto                                                               |
-| ---------------------- | --------------------------------------------------------------------- |
-| **Monte Ore docenti**  | Nasconde le voci `/monte-ore` (utente) e `/admin/monte-ore` (sidebar) |
-| **Prestito strumenti** | Nasconde `/instruments`, `/my-loans`, `/admin/instruments`            |
+| Modulo                 | Cosa succede quando lo disattivi                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Monte Ore docenti**  | Spariscono le voci **Monte ore** e **Gestione Monte Ore**; le pagine del Monte Ore mostrano «Monte Ore — non attivo»           |
+| **Prestito strumenti** | Spariscono **Strumenti**, **I miei prestiti** e **Inventario strumenti**; le pagine mostrano «Prestito strumenti — non attivo» |
 
-> **Importante**: i toggle sono **puramente di presentazione**. Il backend resta sempre attivo:
->
-> - I dati esistenti **non vengono cancellati**
-> - Le rotte API continuano a funzionare (deep-link, integrazioni esterne, bookmark)
-> - Riattivando il modulo i link tornano subito visibili
+La modifica vale subito, senza salvare altro. Disattivare un modulo **blocca davvero le sue funzioni**, non solo i link: un utente che apre una pagina del modulo, anche da un segnalibro, vede l'avviso che la Direzione l'ha disattivato.
+
+> I dati esistenti **non vengono mai cancellati**. Riattivando il modulo, link e pagine tornano subito disponibili con tutti i dati.
+
+## 12bis. Stato sistema
+
+URL: `/admin/ops` — voce di sidebar **Stato sistema**.
+
+È la pagina da aprire per prima quando «qualcosa non va»: riassume lo stato del server e si aggiorna da sola ogni 10 secondi (oppure con **Aggiorna**). Le card sono:
+
+- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, versione di Node.
+- **Database** — connessioni (attive, inattive, ferme in una transazione, con l'avviso «Possibile lock»), dimensione del database e tabelle con più righe.
+- **Coda email** — email in attesa, fallite, inviate e da rivedere (vedi §12.2).
+- **Backup** — ultimo backup, dimensione e numero di backup presenti (vedi §12.4).
+- **Scheduler interni** — i lavori automatici (promemoria di prenotazioni e prestiti, pulizia dei dati scaduti, invio della posta, backup, export Excel) con lo stato **OK**, **In ritardo**, **Disabilitato** o **Errore** e l'ultimo errore.
+- **Query lente** — le richieste al database più lente delle ultime 24 ore. «Nessuna query lenta registrata. Buon segno.»
+
+Se una card è rossa o un lavoro è «In ritardo» da tempo, avvisa il personale tecnico.
+
+---
 
 ---
 
@@ -1871,7 +1875,7 @@ URL: `/admin/integrations/isidata` — oppure dialog modale dalla pagina Utenti 
 
 #### Step 1: Upload
 
-Trascini il file `.xlsx`, `.xls` o `.csv` nella drop area (oppure clicchi per scegliere). Sotto, una textarea collassabile permette di forzare un mapping personalizzato delle colonne quando i nomi nel file sono diversi da quelli standard (vedi §13.3).
+Trascini il file `.xlsx`, `.xls` o `.csv` nella drop area (oppure clicchi per scegliere). Se i nomi delle colonne del file sono diversi da quelli standard, nell'anteprima puoi correggere il riconoscimento delle colonne (vedi §13.3).
 
 #### Step 2: Anteprima (preview)
 
@@ -1897,9 +1901,7 @@ L'import è in **due fasi distinte**, per dare a chi lo lancia il tempo di rived
 
 I nuovi utenti nascono in stato **`pending`** (vanno approvati esplicitamente dalla pagina Approvazioni). Gli utenti orfani non vengono mai cancellati fisicamente: solo `isActive=false` con nota "Non più presente nell'export Isidata del YYYY-MM-DD". Riapparire in un export futuro li riattiva.
 
-### 13.3 ⭐ Mapping UI guidata (v1.5.1)
-
-> **Novità v1.5.1**: niente più JSON da scrivere a mano. Il mapping per istituto si fa con dropdown nella stessa pagina della preview.
+### 13.3 Mapping guidato delle colonne
 
 Quando carichi un file Isidata, Cadenza tenta un **auto-mapping** confrontando gli header del file con i nomi noti (`Numero Matricola → externalId`, `Email Istituzionale → email`, ecc.). Sopra la preview compare ora una card **"Mapping colonne"** con:
 
@@ -1917,7 +1919,7 @@ Sotto la card 3 bottoni:
 
 > **Nota**: il mapping salvato vive nel **browser dell'admin che l'ha creato**, non sul server. Se più admin lavorano su Isidata da PC diversi, conviene allinearsi sul layout del file Isidata.
 
-### 13.4 ⭐ Soglie di sicurezza pre-apply (v1.5.1)
+### 13.4 Soglie di sicurezza prima dell'applicazione
 
 Prima di permetterti di premere _Applica import_, Cadenza calcola il **rapporto tra utenti che verranno disattivati e utenti totali collegati a Isidata** e mostra un banner sopra il diff:
 
@@ -1931,19 +1933,23 @@ Prima di permetterti di premere _Applica import_, Cadenza calcola il **rapporto 
 
 <!-- TODO screenshot: banner rosso critical "Soglia disattivazioni > 20%" con seconda checkbox -->
 
-### 13.5 ⭐ Auto-mapping campi avanzati (v1.5.1)
+### 13.5 Riconoscimento automatico di contratto e corso
 
 #### 13.5.1 Tipo contratto docenti → `User.contractType`
 
 Il campo Isidata "Qualifica" / "Ruolo" / "Tipo Contratto" viene mappato automaticamente sul campo Cadenza `User.contractType`, con i seguenti valori:
 
-| Valore Isidata (case-insensitive)                       | `User.contractType` Cadenza | Soglia Monte Ore default |
-| ------------------------------------------------------- | --------------------------- | ------------------------ |
-| `titolare`, `ruolo`, `ordinario`                        | `titolare`                  | **324 h** (CCNL)         |
-| `contratto orario`, `co.co.co.`, `precario`, `incarico` | `contratto_orario`          | `null` (da impostare)    |
-| `supplente`, `supplenza`, `sostituto`, `temporaneo`     | `supplente`                 | `null` (da impostare)    |
+| Testo nel file (maiuscole indifferenti)                       | Tipologia in Cadenza | Ore Monte Ore               |
+| ------------------------------------------------------------- | -------------------- | --------------------------- |
+| contiene `tempo definito` (anche «titolare a tempo definito») | Tempo definito       | fino a **162 h**            |
+| contiene `collabora`, `co.co.co.` o `cococo`                  | Collaborazione       | da inserire nel form utente |
+| contiene `titolare`, `ordinario` o `cattedra`                 | Titolare             | **324 h**                   |
+| contiene `orario` o `a contratto`                             | Contratto orario     | da inserire nel form utente |
+| comincia con `supp` o contiene `supplen`                      | Supplente            | da inserire nel form utente |
 
-Per `contratto_orario` e `supplente`, l'admin dovrà poi inserire manualmente la soglia monte ore individuale dal form utente (sezione "Monte Ore — Override individuale", vedi §3.7 e §8.10). Il valore `null` significa "soglia da concordare", non "soglia zero".
+Le regole si applicano in quest'ordine: «titolare a tempo definito» diventa quindi Tempo definito. Un testo che non corrisponde a nessuna riga lascia il contratto invariato. Per Collaborazione, Contratto orario e Supplente inserisci poi le ore individuali dal form utente (sezione «Monte Ore — Tipo contratto e override individuale», vedi §3.5 e §8.3): finché mancano, il Monte Ore del docente lo segnala.
+
+> Gli **amministratori** non vengono mai modificati dall'import, nemmeno se email o matricola corrispondono a una riga del file: la riga compare fra gli avvisi. Se alcune righe non si possono salvare (per esempio l'email di un utente cancellato), l'import salva tutte le altre e ti mostra quali righe ha scartato e perché.
 
 #### 13.5.2 Lookup `courseCode` → `Course`
 
@@ -1953,7 +1959,7 @@ Se la colonna `courseCode` del file Isidata contiene un codice corso esistente i
 - **Codice sconosciuto** (es. `XXX99`): nel diff compare un **soft warning** ambra accanto alla riga ("Codice corso non riconosciuto, lo studente verrà creato senza assegnazione corso"). **Non blocca** l'apply: lo studente entra in Cadenza con `courseId=null` e l'admin potrà assegnarlo manualmente dopo dalla pagina Utenti.
 - **Codice presente in più corsi** (raro, ma capita con i Conservatorio che riusano codici tra dipartimenti): preferisce il corso `active=true` più recente. Riporta il match nel diff per trasparenza.
 
-### 13.6 ⭐ Diff "ultimi 2 run" (v1.5.1)
+### 13.6 Confronto con l'import precedente
 
 Nella **cronologia dei run** di import Isidata (sezione bassa della pagina), ogni run ha ora un bottone **Confronta con precedente** (icona ⟷ _GitCompare_). Cliccandolo si apre un dialog che confronta riga per riga gli utenti coinvolti nei due ultimi run, raggruppando le differenze in 4 sezioni colorate:
 
@@ -1972,18 +1978,16 @@ Usi tipici:
 
 <!-- TODO screenshot: dialog "Confronta con precedente" con 4 sezioni colorate e badge counter per sezione -->
 
-> Per la procedura dettagliata (creazione export Isidata, esempi di mapping per ogni Conservatorio, audit trail) vedi `docs/INTEGRATIONS-ISIDATA.md`.
-
 ---
 
 ## 14. Operazioni periodiche e best practice
 
 ### 14.1 All'inizio dell'anno accademico (settembre)
 
-1. Aggiorna le impostazioni Monte Ore: nuove date anno + finestre.
-2. Inserisci tutte le sospensioni del calendario didattico (festività + ferie + sessioni esami).
-3. Apri la finestra inserimento proposte.
-4. Notifica i docenti via Annuncio o email diretta.
+1. Monte Ore: controlla l'anno accademico che Cadenza ha preparato in **Bozza** (oppure creane uno con **Crea nuovo anno accademico…**), verifica date e finestra di invio e premi **Pubblica anno** (§8.4, §8.6).
+2. Completa le sospensioni (ferie, ponti, feste locali) e le sessioni d'esame (§8.7, §8.8).
+3. Controlla il contratto di ogni docente nel form utente, soprattutto le collaborazioni (§3.5, §8.3).
+4. Se serve, usa **Avvia** perché i docenti vedano subito il nuovo anno (§8.5). Notifica i docenti con un Annuncio.
 5. Importa anagrafica studenti aggiornata (Isidata o CSV manuale).
 6. Verifica che le aule in ristrutturazione siano marcate come non prenotabili.
 7. Aggiorna le quote stagionali (es. orario serale 18–22).
@@ -1991,21 +1995,21 @@ Usi tipici:
 ### 14.2 Settimanale
 
 - **Lunedì mattina**: controlla _Approvazioni_ (badge sidebar) → approva/rifiuta in batch.
-- **Mercoledì mattina**: controlla le _Variazioni Monte Ore_ → approva/rifiuta.
+- **Mercoledì mattina**: controlla le _Richieste variazioni_ del Monte Ore e i piani da rivalidare (§8.12, §8.13).
 - **Venerdì pomeriggio**: controlla _Statistiche_ → individua aule sotto-utilizzate o utenti con no-show seriali.
-- **Giornaliero**: occhio al banner SMTP nella _Mail Outbox_ — se diventa rosso, controlla le mail rimbalzate.
+- **Giornaliero**: occhio al banner SMTP nella _Coda email_ e alla pagina _Stato sistema_ (§12bis) — se diventano rossi, controlla posta e scheduler.
 
 ### 14.3 Mensile
 
-- Esporta backup off-site (oltre allo Storage Box automatico — copia su un disco fisico in cassaforte come ulteriore garanzia).
-- Audit log review (filtra azioni di delete e cambio ruolo del mese).
+- Scarica un backup recente e conservane una copia fuori dal server (per esempio su un disco in cassaforte).
+- Controlla il _Registro Log_ (filtra eliminazioni e cambi di ruolo del mese) e che tutti gli amministratori abbiano la verifica in due passaggi attiva (§3.8bis).
 - Aggiornamento policy se cambia normativa (Garante / AgID).
 
 ### 14.4 Annuale
 
 - Rivedi le quote (le abitudini di prenotazione cambiano).
-- Esporta tutti i Monte Ore approvati come PDF per archivio amministrativo.
-- Restore test da backup (esercizio di disaster recovery — vedi `docs/DISASTER_RECOVERY.md`).
+- A fine anno accademico archivia l'anno concluso (**Archivia anno**, §8.4).
+- Chiedi al personale tecnico una prova di ripristino da backup su un server di prova (§12.4).
 
 ---
 
@@ -2021,13 +2025,14 @@ Il messaggio di errore che riceve l'utente indica esattamente quale regola è st
 
 ### "Le prenotazioni Monte Ore non appaiono nel calendario"
 
-1. Verifica che la proposta sia in stato **Generata** (non solo "Approvata").
-2. Apri la proposta dal `/admin/monte-ore` → sezione "Slot generati" → controlla che siano materializzati.
-3. Se la proposta è ferma su "Approvata", c'è stato un errore di sovrapposizione nella generazione: leggi il report nel campo "Note generation" per capire quale slot ha bloccato il batch.
+1. Apri il piano in **Gestione Monte Ore → Proposte** e controlla lo stato.
+2. Se è **In attesa**, non è ancora stato approvato: usa **Verifica aule e approva** (§8.9).
+3. Se è **Approvata**, le prenotazioni non sono state create: usa **Crea prenotazioni dal monte ore**. Ogni fascia deve avere un'aula.
+4. Se è **Prenotazioni create** ma mancano alcune date, controlla le sospensioni e le sessioni d'esame (§8.7, §8.8): le date sospese non hanno prenotazioni.
 
 ### "Il backup notturno non parte"
 
-1. `Impostazioni Server → Servizi → Backups` → verifica l'ultimo run.
+1. `Impostazioni Server → Servizi → Backup` → verifica l'ultimo run (oppure la card Backup di **Stato sistema**).
 2. Se errore, leggi il dettaglio (Storage Box raggiungibile? Spazio sufficiente?).
 3. Esegui un backup manuale per validare il setup.
 
@@ -2053,12 +2058,12 @@ C'è un cooldown configurato sul ruolo dell'utente (§6.1). Se è troppo alto pe
 
 Lo studente ha un'altra prenotazione confermata in **un'altra aula** in quella fascia oraria. È normale che Cadenza lo blocchi (un utente non può essere in due posti). Cerca tra le sue prenotazioni nel registro, cancella quella "fantasma" e la nuova si sblocca.
 
-### "Banner Mail Outbox rosso — SMTP non raggiungibile"
+### "Banner Coda email rosso — SMTP non raggiungibile"
 
-1. `Impostazioni Server → Servizi → Mail` → riapri il **Test invio** e leggi il dettaglio dell'errore.
+1. `Impostazioni Server → Servizi → Servizio Posta` → riapri il **Test invio** e leggi il dettaglio dell'errore.
 2. Verifica se c'è un typo nell'host (Cadenza segnala automaticamente `smpt.` come ambra).
 3. Se ancora fallisce, controlla firewall / credenziali.
-4. Le mail accumulate restano nella coda con stato "fallite": dopo aver sistemato SMTP, vai in **Mail Outbox** e clicca **Riprova** su ogni riga (oppure chiedi al tecnico di farlo a script).
+4. Le mail accumulate restano nella coda con stato "fallite": dopo aver sistemato SMTP, vai in **Coda email** e clicca **Riprova** su ogni riga.
 
 ### "Ho cancellato un corso AFAM per errore — al riavvio del backend non torna"
 
@@ -2068,36 +2073,35 @@ Lo studente ha un'altra prenotazione confermata in **un'altra aula** in quella f
 2. Inserisci codice, nome, livelli.
 3. Salva.
 
-### "Un docente a contratto orario non può inviare la sua proposta Monte Ore"
+### "Un docente non riesce a inviare il piano Monte Ore"
 
-Vede l'errore "ore sotto la soglia" (es. "324 ore richieste") oppure "giorni fuori range"? Molto probabilmente non hai ancora impostato la **deroga individuale** per quel docente. Vai su `/admin/users` → modifica del docente → sezione **"Monte Ore — Tipo contratto"** e configura la soglia personalizzata. Vedi §3.7 e §8.10 per i dettagli.
+Il docente vede sulla sua pagina cosa blocca l'invio. I casi tipici:
 
-### "Un docente reclama che le sue ore Monte Ore sono sotto la soglia"
+- **Ore diverse da quelle del contratto**: controlla il contratto nel form utente (§3.5). Per una collaborazione o un contratto orario servono le ore individuali; per un titolare il totale deve essere esattamente 324.
+- **Fuori dalla finestra di invio**: controlla **Apertura / Chiusura invio docenti** nel calendario didattico (§8.6).
+- **Anno in Bozza o archiviato**: pubblicalo (§8.4).
+- **Vincoli giornalieri o 2-4 giorni a settimana**: il docente deve correggere il piano, oppure lo esenti dal form utente se il contratto lo giustifica.
 
-1. Apri la sua proposta in `/admin/monte-ore`.
-2. Verifica il totale ore generato (sezione "Slot generati").
-3. Se sotto soglia, eventuali sospensioni valide possono averlo decurtato: confronta con la lista sospensioni attive.
-4. Eventualmente concedi una "deroga" inserendo un valore custom nei settings della proposta.
+### "Un docente non può più chiedere variazioni"
+
+Controlla se il piano è **da rivalidare** (§8.13): finché non lo rivalidi, le variazioni sono bloccate. Altrimenti il docente ha esaurito il **Max richieste variazione / anno** (§8.6): puoi alzarlo nel calendario didattico.
+
+### "Un amministratore non riesce più a usare le funzioni di amministrazione"
+
+- Se il messaggio parla di **verifica in due passaggi**, l'admin deve attivarla da **Profilo** (§3.8bis).
+- Se il messaggio è «Account in attesa di approvazione» o «rifiutato», un altro admin deve approvarlo dalla pagina **Utenti** (§3.9).
 
 ---
 
 ## Documenti correlati
 
 - [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — architettura tecnica per il personale IT
-- [`docs/SECURITY.md`](SECURITY.md) — sicurezza, GDPR, 2FA, audit log
-- [`docs/DEPLOY.md`](DEPLOY.md) — deploy in produzione
-- [`docs/BACKUP.md`](BACKUP.md) — strategia di backup e restore
-- [`docs/SSO.md`](SSO.md) — configurazione SSO Google / Microsoft
-- [`docs/BOT-MESSAGING.md`](BOT-MESSAGING.md) — integrazione Telegram / WhatsApp / Signal
-- [`docs/INTEGRATIONS-ISIDATA.md`](INTEGRATIONS-ISIDATA.md) — sincronizzazione Isidata
-- [`docs/AUDIT_QUALITA_PRODUZIONE.md`](AUDIT_QUALITA_PRODUZIONE.md) — note tecniche di rilascio (changelog dettagliato)
-- [`docs/DISASTER_RECOVERY.md`](DISASTER_RECOVERY.md) — runbook di disaster recovery
-- [`docs/MONTE_ORE_DEROGA_CONTRATTO_ORARIO.md`](MONTE_ORE_DEROGA_CONTRATTO_ORARIO.md) — dettaglio progettuale deroga monte ore
+- [`docs/install.md`](install.md) — installazione e deploy
+- [`docs/ANNI_ACCADEMICI.md`](ANNI_ACCADEMICI.md) — preparazione degli anni accademici
+- [`docs/AUDIT_QUALITA_PRODUZIONE.md`](AUDIT_QUALITA_PRODUZIONE.md) — note tecniche di rilascio
+- [`CHANGELOG.md`](../CHANGELOG.md) — elenco completo delle modifiche per versione
 - [`docs/screenshots/README.md`](screenshots/README.md) — istruzioni per generare gli screenshot del manuale
 
 ---
 
-_Cadenza · Manuale Amministratore v1.6.0 · 14 maggio 2026 · Danilo Russo, docente del Conservatorio._
-_v1.6.0: magic-link "primo accesso" automatico dopo import Isidata (mail di benvenuto agli utenti creati, niente più CSV con password in chiaro), wizard import esteso a ESSE3 (Suite Studenti CINECA) con logo proprio, manuale Studente in-app riservato per ruolo, dashboard "vedi tutti" su prenotazioni di tutti gli utenti (proprie in evidenza, altrui read-only), audit TZ completo (sistema robusto anche su VPS UTC), CI matrice TZ (Europe/Rome + UTC), pagina dedicata quando un provider OAuth non è configurato, ottimizzazioni perf (anti N+1 + indici DB compositi + rimozione middleware morti). Cambiamento dettagli in `CHANGELOG.md`._
-_v1.5.1: macro pagina "Gestione prenotazioni" (3 tab: Regole / Tipi / Approvazioni — §6bis), Isidata con mapping UI guidata (§13.3), soglie di sicurezza pre-apply (§13.4), import `contractType` + lookup `courseCode→Course` (§13.5), diff "ultimi 2 run" (§13.6). 4 nuove suite di test stabilità — vedi `docs/TESTING.md`._
-_v1.5: pulizia delle parti tecniche (API, codici errore, SQL, comandi shell), eliminazione dei mockup ASCII duplicati, semplificazione dei form e del linguaggio, aggiornamento delle nuove feature (Eccezioni con scope per aula §6.3, toggle calendario 1/3 giorni §2). I contenuti per il personale IT sono stati spostati nei documenti tecnici di riferimento (`SECURITY.md`, `AUDIT_QUALITA_PRODUZIONE.md`, `ARCHITECTURE.md`)._
+_Cadenza · Manuale Amministratore v1.23.2 · 10 dicembre 2026 · Danilo Russo, docente del Conservatorio._

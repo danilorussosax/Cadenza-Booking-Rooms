@@ -334,16 +334,16 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/integrations.js",
-      "line": 86
+      "line": 100
     },
     {
       "method": "POST",
       "path": "/api/admin/integrations/esse3-csv/preview",
       "access": "admin",
       "module": null,
-      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "middleware": ["authenticate", "requireRole(admin)", "uploadFile"],
       "file": "backend/routes/integrations.js",
-      "line": 79
+      "line": 93
     },
     {
       "method": "POST",
@@ -352,16 +352,16 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/integrations.js",
-      "line": 78
+      "line": 92
     },
     {
       "method": "POST",
       "path": "/api/admin/integrations/isidata-csv/preview",
       "access": "admin",
       "module": null,
-      "middleware": ["authenticate", "requireRole(admin)", "multerMiddleware"],
+      "middleware": ["authenticate", "requireRole(admin)", "uploadFile"],
       "file": "backend/routes/integrations.js",
-      "line": 71
+      "line": 85
     },
     {
       "method": "GET",
@@ -370,7 +370,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/integrations.js",
-      "line": 91
+      "line": 105
     },
     {
       "method": "GET",
@@ -379,7 +379,7 @@
       "module": null,
       "middleware": ["authenticate", "requireRole(admin)"],
       "file": "backend/routes/integrations.js",
-      "line": 165
+      "line": 179
     },
     {
       "method": "GET",
@@ -1123,7 +1123,7 @@
       "module": null,
       "middleware": ["passwordResetRequestLimiter", "validator"],
       "file": "backend/routes/auth.js",
-      "line": 699
+      "line": 720
     },
     {
       "method": "GET",
@@ -1141,7 +1141,7 @@
       "module": null,
       "middleware": ["λ"],
       "file": "backend/routes/auth.js",
-      "line": 649
+      "line": 678
     },
     {
       "method": "GET",
@@ -1222,7 +1222,7 @@
       "module": null,
       "middleware": [],
       "file": "backend/routes/auth.js",
-      "line": 661
+      "line": 686
     },
     {
       "method": "GET",
@@ -1231,7 +1231,7 @@
       "module": null,
       "middleware": ["λ"],
       "file": "backend/routes/auth.js",
-      "line": 668
+      "line": 693
     },
     {
       "method": "POST",
@@ -1249,7 +1249,7 @@
       "module": null,
       "middleware": ["passwordResetConfirmLimiter", "validator×2"],
       "file": "backend/routes/auth.js",
-      "line": 801
+      "line": 822
     },
     {
       "method": "GET",
@@ -1258,7 +1258,7 @@
       "module": null,
       "middleware": ["passwordResetConfirmLimiter"],
       "file": "backend/routes/auth.js",
-      "line": 778
+      "line": 799
     },
     {
       "method": "GET",
@@ -1330,7 +1330,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/bookings/checkIn.js",
-      "line": 21
+      "line": 22
     },
     {
       "method": "DELETE",
@@ -3044,7 +3044,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/gdpr.js",
-      "line": 259
+      "line": 264
     },
     {
       "method": "POST",
@@ -3053,7 +3053,7 @@
       "module": null,
       "middleware": ["authenticate"],
       "file": "backend/routes/gdpr.js",
-      "line": 290
+      "line": 295
     },
     {
       "method": "POST",
@@ -3062,7 +3062,7 @@
       "module": null,
       "middleware": ["authenticate", "gdprLimiter"],
       "file": "backend/routes/gdpr.js",
-      "line": 188
+      "line": 189
     },
     {
       "method": "GET",
@@ -3071,7 +3071,7 @@
       "module": null,
       "middleware": ["authenticate", "requireApproved", "gdprLimiter"],
       "file": "backend/routes/gdpr.js",
-      "line": 75
+      "line": 76
     },
     {
       "method": "GET",
@@ -3164,7 +3164,7 @@
     "backend/routes/bookings/checkIn.js": {
       "services": [],
       "models": ["Booking", "Building", "Institute", "Room"],
-      "lib": ["checkInPolicy", "network"]
+      "lib": ["access", "checkInPolicy", "network"]
     },
     "backend/routes/bookings/concerts.js": {
       "services": ["storage"],
@@ -3230,7 +3230,7 @@
         "User",
         "UserConsent"
       ],
-      "lib": ["access", "domainError", "logger"]
+      "lib": ["access", "auditActions", "domainError", "logger"]
     },
     "backend/routes/groupRoleMap.js": {
       "services": [],

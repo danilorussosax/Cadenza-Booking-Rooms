@@ -679,8 +679,10 @@ async function submitPlan(userId, year) {
 
 /**
  * import Excel → submitted (admin). Stessi campi di snapshot dell'invio a
- * mano. Il piano importato è validato solo per i contratti exact/maximum: un
- * import sotto soglia 'minimum' resta ammesso e lo corregge la revisione.
+ * mano. Il piano importato è validato per intero solo per i contratti
+ * exact/maximum: un import sotto soglia 'minimum' resta ammesso e lo corregge
+ * la revisione. Valgono sempre: solo docenti, giorni settimanali 2-4 (salvo
+ * esenzione del contratto), nessuna sostituzione di un piano già generato.
  */
 async function importPlanAsSubmitted({
   teacher,
@@ -696,7 +698,24 @@ async function importPlanAsSubmitted({
   force = false,
 }) {
   const slotService = require('./monteOreSlotService');
+  if (teacher.role !== 'docente')
+    fail(
+      `L'email ${teacher.email} del foglio Anagrafica appartiene a un utente con ruolo «${teacher.role}»: il Monte Ore si importa solo per i docenti`,
+      'IMPORT_USER_NOT_TEACHER',
+    );
   return transact(async (t) => {
+    const rule = await resolveAnnualThreshold(teacher.id, academicYear, { transaction: t });
+    // Stessa regola dell'invio (validatePlan), controllata prima di scrivere:
+    // per i contratti 'minimum' la validazione completa è saltata e il
+    // conteggio finiva nel vincolo del modello (errore Sequelize grezzo).
+    const days = new Set(schedules.map((s) => s.dayOfWeek)).size;
+    if (!rule.bypassDayConstraint && (days < 2 || days > 4))
+      fail(
+        `Il file prevede lezioni in ${days} ${days === 1 ? 'giorno' : 'giorni'} della settimana: il piano richiede da 2 a 4 giorni settimanali`,
+        'WORKING_DAYS_OUT_OF_RANGE',
+        400,
+        { days },
+      );
     const now = new Date();
     const importFields = {
       status: STATUS.SUBMITTED,
@@ -721,8 +740,14 @@ async function importPlanAsSubmitted({
     });
     if (!created) {
       if (!overwrite) fail('Proposta già esistente per questo docente e AA', 'ALREADY_EXISTS', 409);
+      // Un piano con prenotazioni generate non si sostituisce, nemmeno con
+      // force: lo sblocco passa da «Annulla generazione», che gestisce le
+      // prenotazioni create. 400 e non 409: il 409 propone «Forza import».
       if (proposal.status === STATUS.GENERATED)
-        fail('Annulla la generazione prima di sostituire il piano via import', 'INVALID_STATE');
+        fail(
+          'Il piano ha già le prenotazioni create: l’import non lo sostituisce, nemmeno con «Forza sovrascrittura». Usa prima «Annulla generazione» sul piano, poi ripeti l’import',
+          'IMPORT_PLAN_GENERATED',
+        );
       // Oltre draft/submitted/rejected serve force=true per non sovrascrivere lavoro approvato.
       if (!rules.isImportReplaceable(proposal.status) && !force)
         fail(
@@ -760,7 +785,6 @@ async function importPlanAsSubmitted({
     );
     await slotService.recomputeTotals(proposal.id, { transaction: t });
     const plan = await loadPlan(proposal.id, t);
-    const rule = await resolveAnnualThreshold(teacher.id, academicYear, { transaction: t });
     const validated =
       rule.mode === 'exact' || rule.mode === 'maximum'
         ? await validatePlan(plan, expandRooms(plan, plan.slots), {

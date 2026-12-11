@@ -3,7 +3,8 @@
 const { Booking, Room, Building, Institute } = require('../../models');
 const { authenticate } = require('../../middleware/auth');
 const { extractClientIp, isIpInCidrList, normalizeIp } = require('../../lib/network');
-const { isCheckInRequired, windowFor, phaseFor } = require('../../lib/checkInPolicy');
+const { isCheckInRequired, qrProofError, windowFor, phaseFor } = require('../../lib/checkInPolicy');
+const { isAdmin } = require('../../lib/access');
 const { dayjs, CHECKIN_EARLY_MINUTES, GHOST_GRACE_MINUTES } = require('./shared');
 
 module.exports = function registerCheckIn(router) {
@@ -13,9 +14,9 @@ module.exports = function registerCheckIn(router) {
   //     - status === 'confirmed'
   //     - now è in [startTime - CHECKIN_EARLY_MINUTES, startTime + GHOST_GRACE_MINUTES]
   //     - non ancora confermato
-  //     - body.qrToken (se fornito) matcha Room.qrToken corrente — invalida i QR
-  //       stampati prima dell'ultima rigenerazione. Se assente, accettato per
-  //       compat con flow manuale (pulsante "Conferma presenza" senza scansione).
+  //     - body.qrToken matcha Room.qrToken corrente (il QR affisso all'aula) —
+  //       invalida i QR stampati prima dell'ultima rigenerazione. Obbligatorio
+  //       per chi non è admin approvato (lib/checkInPolicy.qrProofError).
   //     - se Institute.checkInRequireInstituteNetwork=true, l'IP del client deve
   //       cadere in Institute.instituteNetworkCidrs.
   router.post('/:id/checkin', authenticate, async (req, res) => {
@@ -56,17 +57,23 @@ module.exports = function registerCheckIn(router) {
       });
     }
 
-    // Validazione token QR (se fornito): se il token non matcha quello corrente
-    // dell'aula, il QR è obsoleto (rigenerato dopo la stampa).
-    const providedToken =
-      req.body && typeof req.body.qrToken === 'string' ? req.body.qrToken.trim() : null;
-    if (providedToken) {
-      if (!roomMeta || !roomMeta.qrToken || roomMeta.qrToken !== providedToken) {
-        return res.status(400).json({
-          error: "QR-code non valido o scaduto: chiedere all'admin di stampare il QR aggiornato",
-          code: 'CHECKIN_INVALID_QR_TOKEN',
-        });
-      }
+    // Prova di presenza: il token del QR affisso all'aula. Chi non è admin
+    // approvato non può confermare senza averlo inquadrato; un token diverso da
+    // quello corrente indica un QR obsoleto (rigenerato dopo la stampa).
+    const qrError = qrProofError(roomMeta, req.body?.qrToken, {
+      allowWithoutQr: isAdmin(req.user),
+    });
+    if (qrError === 'CHECKIN_QR_REQUIRED') {
+      return res.status(403).json({
+        error: "Per confermare la presenza inquadra il QR-code affisso all'aula",
+        code: 'CHECKIN_QR_REQUIRED',
+      });
+    }
+    if (qrError === 'CHECKIN_INVALID_QR_TOKEN') {
+      return res.status(400).json({
+        error: "QR-code non valido o scaduto: chiedere all'admin di stampare il QR aggiornato",
+        code: 'CHECKIN_INVALID_QR_TOKEN',
+      });
     }
 
     // Validazione rete d'istituto (se abilitata).

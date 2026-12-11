@@ -5,7 +5,7 @@ import { monteOreApi, type MonteOreSchedule, type SchedulePayload } from '@/api/
 import { roomsApi } from '@/api/rooms';
 import { httpErrorMessage } from '@/lib/api';
 import { invalidateMonteOreYearAndSlots } from '@/lib/invalidation';
-import { scheduleToForm } from '@/lib/monteOreSchedule';
+import { SCHEDULE_DAYS, scheduleToForm } from '@/lib/monteOreSchedule';
 import { qk } from '@/lib/queryKeys';
 import { sortRoomsCrossBuilding } from '@/lib/sortRooms';
 import type { BookingType } from '@/types';
@@ -114,7 +114,7 @@ export function ScheduleDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                {SCHEDULE_DAYS.map((d) => (
                   <SelectItem key={d} value={String(d)}>
                     {DAYS_IT[d]}
                   </SelectItem>

@@ -1,8 +1,28 @@
-# Screenshot del Manuale Amministratore
+# Screenshot dei manuali
 
-Questa cartella ospita gli screenshot referenziati da `docs/MANUALE_ADMIN.md`.
+Questa cartella ospita gli screenshot citati dai manuali `docs/MANUALE_ADMIN.md`, `MANUALE_DOCENTE.md` e `MANUALE_STUDENTE.md`. Il test `frontend/tests/lib/manuali.test.ts` verifica che ogni immagine citata esista e che i link interni dei manuali puntino a un titolo.
 
-## Generazione automatica
+## Manuali in PDF
+
+Il Markdown dei manuali è l'unica sorgente: la pagina Aiuto dell'app lo mostra così com'è, e `scripts/build-manuali.mjs` ne ricava i PDF con pandoc e Typst, nello stile del manuale di StaffScore (`docs/manuale/stile.typ`, font in `docs/manuale/fonts/`).
+
+```bash
+brew install pandoc typst          # una volta (la CI usa pandoc 3.10 e Typst 0.15.1)
+node scripts/build-manuali.mjs     # → docs/manuale/output/Cadenza-manuale-{admin,docente,studente}.pdf
+```
+
+La CI genera gli stessi PDF a ogni push (job «Manuali · PDF», artefatto `manuali-pdf`).
+
+## Screenshot su dati finti (studente, docente, lista d'attesa, check-in, QR)
+
+`e2e/screenshots-manuali.mjs` avvia da solo il backend E2E con dati finti, crea lo scenario e scatta `booking-pending.png`, `waitlist-offer.png`, `instruments-catalog.png`, `announcements.png`, `checkin-page.png`, `qr-code-aula.png` e `users-m365-group-gate.png`:
+
+```bash
+npm run build                      # il backend E2E serve il frontend compilato
+node e2e/screenshots-manuali.mjs
+```
+
+## Screenshot dell'amministratore
 
 Lo script `e2e/screenshots.mjs` automatizza la generazione di tutti gli screenshot
 loggandosi come admin tramite Playwright.

@@ -10,9 +10,11 @@
  *   - ghostCutoff(now?)             → Date: startTime < cutoff ⇒ finestra chiusa
  *   - isGhost(booking, now?)        → boolean (per lo sweep di auto-cancel)
  *   - isCheckInRequired(room, b?)   → boolean (cascata Room → Building)
+ *   - qrProofError(room, token, o?) → null | codice d'errore (prova di presenza)
  * Tutte pure: `now` è iniettabile (Date | number | dayjs), default = adesso.
  * Le soglie sono lette da lib/config.js (validate, con tetto), mai da process.env.
  */
+const crypto = require('crypto');
 const { getConfig } = require('./config');
 
 const CANDIDATE_LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
@@ -98,8 +100,37 @@ function isGhost(booking, now) {
   return isCheckInRequired(booking.room);
 }
 
+function sameSecret(a, b) {
+  const ba = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+/**
+ * Prova di presenza al check-in: il token del QR affisso all'aula.
+ *
+ *   - token assente (o vuoto) → 'CHECKIN_QR_REQUIRED', salvo `allowWithoutQr`
+ *     (admin approvato, deciso dal chiamante con lib/access.isAdmin)
+ *   - token fornito → deve coincidere con `room.qrToken` corrente, per tutti:
+ *     altrimenti 'CHECKIN_INVALID_QR_TOKEN' (QR rigenerato dopo la stampa)
+ *
+ * @param {object|null} room  aula caricata con lo scope `withQrToken`
+ * @param {unknown} providedToken  valore grezzo del body (`qrToken`)
+ * @param {{ allowWithoutQr?: boolean }} [opts]
+ * @returns {null | 'CHECKIN_QR_REQUIRED' | 'CHECKIN_INVALID_QR_TOKEN'}
+ */
+function qrProofError(room, providedToken, { allowWithoutQr = false } = {}) {
+  const token = typeof providedToken === 'string' ? providedToken.trim() : '';
+  if (!token) return allowWithoutQr ? null : 'CHECKIN_QR_REQUIRED';
+  if (!room || !room.qrToken || !sameSecret(room.qrToken, token)) {
+    return 'CHECKIN_INVALID_QR_TOKEN';
+  }
+  return null;
+}
+
 module.exports = {
   isCheckInRequired,
+  qrProofError,
   thresholds,
   windowFor,
   phaseFor,

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/auth';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
-import { isAdminUser } from '@/lib/roles';
+import { isApprovedUser } from '@/lib/roles';
 
 export default function PendingApproval() {
   const { user, refreshUser, logout, loading } = useAuth();
@@ -19,7 +19,7 @@ export default function PendingApproval() {
 
   const handleRefresh = async () => {
     const u = await refreshUser();
-    if (u && (isAdminUser(u) || u.status === 'approved')) {
+    if (isApprovedUser(u)) {
       void navigate('/dashboard', { replace: true });
     }
   };
