@@ -88,7 +88,10 @@ jobs:
     # principale gira su SQLite in-memory: questi test sono "skipped" lì e
     # vengono eseguiti separatamente qui.
     name: Backend · Postgres-only tests
-    runs-on: ubuntu-latest
+    # 24.04: ha il client PostgreSQL 16 come il server del servizio. Su
+    # ubuntu-latest il pg_dump è più recente e scrive parametri (es.
+    # transaction_timeout, dalla 17) che il server 16 rifiuta al ripristino.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -127,6 +130,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Client PostgreSQL 16 (stessa versione del server)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          /usr/lib/postgresql/16/bin/pg_dump --version
+          echo "PG_DUMP_PATH=/usr/lib/postgresql/16/bin/pg_dump" >> "$GITHUB_ENV"
+          echo "PSQL_PATH=/usr/lib/postgresql/16/bin/psql" >> "$GITHUB_ENV"
 
       - name: Run Postgres-only tests
         run: npx vitest run postgres.test.js tests/integration/excludeConstraint.test.js tests/integration/monteOreWorkflow.test.js tests/integration/release120.test.js tests/integration/academicYearLifecycle.test.js
