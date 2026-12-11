@@ -78,6 +78,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
 // Deps sono le dipendenze delle rotte.
@@ -167,7 +168,9 @@ func moduleGuard(next http.Handler) http.Handler {
 		if err != nil {
 			return err
 		}
-		if !enabled {
+		// Entitlement: il modulo deve essere anche acquistato dall'istituto
+		// (registro); il flag dell'admin da solo non basta.
+		if !tenancy.ModuleEnabledInContext(r.Context(), tenancy.ModuleMonteOre, enabled) {
 			return apierror.New(codeModuleDisabled, msgModuleDisabled,
 				apierror.WithStatus(http.StatusNotFound), apierror.WithExtra("module", "monteOre"))
 		}

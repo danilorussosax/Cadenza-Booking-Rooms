@@ -140,7 +140,7 @@ func TestIntegrazioneCheckInSettingsCallerIP(t *testing.T) {
 			t.Fatal(err)
 		}
 		rec := httptest.NewRecorder()
-		apierror.JSONFallback(mux).ServeHTTP(rec, req.WithContext(reqctx.WithTenantDB(req.Context(), conn)))
+		apierror.JSONFallback(mux).ServeHTTP(rec, req.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(req.Context()), conn)))
 		conn.Release()
 		want := `{"checkInRequireInstituteNetwork":true,"instituteNetworkCidrs":["10.0.0.0/8"],"callerIp":` + c.want + `}`
 		if rec.Code != http.StatusOK || rec.Body.String() != want {

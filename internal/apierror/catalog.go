@@ -16,7 +16,8 @@ import "slices"
 
 // v2Only sono i codici introdotti dalla 2.0, assenti nel backend Node.
 var v2Only = map[Code]string{
-	CodeMethodNotAllowed: "405 JSON per i metodi non ammessi su una rotta /api esistente (la 1.x risponde con HTML)",
+	CodeMethodNotAllowed:  "405 JSON per i metodi non ammessi su una rotta /api esistente (la 1.x risponde con HTML)",
+	CodeModuleNotEntitled: "403 di PUT /api/structure/module-settings: l'admin prova ad attivare un modulo che l'istituto non ha acquistato (entitlement del registro)",
 }
 
 // internalOnly sono i codici che non hanno (e non devono avere) una

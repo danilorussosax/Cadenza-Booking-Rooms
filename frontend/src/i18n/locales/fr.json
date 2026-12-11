@@ -2036,6 +2036,7 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Les administrateurs doivent garder l'authentification à deux facteurs activée.",
       "TOKEN_REVOKED": "Session expirée : veuillez vous reconnecter.",
       "MODULE_DISABLED": "Module non activé pour cette installation.",
+      "MODULE_NOT_ENTITLED": "Ce module n’est pas inclus dans l’offre de l’établissement : il ne peut pas être activé.",
       "ORIGIN_FORBIDDEN": "Origine de la requête non autorisée.",
       "TOO_MUCH_CONTENTION": "Trop d’opérations simultanées : réessayez dans un instant.",
       "ACCOUNT_LOCKED": "Compte temporairement bloqué après trop de tentatives échouées.",

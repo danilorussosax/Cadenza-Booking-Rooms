@@ -6,6 +6,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
 // Impostazioni sul primo istituto (il "singleton" della 1.x):
@@ -22,14 +23,16 @@ type moduleSettingsJSON struct {
 var errInstituteNotConfigured = apierror.HTTP(http.StatusNotFound, msgInstituteNotConfigure)
 
 // updateModuleSettings è PUT /api/structure/module-settings: accetta solo i
-// booleani sotto le colonne del registry e ignora il resto. I moduli
-// restano raggiungibili lato server: i flag servono al menu (nella 1.x
-// invalidano anche la cache di moduleGuard, che la 2.0 non ha ancora).
+// booleani sotto le colonne del registry e ignora il resto. Attivare un
+// modulo che l'istituto non ha acquistato (entitlement del registro) è un
+// 403 MODULE_NOT_ENTITLED; spegnerlo è sempre ammesso. La risposta riporta i
+// valori effettivi, come GET /module-settings.
 func (wr *writer) updateModuleSettings(w http.ResponseWriter, r *http.Request) error {
 	b, err := readBody(w, r)
 	if err != nil {
 		return err
 	}
+	tenant, _ := tenancy.FromContext(r.Context())
 	var out moduleSettingsJSON
 	err = inTx(r.Context(), func(q *tenantdb.Queries) error {
 		old, err := q.LockFirstInstitute(r.Context())
@@ -40,12 +43,18 @@ func (wr *writer) updateModuleSettings(w http.ResponseWriter, r *http.Request) e
 		valid := false
 		for _, m := range []struct {
 			column string
+			key    string
 			dst    *bool
 		}{
-			{"moduleMonteOreEnabled", &row.ModuleMonteOreEnabled},
-			{"moduleInstrumentLoansEnabled", &row.ModuleInstrumentLoansEnabled},
+			{"moduleMonteOreEnabled", tenancy.ModuleMonteOre, &row.ModuleMonteOreEnabled},
+			{"moduleInstrumentLoansEnabled", tenancy.ModuleInstrumentLoans, &row.ModuleInstrumentLoansEnabled},
 		} {
 			if v, ok := boolOf(b[m.column]); ok {
+				if v && !tenant.Entitled(m.key) {
+					return apierror.New(apierror.CodeModuleNotEntitled,
+						"Modulo non incluso nel piano dell'istituto",
+						apierror.WithStatus(http.StatusForbidden), apierror.WithExtra("module", m.key))
+				}
 				*m.dst = v
 				valid = true
 			}
@@ -59,7 +68,7 @@ func (wr *writer) updateModuleSettings(w http.ResponseWriter, r *http.Request) e
 		} else if saved, err = q.UpdateInstitute(r.Context(), updateInstituteParams(row)); err != nil {
 			return err
 		}
-		out = moduleSettingsJSON{saved.ModuleMonteOreEnabled, saved.ModuleInstrumentLoansEnabled}
+		out = effectiveModuleSettings(r, saved.ModuleMonteOreEnabled, saved.ModuleInstrumentLoansEnabled)
 		return nil
 	})
 	if err != nil {

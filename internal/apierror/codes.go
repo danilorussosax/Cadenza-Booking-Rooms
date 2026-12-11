@@ -134,6 +134,7 @@ const (
 	CodeMethodNotAllowed              Code = "METHOD_NOT_ALLOWED"
 	CodeMinIntervalViolated           Code = "MIN_INTERVAL_VIOLATED"
 	CodeModuleDisabled                Code = "MODULE_DISABLED"
+	CodeModuleNotEntitled             Code = "MODULE_NOT_ENTITLED"
 	CodeMonteOreMissingRoom           Code = "MONTE_ORE_MISSING_ROOM"
 	CodeMonteOreNotApproved           Code = "MONTE_ORE_NOT_APPROVED"
 	CodeNotBlockKind                  Code = "NOT_BLOCK_KIND"
@@ -367,6 +368,7 @@ var allCodes = []Code{
 	CodeMethodNotAllowed,
 	CodeMinIntervalViolated,
 	CodeModuleDisabled,
+	CodeModuleNotEntitled,
 	CodeMonteOreMissingRoom,
 	CodeMonteOreNotApproved,
 	CodeNotBlockKind,

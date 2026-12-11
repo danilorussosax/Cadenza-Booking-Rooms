@@ -78,7 +78,7 @@ func newExtraEnv(t *testing.T, seed ...string) *writeEnv {
 			return
 		}
 		defer conn.Release()
-		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(r.Context(), conn)))
+		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(r.Context()), conn)))
 	}))
 	t.Cleanup(srv.Close)
 	return &writeEnv{pool: pool, srv: srv, uploads: uploads}

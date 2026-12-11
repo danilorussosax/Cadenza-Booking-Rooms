@@ -127,7 +127,7 @@ func newEnv(t *testing.T, seed ...string) *testEnv {
 	structureapi.Register(mux, structureapi.Deps{Authenticate: fakeAuthenticate})
 	handler := apierror.JSONFallback(mux)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(r.Context(), db)))
+		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(r.Context()), db)))
 	}))
 	t.Cleanup(srv.Close)
 	return &testEnv{pool: pool, db: db, srv: srv}

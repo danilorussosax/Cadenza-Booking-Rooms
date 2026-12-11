@@ -117,7 +117,7 @@ func (e *ambiente) nuovoIstituto(t *testing.T, id, seed string) *istituto {
 	if _, err := pool.Exec(context.Background(), seed); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	tn, err := tenancy.New(tenancy.Spec{ID: id, Slug: "ist-" + id[len(id)-2:], Status: tenancy.StatusActive})
+	tn, err := tenancy.New(tenancy.Spec{ID: id, Slug: "ist-" + id[len(id)-2:], Status: tenancy.StatusActive, Modules: tenancy.EntitlementKeys()})
 	if err != nil {
 		t.Fatal(err)
 	}

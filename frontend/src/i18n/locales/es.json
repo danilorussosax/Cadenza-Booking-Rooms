@@ -2036,6 +2036,7 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Los administradores deben mantener activada la verificación en dos pasos.",
       "TOKEN_REVOKED": "Sesión no válida: inicia sesión de nuevo.",
       "MODULE_DISABLED": "Módulo no activo en esta instalación.",
+      "MODULE_NOT_ENTITLED": "Este módulo no está incluido en el plan del instituto: no se puede activar.",
       "ORIGIN_FORBIDDEN": "Origen de la solicitud no autorizado.",
       "TOO_MUCH_CONTENTION": "Demasiadas operaciones simultáneas: inténtalo de nuevo en un momento.",
       "ACCOUNT_LOCKED": "Cuenta bloqueada temporalmente por demasiados intentos fallidos.",

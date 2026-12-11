@@ -68,6 +68,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/loan"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
 // Deps sono le dipendenze delle rotte.
@@ -171,7 +172,8 @@ func ModuleGuard(next http.Handler) http.Handler {
 		case err != nil:
 			return err
 		}
-		if !enabled {
+		// Entitlement: il modulo deve essere anche acquistato dall'istituto.
+		if !tenancy.ModuleEnabledInContext(r.Context(), tenancy.ModuleInstrumentLoans, enabled) {
 			return configkit.WriteJSON(w, http.StatusNotFound, struct {
 				Error  string `json:"error"`
 				Code   string `json:"code"`

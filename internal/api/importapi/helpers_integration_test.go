@@ -220,7 +220,7 @@ func newGoServer(t *testing.T, pool *pgxpool.Pool) *goServer {
 			return
 		}
 		defer conn.Release()
-		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(r.Context(), conn)))
+		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(r.Context()), conn)))
 	}))
 	t.Cleanup(g.srv.Close)
 	return g

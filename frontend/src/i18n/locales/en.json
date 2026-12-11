@@ -2036,6 +2036,7 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Administrators must keep two-factor authentication enabled.",
       "TOKEN_REVOKED": "Session no longer valid: please sign in again.",
       "MODULE_DISABLED": "Module not enabled for this installation.",
+      "MODULE_NOT_ENTITLED": "This module is not included in the institute's plan and cannot be enabled.",
       "ORIGIN_FORBIDDEN": "Request origin not allowed.",
       "TOO_MUCH_CONTENTION": "Too many simultaneous operations: try again in a moment.",
       "ACCOUNT_LOCKED": "Account temporarily locked after too many failed attempts.",

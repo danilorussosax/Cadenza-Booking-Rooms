@@ -171,7 +171,7 @@ func NewGoEnv(t *testing.T, register func(mux *http.ServeMux, authenticate func(
 			return
 		}
 		defer conn.Release()
-		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(r.Context(), conn)))
+		handler.ServeHTTP(w, r.WithContext(reqctx.WithTenantDB(testpg.WithEntitledTenant(r.Context()), conn)))
 	}))
 	t.Cleanup(srv.Close)
 	return &GoEnv{Pool: pool, Srv: srv}

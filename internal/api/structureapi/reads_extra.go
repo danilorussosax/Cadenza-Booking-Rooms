@@ -553,7 +553,8 @@ func normalizeIP(ip string) string {
 }
 
 // moduleSettings è GET /api/structure/module-settings (admin): un booleano
-// per modulo del registry.
+// per modulo del registry. Il valore è quello effettivo: flag dell'admin AND
+// entitlement dell'istituto nel registro (tenancy.ModuleEnabledInContext).
 func moduleSettings(w http.ResponseWriter, r *http.Request) error {
 	q, err := queries(r)
 	if err != nil {
@@ -566,17 +567,30 @@ func moduleSettings(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, moduleSettingsJSON{inst.ModuleMonteOreEnabled, inst.ModuleInstrumentLoansEnabled})
+	return writeJSON(w, effectiveModuleSettings(r, inst.ModuleMonteOreEnabled, inst.ModuleInstrumentLoansEnabled))
+}
+
+// effectiveModuleSettings applica l'entitlement del registro ai flag
+// dell'admin: un modulo non acquistato risulta sempre spento.
+func effectiveModuleSettings(r *http.Request, monteOre, instrumentLoans bool) moduleSettingsJSON {
+	ctx := r.Context()
+	return moduleSettingsJSON{
+		ModuleMonteOreEnabled:        tenancy.ModuleEnabledInContext(ctx, tenancy.ModuleMonteOre, monteOre),
+		ModuleInstrumentLoansEnabled: tenancy.ModuleEnabledInContext(ctx, tenancy.ModuleInstrumentLoans, instrumentLoans),
+	}
 }
 
 // moduleInfoJSON è una voce del registry pubblico dei moduli
-// (publicRegistry di services/moduleFlags.js).
+// (publicRegistry di services/moduleFlags.js). Available è della 2.0: dice
+// se l'istituto ha acquistato il modulo (entitlement del registro); se è
+// false l'admin non può attivarlo.
 type moduleInfoJSON struct {
 	Key            string `json:"key"`
 	Column         string `json:"column"`
 	Label          string `json:"label"`
 	Description    string `json:"description"`
 	DefaultEnabled bool   `json:"defaultEnabled"`
+	Available      bool   `json:"available"`
 }
 
 // moduleRegistry sono i moduli attivabili, con i testi della 1.x.
@@ -594,7 +608,13 @@ var moduleRegistry = func() apierror.HandlerFunc {
 		},
 	}
 	return func(w http.ResponseWriter, r *http.Request) error {
-		return writeJSON(w, map[string]any{"modules": modules})
+		t, _ := tenancy.FromContext(r.Context())
+		out := make([]moduleInfoJSON, len(modules))
+		for i, m := range modules {
+			m.Available = t.Entitled(m.Key)
+			out[i] = m
+		}
+		return writeJSON(w, map[string]any{"modules": out})
 	}
 }()
 

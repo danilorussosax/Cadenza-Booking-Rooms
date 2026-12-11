@@ -2036,6 +2036,7 @@
       "TWO_FA_REQUIRED_FOR_ADMIN": "Administratoren müssen die Zwei-Faktor-Authentifizierung aktiviert lassen.",
       "TOKEN_REVOKED": "Sitzung nicht mehr gültig: bitte erneut anmelden.",
       "MODULE_DISABLED": "Modul für diese Installation nicht aktiviert.",
+      "MODULE_NOT_ENTITLED": "Dieses Modul ist nicht im Tarif des Instituts enthalten und kann nicht aktiviert werden.",
       "ORIGIN_FORBIDDEN": "Herkunft der Anfrage nicht zugelassen.",
       "TOO_MUCH_CONTENTION": "Zu viele gleichzeitige Vorgänge: bitte gleich nochmals versuchen.",
       "ACCOUNT_LOCKED": "Konto wegen zu vieler Fehlversuche vorübergehend gesperrt.",

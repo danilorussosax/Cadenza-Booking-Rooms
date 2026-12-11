@@ -145,7 +145,8 @@ func moduleGuard(next http.Handler) http.Handler {
 		case err != nil:
 			return err
 		}
-		if !enabled {
+		// Entitlement: il modulo deve essere anche acquistato dall'istituto.
+		if !tenancy.ModuleEnabledInContext(r.Context(), tenancy.ModuleMonteOre, enabled) {
 			return configkit.WriteJSON(w, http.StatusNotFound, struct {
 				Error  string `json:"error"`
 				Code   string `json:"code"`

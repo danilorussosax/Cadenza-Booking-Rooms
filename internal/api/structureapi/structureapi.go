@@ -337,7 +337,12 @@ func getPublicInstituteInfo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, map[string]any{"institute": newPublicInstituteInfo(row)})
+	// I flag dei moduli che il frontend usa per il menu sono quelli
+	// effettivi: flag dell'admin AND entitlement del registro.
+	info := newPublicInstituteInfo(row)
+	eff := effectiveModuleSettings(r, info.ModuleMonteOreEnabled, info.ModuleInstrumentLoansEnabled)
+	info.ModuleMonteOreEnabled, info.ModuleInstrumentLoansEnabled = eff.ModuleMonteOreEnabled, eff.ModuleInstrumentLoansEnabled
+	return writeJSON(w, map[string]any{"institute": info})
 }
 
 // getPublicInstituteSummary è GET /api/public/institute: solo id, nome,

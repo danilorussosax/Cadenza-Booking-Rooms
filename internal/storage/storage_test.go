@@ -29,7 +29,7 @@ const (
 
 func ctxFor(t *testing.T, id string) context.Context {
 	t.Helper()
-	tn, err := tenancy.New(tenancy.Spec{ID: id, Slug: "ist" + id[len(id)-1:], Status: tenancy.StatusActive})
+	tn, err := tenancy.New(tenancy.Spec{ID: id, Slug: "ist" + id[len(id)-1:], Status: tenancy.StatusActive, Modules: tenancy.EntitlementKeys()})
 	if err != nil {
 		t.Fatal(err)
 	}

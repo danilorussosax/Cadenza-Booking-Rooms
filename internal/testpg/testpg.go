@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/platform"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 )
 
 // EnvURL è la variabile con il DSN del server Postgres dei test.
@@ -58,4 +59,30 @@ func TenantDB(t testing.TB) *pgxpool.Pool {
 		t.Fatalf("testpg: migrazioni tenant: %v", err)
 	}
 	return pool
+}
+
+// entitledTenant è l'istituto di prova dei test delle rotte: attivo e con
+// tutto il catalogo dei moduli acquistato, come quello di cadenza-dev
+// bootstrap.
+var entitledTenant = func() tenancy.Tenant {
+	t, err := tenancy.New(tenancy.Spec{
+		ID:      "00000000-0000-4000-8000-0000000000e2",
+		Slug:    "test",
+		Status:  tenancy.StatusActive,
+		Modules: tenancy.EntitlementKeys(),
+	})
+	if err != nil {
+		panic("testpg: tenant di prova: " + err.Error())
+	}
+	return t
+}()
+
+// WithEntitledTenant mette nel contesto un istituto con tutti i moduli
+// acquistati, se non ce n'è già uno: le guardie dei moduli
+// (tenancy.ModuleEnabledInContext) senza tenant restano chiuse.
+func WithEntitledTenant(ctx context.Context) context.Context {
+	if _, ok := tenancy.FromContext(ctx); ok {
+		return ctx
+	}
+	return tenancy.NewContext(ctx, entitledTenant)
 }
