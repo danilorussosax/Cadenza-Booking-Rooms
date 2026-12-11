@@ -143,6 +143,10 @@ func (wr *writer) storedPath(url *string) string {
 // removeStored è removeStored di storage.js: rimuove un file gestito, non
 // fallisce mai (un errore diverso da "non esiste" finisce nel log).
 func (wr *writer) removeStored(ctx context.Context, url *string) {
+	if wr.files != nil {
+		wr.removeFile(ctx, url) // images.go: archivio dell'istituto
+		return
+	}
 	path := wr.storedPath(url)
 	if path == "" {
 		return

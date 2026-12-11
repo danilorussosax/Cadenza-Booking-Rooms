@@ -29,14 +29,9 @@ import (
 //   - institutes.js: GET /institutes e /institutes/:id
 //   - importExport.js, equipmentTemplates.js: import ed export CSV (csv.go)
 //
-// Restano alla 1.x tre rotte che producono immagini:
-//
-//   - POST /rooms/:id/photo: ridimensiona e converte in WEBP con sharp (in
-//     Go servirebbe una dipendenza nativa);
-//   - GET /rooms/:id/qr e GET /rooms/qr/download-all: il cartello PNG del QR
-//     (services/roomQrCard.js) richiede un codificatore QR e il disegno del
-//     testo con un font TrueType, che la libreria standard non ha (servono
-//     golang.org/x/image e un pacchetto QR nel go.mod: da decidere).
+// Le tre rotte che producono immagini (POST /rooms/:id/photo, GET
+// /rooms/:id/qr, GET /rooms/qr/download-all) sono in images.go e qr.go,
+// montate solo con Deps.Files (internal/storage, Go puro).
 //
 // Differenze volute rispetto alla 1.x, oltre a quelle del pacchetto (id non
 // numerici → 404, filtri per id non numerici che non trovano nulla):
