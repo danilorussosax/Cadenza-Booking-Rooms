@@ -239,12 +239,19 @@ async function main() {
     writeFileSync(resolve(OUT_DIR, 'qr-code-aula.png'), Buffer.from(await qr.arrayBuffer()));
     console.log('  ✓ qr-code-aula.png');
 
-    // Gate gruppi Microsoft 365: la card in fondo alla scheda SSO degli utenti.
+    // Ruolo dai gruppi Microsoft 365: la card compare nella scheda «Accesso
+    // esterno» solo con Microsoft acceso; la accendiamo con la funzione attiva.
+    const oauth = await fetch(`${BASE}/api/admin/oauth-settings`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${s.admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ microsoftEnabled: true, groupGateEnabled: true }),
+    });
+    if (!oauth.ok) throw new Error(`Impostazioni di accesso: ${oauth.status}`);
     const adm = await page(s.admin);
     await adm.goto(`${BASE}/admin/users?tab=sso`, { waitUntil: 'networkidle' });
     // L'intestazione fissa dell'app coprirebbe il titolo della card.
     await adm.addStyleTag({ content: 'header { position: static !important; }' });
-    const titolo = adm.getByText(/gate gruppi microsoft 365/i).first();
+    const titolo = adm.getByText(/ruolo dai gruppi microsoft 365/i).first();
     await titolo.scrollIntoViewIfNeeded();
     await adm.waitForTimeout(600);
     const card = titolo.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');

@@ -12,7 +12,6 @@
 package oauth
 
 import (
-	"sort"
 	"strings"
 )
 
@@ -89,7 +88,9 @@ const (
 	RoleStudente = "studente"
 )
 
-// Rule è una regola gruppo M365 → ruolo; vince la Priority più bassa.
+// Rule è una regola gruppo → ruolo. Priority resta per compatibilità con le
+// righe di group_role_maps della 1.x ma non decide più nulla: fra più gruppi
+// vince il ruolo più alto (RoleRank).
 type Rule struct {
 	Group    string
 	Role     string
@@ -127,9 +128,26 @@ func DefaultRules(g GroupNames) []Rule {
 	return out
 }
 
-// ResolveRole replica resolveCadenzaRole: fra le regole il cui gruppo
-// (trim, minuscole) è fra quelli dell'utente vince la priority più bassa (a
-// parità, l'ordine delle regole); "" se nessuna o se l'utente non ha gruppi.
+// RoleRank ordina i ruoli assegnabili dai gruppi: admin > docente >
+// studente; 0 per un ruolo sconosciuto.
+func RoleRank(role string) int {
+	switch role {
+	case RoleAdmin:
+		return 3
+	case RoleDocente:
+		return 2
+	case RoleStudente:
+		return 1
+	}
+	return 0
+}
+
+// ResolveRole è il ruolo che i gruppi dell'utente danno in Cadenza: fra le
+// regole il cui gruppo (trim, minuscole) è fra quelli dell'utente vince il
+// ruolo più alto (admin > docente > studente); "" se nessuna o se l'utente
+// non ha gruppi. Diverge dalla 1.x (resolveCadenzaRole), dove vinceva la
+// priority più bassa: con priority «invertite» la 1.x poteva dare il ruolo
+// più basso a chi stava anche in un gruppo più alto.
 func ResolveRole(groups []string, rules []Rule) string {
 	if len(groups) == 0 {
 		return ""
@@ -138,18 +156,14 @@ func ResolveRole(groups []string, rules []Rule) string {
 	for _, g := range groups {
 		set[strings.ToLower(jsTrim(g))] = true
 	}
-	var matched []Rule
+	best := ""
 	for _, r := range rules {
 		g := strings.ToLower(jsTrim(r.Group))
-		if r.Group != "" && g != "" && set[g] {
-			matched = append(matched, r)
+		if r.Group != "" && g != "" && set[g] && RoleRank(r.Role) > RoleRank(best) {
+			best = r.Role
 		}
 	}
-	if len(matched) == 0 {
-		return ""
-	}
-	sort.SliceStable(matched, func(i, j int) bool { return matched[i].Priority < matched[j].Priority })
-	return matched[0].Role
+	return best
 }
 
 // GroupSnapshot è l'istantanea salvata in users.m365Groups:

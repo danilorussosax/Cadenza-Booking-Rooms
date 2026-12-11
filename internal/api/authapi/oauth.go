@@ -300,6 +300,27 @@ func (o *oauthHandler) setFlowCookie(w http.ResponseWriter, r *http.Request, val
 	})
 }
 
+// providers è GET /api/auth/providers (nuova nella 2.0, pubblica): quali
+// accessi esterni sono attivi e configurati per l'istituto, così il login
+// mostra solo i pulsanti che funzionano. Stessa regola di start: un provider
+// è attivo quando app lo darebbe per configurato.
+func (o *oauthHandler) providers(w http.ResponseWriter, r *http.Request) {
+	var google, microsoft bool
+	if s, _, err := settingsRow(r.Context()); err != nil {
+		// Impostazioni illeggibili: nessun pulsante, resta l'accesso con email.
+		slog.Default().WarnContext(r.Context(), "provider OAuth non leggibili", "err", err)
+	} else {
+		_, _, google = o.app(s, providerGoogle)
+		_, _, microsoft = o.app(s, providerMicrosoft)
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(struct {
+		Google    bool `json:"google"`
+		Microsoft bool `json:"microsoft"`
+	}{google, microsoft})
+}
+
 // start è GET /api/auth/{provider}: redirect al provider con state, nonce e
 // PKCE; provider non configurato → pagina informativa del frontend.
 func (o *oauthHandler) start(provider string) http.HandlerFunc {

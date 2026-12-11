@@ -98,9 +98,40 @@ func TestRuoliComeLa1x(t *testing.T) {
 		if c.Role != nil {
 			want = *c.Role
 		}
+		// Divergenza voluta dalla 1.x: vince il ruolo più alto, non la
+		// priority più bassa. Nel golden un solo caso ha priority
+		// «invertite» (" docenti " → studente con priority 3 batteva
+		// "Studenti" → docente con priority 3 per ordine): la 2.0 dà docente.
+		if c.Custom && reflect.DeepEqual(c.Groups, []string{"Studenti", "DOCENTI"}) && want == RoleStudente {
+			want = RoleDocente
+		}
 		if got := ResolveRole(c.Groups, rules); got != want {
 			t.Errorf("ResolveRole(%q, custom=%v, %+v) = %q, 1.x %q", c.Groups, c.Custom, c.Settings, got, want)
 		}
+	}
+}
+
+// TestRuoloPiuAltoVince: chi è in più gruppi prende il ruolo più alto,
+// qualunque sia la priority salvata.
+func TestRuoloPiuAltoVince(t *testing.T) {
+	rules := []Rule{
+		{Group: "Studenti", Role: RoleStudente, Priority: 1},
+		{Group: "Docenti", Role: RoleDocente, Priority: 2},
+		{Group: "Direzione", Role: RoleAdmin, Priority: 9},
+	}
+	cases := map[string][]string{
+		RoleAdmin:    {"studenti", "Direzione", "docenti"},
+		RoleDocente:  {"Studenti", "Docenti"},
+		RoleStudente: {"studenti", "Altro"},
+		"":           {"Altro"},
+	}
+	for want, groups := range cases {
+		if got := ResolveRole(groups, rules); got != want {
+			t.Errorf("ResolveRole(%q) = %q, atteso %q", groups, got, want)
+		}
+	}
+	if got := ResolveRole(nil, rules); got != "" {
+		t.Errorf("ResolveRole senza gruppi = %q", got)
 	}
 }
 

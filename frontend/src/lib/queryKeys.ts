@@ -135,6 +135,7 @@ export const qk = {
   auth: {
     twoFaStatus: () => ['auth', '2fa', 'status'] as const,
     icalToken: () => ['auth', 'ical-token'] as const,
+    providers: () => ['auth', 'providers'] as const,
   },
   rules: {
     exceptions: () => ['rules', 'exceptions'] as const,

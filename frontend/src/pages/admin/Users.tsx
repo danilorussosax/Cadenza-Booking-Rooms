@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { FileUp, ShieldCheck, Users as UsersIcon } from 'lucide-react';
 import { UsersCsvImportDialog } from '@/components/admin/UsersCsvImportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserFormDialog } from '@/components/admin/UserFormDialog';
@@ -11,6 +11,7 @@ import { UsersFilters } from './users/UsersFilters';
 import { UsersBulkBar } from './users/UsersBulkBar';
 import { UsersTable } from './users/UsersTable';
 import { SsoTabContent } from './users/SsoTabContent';
+import { Esse3ImportCard, IsidataImportCard } from './users/SsoImportCards';
 
 export default function AdminUsers() {
   const { t } = useTranslation();
@@ -46,17 +47,17 @@ export default function AdminUsers() {
       </header>
 
       <Tabs value={tab} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-2">
+        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3">
           <TabsTrigger
             value="users"
             className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
           >
             <div className="flex items-center gap-2">
               <UsersIcon className="h-5 w-5 text-primary" />
-              <span className="text-base font-semibold">Utenti</span>
+              <span className="text-base font-semibold">{t('admin.users.tabs.users_title')}</span>
             </div>
             <span className="text-xs text-muted-foreground">
-              Lista, ruoli, approvazioni, import/export CSV
+              {t('admin.users.tabs.users_desc')}
             </span>
           </TabsTrigger>
           <TabsTrigger
@@ -65,10 +66,20 @@ export default function AdminUsers() {
           >
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-base font-semibold">SSO</span>
+              <span className="text-base font-semibold">{t('admin.users.tabs.sso_title')}</span>
+            </div>
+            <span className="text-xs text-muted-foreground">{t('admin.users.tabs.sso_desc')}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="import"
+            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+          >
+            <div className="flex items-center gap-2">
+              <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <span className="text-base font-semibold">{t('admin.users.tabs.import_title')}</span>
             </div>
             <span className="text-xs text-muted-foreground">
-              Login Google &amp; Microsoft, domini consentiti, import Isidata
+              {t('admin.users.tabs.import_desc')}
             </span>
           </TabsTrigger>
         </TabsList>
@@ -81,9 +92,14 @@ export default function AdminUsers() {
         </TabsContent>
 
         <TabsContent value="sso" className="mt-6">
-          {/* Configurazione SSO (Google/Microsoft), whitelist domini email
-              consentiti al login OAuth e importazione anagrafica Isidata. */}
           <SsoTabContent />
+        </TabsContent>
+
+        <TabsContent value="import" className="mt-6">
+          <div className="grid gap-3 md:grid-cols-2">
+            <IsidataImportCard />
+            <Esse3ImportCard />
+          </div>
         </TabsContent>
       </Tabs>
 

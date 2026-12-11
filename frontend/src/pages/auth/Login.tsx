@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
+import { useAuthProviders } from '@/hooks/useAuthProviders';
 import { isApprovedUser, isProfileCompleteUser } from '@/lib/roles';
 import { AppIconImg } from '@/components/brand/AppIconImg';
 
@@ -320,6 +321,7 @@ function ChoicesView({
   rememberOAuthReturn: () => void;
 }) {
   const { t } = useTranslation();
+  const providers = useAuthProviders();
   return (
     <motion.div
       initial={{ opacity: 0, x: -8 }}
@@ -335,29 +337,37 @@ function ChoicesView({
         <p className="text-sm text-muted-foreground">{t('auth.login.subtitle_choices')}</p>
       </div>
 
-      {/* OAuth buttons */}
-      <div className="space-y-2">
-        <Button asChild variant="outline" className="h-11 w-full justify-center">
-          <a href="/api/auth/google" onClick={rememberOAuthReturn}>
-            <GoogleIcon />
-            <span>{t('auth.login.continue_google')}</span>
-          </a>
-        </Button>
-        <Button asChild variant="outline" className="h-11 w-full justify-center">
-          <a href="/api/auth/microsoft" onClick={rememberOAuthReturn}>
-            <MicrosoftIcon />
-            <span>{t('auth.login.continue_microsoft')}</span>
-          </a>
-        </Button>
-      </div>
+      {/* Accessi esterni: solo i provider attivi e configurati dall'admin */}
+      {providers.any && (
+        <>
+          <div className="space-y-2">
+            {providers.google && (
+              <Button asChild variant="outline" className="h-11 w-full justify-center">
+                <a href="/api/auth/google" onClick={rememberOAuthReturn}>
+                  <GoogleIcon />
+                  <span>{t('auth.login.continue_google')}</span>
+                </a>
+              </Button>
+            )}
+            {providers.microsoft && (
+              <Button asChild variant="outline" className="h-11 w-full justify-center">
+                <a href="/api/auth/microsoft" onClick={rememberOAuthReturn}>
+                  <MicrosoftIcon />
+                  <span>{t('auth.login.continue_microsoft')}</span>
+                </a>
+              </Button>
+            )}
+          </div>
 
-      {/* Separator */}
-      <div className="relative py-1 text-center">
-        <span className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
-        <span className="bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
-          {t('common.or')}
-        </span>
-      </div>
+          {/* Separator */}
+          <div className="relative py-1 text-center">
+            <span className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
+            <span className="bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
+              {t('common.or')}
+            </span>
+          </div>
+        </>
+      )}
 
       {/* Email + Register actions */}
       <div className="grid grid-cols-2 gap-2">

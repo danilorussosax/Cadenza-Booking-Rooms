@@ -243,9 +243,12 @@ func casiConfronto() []caso {
 	add("riallinea", "POST", "/api/admin/users-overview/realign", "admin", map[string]any{"email": "  SENZAPW@test.local "})
 	add("riallinea docente", "POST", "/api/admin/users-overview/realign", "admin", map[string]any{"email": "admin2@test.local"})
 	add("panoramica dopo", "GET", "/api/admin/users-overview", "admin", nil)
+	// Priority coerenti con il ruolo (più alto = numero più basso): la 2.0
+	// fa vincere il ruolo più alto, la 1.x la priority più bassa, e qui le
+	// due regole danno lo stesso esito.
 	casi = append(casi, caso{name: "panoramica con regole personalizzate", method: "GET", path: "/api/admin/users-overview", who: "admin",
 		sql: `INSERT INTO group_role_maps ("groupDisplayName", role, priority, "createdAt", "updatedAt")
-		      VALUES (' docenti ', 'studente', 3, now(), now()), ('Direzione', 'docente', 10, now(), now()),
+		      VALUES (' docenti ', 'studente', 3, now(), now()), ('Direzione', 'admin', 2, now(), now()),
 		             ('   ', 'admin', 1, now(), now()), ('Studenti', 'docente', 3, now(), now())`})
 	add("riallinea con regole personalizzate", "POST", "/api/admin/users-overview/realign", "admin", map[string]any{"email": "docente@test.local"})
 	casi = append(casi, caso{name: "panoramica con gruppi strani", method: "GET", path: "/api/admin/users-overview", who: "admin",

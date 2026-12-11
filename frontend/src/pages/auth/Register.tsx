@@ -378,13 +378,6 @@ export default function Register() {
           )}
         </Button>
 
-        <div className="relative py-1 text-center">
-          <span className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
-          <span className="bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
-            {t('common.or')}
-          </span>
-        </div>
-
         <OAuthButtons disabled={isSubmitting} />
 
         <p className="pt-2 text-center text-sm text-muted-foreground">

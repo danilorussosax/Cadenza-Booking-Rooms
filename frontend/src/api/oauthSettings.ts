@@ -1,12 +1,11 @@
 import { api } from '@/lib/api';
 import type { OAuthSettings } from '@/types';
 
-export const SECRET_PLACEHOLDER = '__unchanged__';
-
 export interface UpsertOAuthSettings {
   googleEnabled?: boolean;
   googleClientId?: string;
-  googleClientSecret?: string; // SECRET_PLACEHOLDER per non modificare
+  /** Assente = non modificare il secret salvato. */
+  googleClientSecret?: string;
   googleCallbackUrl?: string;
   microsoftEnabled?: boolean;
   microsoftClientId?: string;
@@ -15,7 +14,7 @@ export interface UpsertOAuthSettings {
   microsoftTenant?: string;
   /** CSV o array; backend normalizza (lowercase, trim, dedup). Stringa vuota = rimuovi restrizione. */
   allowedEmailDomains?: string | string[];
-  /** Gate gruppi M365 (cambio → restartRequired, cambia lo scope OAuth al boot). */
+  /** Ruolo dai gruppi M365: aggiunge lo scope GroupMember.Read.All dal prossimo login. */
   groupGateEnabled?: boolean;
   groupStudenti?: string;
   groupDocenti?: string;

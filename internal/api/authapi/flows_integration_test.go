@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
@@ -679,6 +680,37 @@ func (f *flowEnv) enableOAuth(extra string) {
 		VALUES (1, true, 'client-google', $1, true, 'client-ms', $2, now(), now())`, g, m)
 	if extra != "" {
 		f.exec(extra)
+	}
+}
+
+// TestIntegrazioneOAuthProviders: GET /api/auth/providers dice al login
+// quali pulsanti mostrare, con la stessa regola dell'avvio del flusso.
+func TestIntegrazioneOAuthProviders(t *testing.T) {
+	f := newFlowEnv(t)
+	get := func() string {
+		t.Helper()
+		res, err := http.Get(f.srv.URL + "/api/auth/providers")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		body, _ := io.ReadAll(res.Body)
+		if res.StatusCode != http.StatusOK || res.Header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("stato %d, Cache-Control %q", res.StatusCode, res.Header.Get("Cache-Control"))
+		}
+		return strings.TrimSpace(string(body))
+	}
+	if got := get(); got != `{"google":false,"microsoft":false}` {
+		t.Errorf("senza configurazione: %s", got)
+	}
+	f.enableOAuth("")
+	if got := get(); got != `{"google":true,"microsoft":true}` {
+		t.Errorf("entrambi attivi: %s", got)
+	}
+	// Spento o senza client ID: il pulsante sparisce.
+	f.exec(`UPDATE oauth_settings SET "microsoftEnabled" = false, "googleClientId" = ''`)
+	if got := get(); got != `{"google":false,"microsoft":false}` {
+		t.Errorf("spenti: %s", got)
 	}
 }
 

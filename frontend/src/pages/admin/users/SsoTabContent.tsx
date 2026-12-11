@@ -1,463 +1,235 @@
 import { useEffect, useMemo, useState } from 'react';
-import { parseAllowedDomains } from '@/lib/emailDomains';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Eye, EyeOff, Globe, KeyRound, LoaderCircle, Save } from 'lucide-react';
+import { AlertCircle, Globe, LoaderCircle, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  oauthSettingsApi,
-  SECRET_PLACEHOLDER,
-  type UpsertOAuthSettings,
-} from '@/api/oauthSettings';
-import { OAuthGroupGateSection } from '@/components/admin/OAuthGroupGateSection';
+import { oauthSettingsApi, type UpsertOAuthSettings } from '@/api/oauthSettings';
+import { parseAllowedDomains } from '@/lib/emailDomains';
 import { httpErrorMessage } from '@/lib/api';
+import { invalidateOAuthSettings } from '@/lib/invalidation';
+import { qk } from '@/lib/queryKeys';
+import type { OAuthSettings } from '@/types';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { qk } from '@/lib/queryKeys';
-
-import { IsidataImportCard, Esse3ImportCard } from './SsoImportCards';
+import { Switch } from '@/components/ui/switch';
 import { GoogleBadge, MicrosoftBadge } from './SsoBadges';
-import { useTranslation } from 'react-i18next';
+import { ProviderConfigCard } from './sso/ProviderConfigCard';
+import { MicrosoftGroupsCard } from './sso/MicrosoftGroupsCard';
+import { providerConfigured, type SsoProvider } from './sso/providers';
 
 // =====================================================
-// Tab "SSO": configurazione provider OAuth (Google/Microsoft), whitelist
-// domini email consentiti al login OAuth e importazione anagrafica Isidata.
-// I secret sono cifrati a DB; in UI mostriamo solo lo stato "configurato"
-// e un campo per inserirne uno nuovo. Provider ID/secret/callback richiedono
-// riavvio del backend; la whitelist domini ha invece effetto immediato
-// (verificata a ogni login OAuth via DB read).
+// Scheda «Accesso esterno»: in cima gli interruttori dei provider; per ogni
+// provider acceso compare la sua configurazione (Microsoft anche il ruolo dai
+// gruppi); i domini consentiti valgono per tutti i provider accesi. Le
+// impostazioni sono rilette a ogni login: nessun riavvio.
 // =====================================================
-interface OAuthFormState {
-  // Google
-  googleEnabled: boolean;
-  googleClientId: string;
-  googleClientSecret: string; // SECRET_PLACEHOLDER finché non modificato
-  googleCallbackUrl: string;
-  // Microsoft
-  microsoftEnabled: boolean;
-  microsoftClientId: string;
-  microsoftClientSecret: string;
-  microsoftCallbackUrl: string;
-  microsoftTenant: string;
-  // Whitelist domini (CSV editabile dall'admin)
-  allowedEmailDomains: string;
+
+function ProviderToggle({
+  provider,
+  settings,
+  saving,
+  onToggle,
+}: {
+  provider: SsoProvider;
+  settings: OAuthSettings;
+  saving: boolean;
+  onToggle: (provider: SsoProvider, on: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const isGoogle = provider === 'google';
+  const name = t(isGoogle ? 'admin.sso.google_name' : 'admin.sso.microsoft_name');
+  const on = isGoogle ? settings.googleEnabled : settings.microsoftEnabled;
+  const status = !on
+    ? { label: t('admin.sso.status_off'), variant: 'muted' as const }
+    : providerConfigured(settings, provider)
+      ? { label: t('admin.sso.status_active'), variant: 'success' as const }
+      : { label: t('admin.sso.status_incomplete'), variant: 'warning' as const };
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-md border p-3">
+      <span className="flex items-center gap-2 font-medium">
+        {isGoogle ? <GoogleBadge /> : <MicrosoftBadge />}
+        {name}
+      </span>
+      <span className="flex items-center gap-3">
+        <Badge variant={status.variant}>{status.label}</Badge>
+        <Switch
+          checked={on}
+          disabled={saving}
+          onCheckedChange={(v) => {
+            onToggle(provider, v);
+          }}
+          aria-label={t('admin.sso.enable_aria', { provider: name })}
+        />
+      </span>
+    </div>
+  );
+}
+
+function DomainsCard({
+  settings,
+  saving,
+  onSave,
+}: {
+  settings: OAuthSettings;
+  saving: boolean;
+  onSave: (payload: UpsertOAuthSettings) => void;
+}) {
+  const { t } = useTranslation();
+  const initial = settings.allowedEmailDomainsList.join(', ');
+  const [value, setValue] = useState(initial);
+  useEffect(() => {
+    setValue(initial);
+  }, [initial]);
+  const domains = useMemo(() => parseAllowedDomains(value), [value]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between gap-3 font-display text-lg">
+          <span className="flex items-center gap-2">
+            <Globe className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            {t('admin.sso.domains_title')}
+          </span>
+          {domains.length === 0 ? (
+            <Badge variant="muted">{t('admin.sso.domains_none')}</Badge>
+          ) : (
+            <Badge variant="secondary">
+              {t('admin.sso.domains_count', { count: domains.length })}
+            </Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 pt-0 sm:pt-0">
+        <p className="text-sm text-muted-foreground">{t('admin.sso.domains_intro')}</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="allowed-domains">{t('admin.sso.domains_label')}</Label>
+          <Input
+            id="allowed-domains"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+            }}
+            placeholder="conservatorio.it, studenti.conservatorio.it"
+          />
+        </div>
+        {domains.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {domains.map((d) => (
+              <Badge key={d} variant="secondary" className="font-mono text-xs">
+                @{d}
+              </Badge>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p className="text-xs text-muted-foreground">{t('admin.sso.domains_hint')}</p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              onSave({ allowedEmailDomains: domains });
+            }}
+            disabled={value === initial || saving}
+          >
+            {saving ? (
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            {t('admin.sso.domains_save')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function SsoTabContent() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [showGoogleSecret, setShowGoogleSecret] = useState(false);
-  const [showMsSecret, setShowMsSecret] = useState(false);
-  const [restartHint, setRestartHint] = useState(false);
 
   const query = useQuery({
     queryKey: qk.admin.oauthSettings(),
     queryFn: () => oauthSettingsApi.get(),
   });
 
-  const [form, setForm] = useState<OAuthFormState | null>(null);
-  const [initial, setInitial] = useState<OAuthFormState | null>(null);
-
-  useEffect(() => {
-    if (query.data) {
-      const s = query.data.settings;
-      const next: OAuthFormState = {
-        googleEnabled: s.googleEnabled,
-        googleClientId: s.googleClientId,
-        googleClientSecret: s.googleClientSecretSet ? SECRET_PLACEHOLDER : '',
-        googleCallbackUrl: s.googleCallbackUrl,
-        microsoftEnabled: s.microsoftEnabled,
-        microsoftClientId: s.microsoftClientId,
-        microsoftClientSecret: s.microsoftClientSecretSet ? SECRET_PLACEHOLDER : '',
-        microsoftCallbackUrl: s.microsoftCallbackUrl,
-        microsoftTenant: s.microsoftTenant || 'common',
-        allowedEmailDomains: s.allowedEmailDomainsList.join(', '),
-      };
-      setForm(next);
-      setInitial(next);
-    }
-  }, [query.data]);
-
   const mutation = useMutation({
     mutationFn: (payload: UpsertOAuthSettings) => oauthSettingsApi.update(payload),
-    onSuccess: (data) => {
-      toast.success(t('toasts.oauth.settings_saved'));
-      void qc.invalidateQueries({ queryKey: qk.admin.oauthSettings() });
-      // restartRequired = false solo se ho toccato esclusivamente la whitelist.
-      if (data.restartRequired) setRestartHint(true);
+    onSuccess: () => {
+      void invalidateOAuthSettings(qc);
     },
     onError: (err) => toast.error(httpErrorMessage(err)),
   });
 
-  // Anteprima domini normalizzati: utile per dare un feedback all'utente che
-  // virgole/spazi/case verranno comunque ripuliti lato server. Calcolato prima
-  // dell'early return per rispettare le regole degli hook (no chiamate condizionali).
-  const rawDomainsInput = form?.allowedEmailDomains ?? '';
-  const normalizedDomains = useMemo(() => parseAllowedDomains(rawDomainsInput), [rawDomainsInput]);
+  const save = (payload: UpsertOAuthSettings, message = t('admin.sso.saved')) => {
+    mutation.mutate(payload, {
+      onSuccess: () => toast.success(message),
+    });
+  };
 
   if (query.isError) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          Impossibile caricare le impostazioni SSO: {httpErrorMessage(query.error)}. Verifica che il
-          backend sia stato riavviato dopo l'ultimo aggiornamento.
+          {t('admin.sso.load_error', { error: httpErrorMessage(query.error) })}
         </AlertDescription>
       </Alert>
     );
   }
-  if (query.isLoading || !form || !initial) {
+  if (!query.data) {
     return <Skeleton className="h-72 w-full" />;
   }
 
-  const isGoogleDirty =
-    form.googleEnabled !== initial.googleEnabled ||
-    form.googleClientId !== initial.googleClientId ||
-    form.googleClientSecret !== initial.googleClientSecret ||
-    form.googleCallbackUrl !== initial.googleCallbackUrl;
-
-  const isMsDirty =
-    form.microsoftEnabled !== initial.microsoftEnabled ||
-    form.microsoftClientId !== initial.microsoftClientId ||
-    form.microsoftClientSecret !== initial.microsoftClientSecret ||
-    form.microsoftCallbackUrl !== initial.microsoftCallbackUrl ||
-    form.microsoftTenant !== initial.microsoftTenant;
-
-  const isDomainsDirty = form.allowedEmailDomains !== initial.allowedEmailDomains;
-
-  const saveGoogle = () => {
-    mutation.mutate({
-      googleEnabled: form.googleEnabled,
-      googleClientId: form.googleClientId.trim(),
-      googleClientSecret: form.googleClientSecret,
-      googleCallbackUrl: form.googleCallbackUrl.trim(),
-    });
-  };
-
-  const saveMicrosoft = () => {
-    mutation.mutate({
-      microsoftEnabled: form.microsoftEnabled,
-      microsoftClientId: form.microsoftClientId.trim(),
-      microsoftClientSecret: form.microsoftClientSecret,
-      microsoftCallbackUrl: form.microsoftCallbackUrl.trim(),
-      microsoftTenant: form.microsoftTenant.trim() || 'common',
-    });
-  };
-
-  const saveDomains = () => {
-    // Inviamo l'array già normalizzato (il backend ri-normalizza comunque).
-    mutation.mutate({ allowedEmailDomains: normalizedDomains });
+  const s = query.data.settings;
+  const saving = mutation.isPending;
+  const toggle = (provider: SsoProvider, on: boolean) => {
+    const name = t(provider === 'google' ? 'admin.sso.google_name' : 'admin.sso.microsoft_name');
+    save(
+      provider === 'google' ? { googleEnabled: on } : { microsoftEnabled: on },
+      t(on ? 'admin.sso.toggled_on' : 'admin.sso.toggled_off', { provider: name }),
+    );
   };
 
   return (
     <div className="space-y-4">
-      {restartHint && (
-        <Alert variant="info">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Riavvia il backend per applicare le nuove impostazioni OAuth (client ID, secret,
-            callback, tenant). La whitelist domini è invece già attiva.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {/* DOMINI CONSENTITI: card full-width in cima. Si applica sia a Google
-          che a Microsoft. Lista vuota = nessuna restrizione (qualunque
-          account OAuth viene accettato). Modifiche immediate, no riavvio. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between gap-3 font-display text-lg">
-            <span className="flex items-center gap-2">
-              <Globe className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              Domini email consentiti
-            </span>
-            {normalizedDomains.length === 0 ? (
-              <Badge variant="muted">Nessuna restrizione</Badge>
-            ) : (
-              <Badge variant="secondary">
-                {normalizedDomains.length} domin{normalizedDomains.length === 1 ? 'io' : 'i'}
-              </Badge>
-            )}
-          </CardTitle>
+          <CardTitle className="font-display text-lg">{t('admin.sso.providers_title')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 pt-0 sm:pt-0">
-          <p className="text-sm text-muted-foreground">
-            Limita il login Google/Microsoft agli utenti la cui email appartiene a uno dei domini
-            indicati. Lascia vuoto per accettare qualunque account.
-          </p>
-          <div className="space-y-1.5">
-            <Label htmlFor="allowed-domains">
-              Domini autorizzati (separati da virgola o spazio)
-            </Label>
-            <Input
-              id="allowed-domains"
-              value={form.allowedEmailDomains}
-              onChange={(e) => {
-                setForm({ ...form, allowedEmailDomains: e.target.value });
-              }}
-              placeholder="studenti.unimi.it, docenti.unimi.it"
-            />
-          </div>
-          {normalizedDomains.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {normalizedDomains.map((d) => (
-                <Badge key={d} variant="secondary" className="font-mono text-xs">
-                  @{d}
-                </Badge>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="text-xs text-muted-foreground">
-              Match esatto, case-insensitive. Le modifiche hanno effetto al prossimo login.
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              onClick={saveDomains}
-              disabled={!isDomainsDirty || mutation.isPending}
-            >
-              {mutation.isPending ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  Salva domini
-                </>
-              )}
-            </Button>
+          <p className="text-sm text-muted-foreground">{t('admin.sso.providers_intro')}</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <ProviderToggle provider="google" settings={s} saving={saving} onToggle={toggle} />
+            <ProviderToggle provider="microsoft" settings={s} saving={saving} onToggle={toggle} />
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {/* GOOGLE */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-3 font-display text-lg">
-              <span className="flex items-center gap-2">
-                <GoogleBadge />
-                Google OAuth
-              </span>
-              <Switch
-                checked={form.googleEnabled}
-                onCheckedChange={(v) => {
-                  setForm({ ...form, googleEnabled: v });
-                }}
-                aria-label="Abilita Google OAuth"
-              />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 sm:pt-0">
-            <div className="space-y-1.5">
-              <Label htmlFor="g-cid">Client ID</Label>
-              <Input
-                id="g-cid"
-                value={form.googleClientId}
-                onChange={(e) => {
-                  setForm({ ...form, googleClientId: e.target.value });
-                }}
-                placeholder="xxxxxxx.apps.googleusercontent.com"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="g-cs" className="flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Client Secret
-                </Label>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setShowGoogleSecret((s) => !s);
-                  }}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {showGoogleSecret ? (
-                    <EyeOff className="inline h-3.5 w-3.5" />
-                  ) : (
-                    <Eye className="inline h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-              <Input
-                id="g-cs"
-                type={showGoogleSecret ? 'text' : 'password'}
-                value={
-                  form.googleClientSecret === SECRET_PLACEHOLDER ? '' : form.googleClientSecret
-                }
-                placeholder={
-                  form.googleClientSecret === SECRET_PLACEHOLDER
-                    ? '•••••••• (configurato — lascia vuoto per non modificare)'
-                    : 'Inserisci il Client Secret'
-                }
-                onChange={(e) => {
-                  setForm({ ...form, googleClientSecret: e.target.value });
-                }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="g-cb">Callback URL</Label>
-              <Input
-                id="g-cb"
-                value={form.googleCallbackUrl}
-                onChange={(e) => {
-                  setForm({ ...form, googleCallbackUrl: e.target.value });
-                }}
-                placeholder="https://tuodominio/api/auth/google/callback"
-              />
-            </div>
-            <div className="flex justify-end pt-1">
-              <Button
-                type="button"
-                size="sm"
-                onClick={saveGoogle}
-                disabled={!isGoogleDirty || mutation.isPending}
-              >
-                {mutation.isPending ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" />
-                    Salva
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {s.googleEnabled && (
+        <ProviderConfigCard provider="google" settings={s} saving={saving} onSave={save} />
+      )}
 
-        {/* MICROSOFT */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-3 font-display text-lg">
-              <span className="flex items-center gap-2">
-                <MicrosoftBadge />
-                Microsoft OAuth
-              </span>
-              <Switch
-                checked={form.microsoftEnabled}
-                onCheckedChange={(v) => {
-                  setForm({ ...form, microsoftEnabled: v });
-                }}
-                aria-label="Abilita Microsoft OAuth"
-              />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 sm:pt-0">
-            <div className="space-y-1.5">
-              <Label htmlFor="m-cid">Client ID (Application ID)</Label>
-              <Input
-                id="m-cid"
-                value={form.microsoftClientId}
-                onChange={(e) => {
-                  setForm({ ...form, microsoftClientId: e.target.value });
-                }}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="m-cs" className="flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Client Secret
-                </Label>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setShowMsSecret((s) => !s);
-                  }}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {showMsSecret ? (
-                    <EyeOff className="inline h-3.5 w-3.5" />
-                  ) : (
-                    <Eye className="inline h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-              <Input
-                id="m-cs"
-                type={showMsSecret ? 'text' : 'password'}
-                value={
-                  form.microsoftClientSecret === SECRET_PLACEHOLDER
-                    ? ''
-                    : form.microsoftClientSecret
-                }
-                placeholder={
-                  form.microsoftClientSecret === SECRET_PLACEHOLDER
-                    ? '•••••••• (configurato — lascia vuoto per non modificare)'
-                    : 'Inserisci il Client Secret'
-                }
-                onChange={(e) => {
-                  setForm({ ...form, microsoftClientSecret: e.target.value });
-                }}
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="m-tenant">Tenant</Label>
-                <Input
-                  id="m-tenant"
-                  value={form.microsoftTenant}
-                  onChange={(e) => {
-                    setForm({ ...form, microsoftTenant: e.target.value });
-                  }}
-                  placeholder="common"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="m-cb">Callback URL</Label>
-                <Input
-                  id="m-cb"
-                  value={form.microsoftCallbackUrl}
-                  onChange={(e) => {
-                    setForm({ ...form, microsoftCallbackUrl: e.target.value });
-                  }}
-                  placeholder="https://tuodominio/api/auth/microsoft/callback"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end pt-1">
-              <Button
-                type="button"
-                size="sm"
-                onClick={saveMicrosoft}
-                disabled={!isMsDirty || mutation.isPending}
-              >
-                {mutation.isPending ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" />
-                    Salva
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {s.microsoftEnabled && (
+        <>
+          <ProviderConfigCard provider="microsoft" settings={s} saving={saving} onSave={save} />
+          <MicrosoftGroupsCard
+            enabled={s.groupGateEnabled}
+            credentialsSet={providerConfigured(s, 'microsoft')}
+            saving={saving}
+            onSaveSettings={save}
+          />
+        </>
+      )}
 
-        {/* ISIDATA: import anagrafica via XLSX/CSV. La card è un punto
-            d'ingresso compatto: il wizard completo (drop file → preview →
-            apply) si apre dentro un Dialog modale (vedi IsidataImportCard). */}
-        <IsidataImportCard />
-
-        {/* ESSE3 (CINECA): stesso wizard, parametrizzato sul `source`. Riusa
-            l'engine Isidata con alias header CINECA (CodiceCdS, DescrizioneCdS,
-            StatoIscrizione) ed externalSource='esse3' separato. */}
-        <Esse3ImportCard />
-      </div>
-
-      {/* Gate gruppi M365: toggle + nomi gruppo + mapping editabile + utenti risolti */}
-      <OAuthGroupGateSection />
+      {(s.googleEnabled || s.microsoftEnabled) && (
+        <DomainsCard settings={s} saving={saving} onSave={save} />
+      )}
     </div>
   );
 }

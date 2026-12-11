@@ -197,10 +197,11 @@ URL: `/admin/users`
 
 ### 3.1 Cosa puoi fare in questa pagina
 
-La pagina ha due schede in alto:
+La pagina ha tre schede in alto:
 
-- **Utenti** — lista, ruoli, approvazioni, import/export CSV.
-- **SSO** — login Google e Microsoft, domini consentiti, import Isidata ed ESSE3, gate dei gruppi Microsoft 365.
+- **Utenti** — lista, ruoli, approvazioni, import ed export CSV.
+- **Accesso esterno** — accesso con Google e Microsoft, domini consentiti, ruolo dai gruppi Microsoft 365.
+- **Importa anagrafica** — studenti e docenti da Isidata o ESSE3 (vedi §13).
 
 Dalla scheda **Utenti** puoi:
 
@@ -272,66 +273,66 @@ Per la **Collaborazione** le ore individuali sono obbligatorie: scegliendo quest
 - **Email rimbalzata** (giallo): se l'indirizzo dell'utente ha rimbalzato definitivamente, compare l'avviso "Email rimbalzata — notifiche disattivate" con il bottone **Riattiva**, da usare una volta corretto il problema.
 - **Errore di salvataggio** (rosso): mostra il messaggio specifico restituito dal sistema.
 
-### 3.6 Provider OAuth (Google · Microsoft)
+### 3.6 Accesso con Google e Microsoft
 
-Nella scheda **SSO** della pagina Utenti trovi, in alto, la card **Domini email consentiti** e sotto le card di **Google**, **Microsoft**, **Isidata** ed **ESSE3 (CINECA)**.
+Nella scheda **Accesso esterno** della pagina Utenti la card **Metodi di accesso** ha un interruttore per **Google Workspace** e uno per **Microsoft 365**. L'accesso con email e password resta sempre disponibile.
 
-![Card Provider OAuth — campi Client ID / Secret / Tenant per Google e Microsoft](screenshots/users-oauth-providers.png)
+![Accesso esterno — metodi di accesso e configurazione del provider](screenshots/users-oauth-providers.png)
 
-**Domini email consentiti**: limita il login Google/Microsoft agli utenti con un'email di uno dei domini indicati (separati da virgola o spazio). Lascia vuoto per accettare qualunque account. Premi **Salva domini**: la modifica vale dal login successivo, senza riavvii.
+Accendendo un interruttore compare la configurazione di quel provider, e solo di quello. Accanto a ogni interruttore uno stato dice a che punto sei:
 
-Per ciascun provider attiva l'interruttore e inserisci i parametri ricevuti dal pannello sviluppatori del provider (Client ID, Client Secret, il Tenant per Microsoft e il Callback URL), poi premi **Salva**. Le credenziali vengono salvate **cifrate**: nessuno, neppure l'admin, le vede in chiaro dopo il primo salvataggio.
+- **Spento** — il pulsante non compare nella pagina di login.
+- **Da completare** — acceso, ma mancano le credenziali: il pulsante non compare ancora.
+- **Attivo** — acceso e configurato: nella pagina di login e di registrazione compare il pulsante «Continua con Google» o «Continua con Microsoft».
 
-> **Importante**: dopo aver cambiato client ID, secret, callback o tenant, **riavvia il backend** perché il provider sia effettivamente disponibile sul login. Cadenza te lo ricorda con un avviso dopo il salvataggio.
+Nella card del provider trovi:
+
+1. **Come ottenere le credenziali** — i passaggi da fare nella Google Cloud Console o nel portale Azure.
+2. **URI di reindirizzamento** — l'indirizzo calcolato da Cadenza in base al sito. Premi **Copia** e incollalo nella console del provider: deve coincidere esattamente. Se in passato era stato salvato un indirizzo diverso (per esempio di un dominio precedente), compare un avviso con il pulsante **Usa l'indirizzo di questo sito**.
+3. **Client ID** e **Client secret** (per Microsoft: **ID applicazione (client)**). Il secret è salvato **cifrato**: dopo il salvataggio nessuno, neppure l'admin, lo vede in chiaro. Lascia il campo vuoto per non cambiarlo.
+4. Solo per Microsoft, **ID directory (tenant)**: l'ID o il dominio del vostro tenant, per esempio `conservatorio.onmicrosoft.com`.
+
+Premi **Salva**. Le modifiche valgono dal login successivo, **senza riavvii**.
+
+**Domini email consentiti** (compare quando almeno un provider è acceso): limita l'accesso con Google e Microsoft alle email dei domini indicati, separati da virgola o spazio. Lascia vuoto per accettare qualunque account. Premi **Salva domini**.
 
 Regole di sicurezza del login con provider:
 
 - Chi ha attivato la verifica in due passaggi deve inserire il codice via email anche dopo Google o Microsoft.
 - Con Microsoft configurato come multi-tenant (`common`, `organizations`, `consumers`) entrano solo gli account già collegati: Cadenza non collega né crea account partendo dalla sola email.
 - Con Google, un'email che il provider dichiara non verificata non collega né crea account.
+- Passando da Microsoft a Google (o viceversa) con gli stessi indirizzi email, al primo accesso con il nuovo provider l'utente ritrova il proprio account Cadenza, con prenotazioni e storico.
 
-Le card **Isidata** ed **ESSE3 (CINECA)** aprono l'importazione delle anagrafiche (vedi §13).
+### 3.6bis ⭐ Ruolo dai gruppi Microsoft 365
 
-### 3.6bis ⭐ Gate gruppi Microsoft 365 + Mapping ruoli editabile
+**Scopo**: assegnare automaticamente il ruolo Cadenza (amministratore, docente, studente) in base ai **gruppi Microsoft 365** dell'utente, al momento dell'accesso con Microsoft. I permessi restano dove li gestisce già la segreteria, su Entra ID / Microsoft 365, e Cadenza si limita ad applicarli.
 
-**Scopo**: derivare automaticamente il ruolo Cadenza (`admin` / `docente` / `studente`) dai **gruppi di sicurezza Microsoft 365** dell'utente nel momento del login SSO Microsoft. Così la regìa dei permessi resta dove la gestisce già la segreteria — su Entra ID / Microsoft 365 — e Cadenza si limita a leggerla e applicarla, senza dover aggiornare i ruoli a mano utente per utente.
+**Dove si trova**: Amministrazione → Utenti → scheda **Accesso esterno**, card **Ruolo dai gruppi Microsoft 365**. Compare solo quando l'accesso con Microsoft è acceso.
 
-**Dove si trova**: Amministrazione → Utenti → tab **"SSO"**, in fondo alla pagina, nella card **"Gate gruppi Microsoft 365"**.
+![Ruolo dai gruppi Microsoft 365](screenshots/users-m365-group-gate.png)
 
-![Gate gruppi Microsoft 365 e mapping ruoli](screenshots/users-m365-group-gate.png)
+**Come si usa**:
 
-**Prerequisiti**:
+1. Attiva **Assegna il ruolo in base ai gruppi**. Da quel momento, all'accesso Cadenza chiede a Microsoft anche il permesso di leggere i gruppi dell'utente (`GroupMember.Read.All`): può servire un **consenso amministratore** sull'app in Entra ID. Non serve nessun riavvio.
+2. Nella tabella collega ogni **gruppo Microsoft 365** a un **ruolo in Cadenza**. Se l'elenco dei gruppi è disponibile scegli il gruppo dal menu, altrimenti scrivi il nome esatto. Per avere il menu, concedi all'app il permesso `Group.Read.All` di tipo applicazione nel portale Azure.
+3. Premi **Salva gruppi**: vale dal prossimo accesso dell'utente.
 
-1. Provider **Microsoft 365 / Entra ID** già configurato e attivo (vedi §3.6).
-2. Quando il gate è attivo, Cadenza richiede in più lo scope Microsoft Graph **`GroupMember.Read.All`** per poter leggere i gruppi dell'utente. Potrebbe servire un **nuovo consenso amministratore** sull'app Entra ID e un **riavvio del backend**, a cura del personale tecnico, perché lo scope aggiuntivo entri in vigore.
+Se un utente appartiene a più gruppi, **vale il ruolo più alto**: amministratore, poi docente, poi studente. Un docente che è anche in _Direzione_ diventa quindi amministratore.
 
-**Abilitazione**:
+**Verifica sugli utenti** — colonne **Utente**, **Gruppi**, **Ruolo attuale**, **Ruolo dai gruppi**, **Stato**:
 
-1. Attiva l'interruttore **"Abilita gate gruppi"**.
-2. Inserisci i **nomi dei 4 gruppi** Microsoft 365 da sorvegliare, esattamente come si chiamano su Entra ID: **Direzione → admin (prio 1)**, **Amministrazione → admin (prio 2)**, **Docenti → docente (prio 4)**, **Studenti → studente (prio 5)**.
-3. Premi **Salva gate**. Cambiare l'interruttore richiede un riavvio del backend, perché cambia l'autorizzazione chiesta a Microsoft.
-
-**Mapping ruoli editabile** — tabella **"Allineamento gruppi ↔ ruoli"**, colonne **Gruppo M365**, **Ruolo**, **Priority**:
-
-- Ogni riga collega un **gruppo M365** a un **ruolo** con un valore di **priority**.
-- Quando un utente appartiene a più gruppi noti, **vince la priority più bassa** (es. un docente che è anche in _Direzione_ diventa admin).
-- Se l'elenco dei gruppi del tenant non è disponibile (manca il consenso `Group.Read.All` o mancano le credenziali Microsoft), scrivi il nome del gruppo a mano.
-- Premi **Salva mapping**: vale dal prossimo login dell'utente. Se la tabella è vuota si usano i nomi dei gruppi inseriti sopra.
-
-**Tabella utenti** — colonne **Utente**, **Gruppi M365**, **Ruolo (DB)**, **Ruolo risolto**, **Stato**:
-
-- **Ruolo (DB)** è il ruolo attuale in Cadenza; **Ruolo risolto** è quello che deriva dal mapping.
-- **Stato**: _✓ allineato_, _⚠ disallineato_ o _— non mappato_.
-- Sulle righe disallineate il pulsante **Forza riallineamento** applica subito il ruolo risolto, senza aspettare il login. Se l'utente era in attesa, viene anche approvato.
+- **Ruolo dai gruppi** è il ruolo che darebbero i gruppi letti all'ultimo accesso con Microsoft.
+- **Stato**: _Allineato_, _Diverso_ o _Nessun gruppo_.
+- Sulle righe _Diverso_ il pulsante **Applica il ruolo dai gruppi** aggiorna subito il ruolo, senza aspettare il login. Se l'utente era in attesa, viene anche approvato.
 - Il riallineamento non può togliere il ruolo all'ultimo amministratore attivo: in quel caso viene bloccato con un messaggio (vedi §3.9).
 
 **Comportamento**:
 
-- **Microsoft 365 è autoritativo**: il ruolo viene **risincronizzato a ogni login** SSO Microsoft secondo il mapping. Se l'utente era in attesa, viene approvato.
-- **Primo accesso**: un utente che entra per la prima volta ed è in un gruppo noto nasce già con il ruolo risolto e approvato; se non è in nessun gruppo noto nasce studente, in attesa di approvazione.
-- **Guardrail**: se l'utente non appartiene a **nessun gruppo noto**, il ruolo in Cadenza non viene toccato (nessun declassamento accidentale).
-- Le **credenziali email/password** locali restano invariate: il gate agisce solo sul login SSO Microsoft.
-- Il gate è **OFF di default**: nessun impatto finché non lo attivi esplicitamente.
+- **Microsoft 365 decide**: il ruolo viene **riallineato a ogni accesso** con Microsoft. Se l'utente era in attesa, viene approvato.
+- **Primo accesso**: chi entra per la prima volta ed è in un gruppo della tabella nasce già con il ruolo giusto e approvato; chi non è in nessun gruppo nasce studente, in attesa di approvazione.
+- **Nessun declassamento accidentale**: se l'utente non è in nessun gruppo della tabella, il ruolo in Cadenza non viene toccato.
+- Le **credenziali email e password** restano invariate: la regola vale solo per l'accesso con Microsoft.
+- La funzione è **spenta di default**.
 
 ### 3.7 Deroga Monte Ore per docenti a contratto orario
 
@@ -1872,7 +1873,7 @@ Se una card è rossa o un lavoro è «In ritardo» da tempo, avvisa il personale
 
 ## 13. Integrazioni Isidata
 
-URL: `/admin/integrations/isidata` — oppure dialog modale dalla pagina Utenti (§3.6).
+URL: `/admin/integrations/isidata` — oppure dialog modale dalla scheda **Importa anagrafica** della pagina Utenti (§3.1).
 
 ### 13.1 Layout a 3 step
 

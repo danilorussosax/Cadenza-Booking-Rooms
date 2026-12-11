@@ -6,19 +6,19 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"sort"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/oauth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
 
 // Panoramica gruppi M365 ↔ ruoli: routes/usersOverview.js e
 // lib/group-role-map.js della 1.x.
 
-// roleRule è una regola gruppo → ruolo; vince la priority più bassa.
+// roleRule è una regola gruppo → ruolo; fra più gruppi vince il ruolo più alto.
 type roleRule struct {
 	group    string
 	role     string
@@ -99,23 +99,19 @@ func (r roleRule) matches(groups []string, strict bool) bool {
 	return false
 }
 
-// resolveRole è resolveCadenzaRole: il ruolo della regola con la priority
-// più bassa fra quelle dei gruppi dell'utente; "" se nessuna.
+// resolveRole è oauth.ResolveRole sulle regole della panoramica: vince il
+// ruolo più alto fra quelli dei gruppi dell'utente; "" se nessuno.
 func resolveRole(groups []string, rules []roleRule) string {
 	if len(groups) == 0 {
 		return ""
 	}
-	var matched []roleRule
+	best := ""
 	for _, r := range rules {
-		if r.matches(groups, true) {
-			matched = append(matched, r)
+		if r.matches(groups, true) && oauth.RoleRank(r.role) > oauth.RoleRank(best) {
+			best = r.role
 		}
 	}
-	sort.SliceStable(matched, func(i, j int) bool { return matched[i].priority < matched[j].priority })
-	if len(matched) == 0 {
-		return ""
-	}
-	return matched[0].role
+	return best
 }
 
 // overviewRow è una riga di GET /api/admin/users-overview.

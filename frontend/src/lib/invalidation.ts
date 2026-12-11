@@ -246,3 +246,10 @@ export const invalidateTwoFaStatus = (qc: Qc): Promise<void> =>
 /** Consensi GDPR dell'utente. */
 export const invalidateConsents = (qc: Qc): Promise<void> =>
   invalidateAll(qc, [qk.gdpr.consents()]);
+
+/**
+ * Impostazioni di accesso con Google/Microsoft salvate dall'admin.
+ * Tocca: impostazioni SSO dell'admin e provider attivi mostrati al login.
+ */
+export const invalidateOAuthSettings = (qc: Qc): Promise<void> =>
+  invalidateAll(qc, [qk.admin.oauthSettings(), qk.auth.providers()]);

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { useAuthProviders } from '@/hooks/useAuthProviders';
 import { Button } from '@/components/ui/button';
 
 const GoogleLogo = () => (
@@ -30,21 +32,44 @@ const MicrosoftLogo = () => (
   </svg>
 );
 
+/**
+ * Pulsanti di accesso esterno per la registrazione, preceduti dal separatore
+ * «oppure». Mostra solo i provider attivi; nessuno attivo → niente.
+ */
 export function OAuthButtons({ disabled }: { disabled?: boolean }) {
+  const { t } = useTranslation();
+  const providers = useAuthProviders();
+  if (!providers.any) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      <Button asChild variant="outline" disabled={disabled}>
-        <a href="/api/auth/google">
-          <GoogleLogo />
-          <span>Google</span>
-        </a>
-      </Button>
-      <Button asChild variant="outline" disabled={disabled}>
-        <a href="/api/auth/microsoft">
-          <MicrosoftLogo />
-          <span>Microsoft</span>
-        </a>
-      </Button>
-    </div>
+    <>
+      <div className="relative py-1 text-center">
+        <span className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
+        <span className="bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
+          {t('common.or')}
+        </span>
+      </div>
+      <div
+        className={
+          providers.google && providers.microsoft ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'
+        }
+      >
+        {providers.google && (
+          <Button asChild variant="outline" disabled={disabled}>
+            <a href="/api/auth/google">
+              <GoogleLogo />
+              <span>Google</span>
+            </a>
+          </Button>
+        )}
+        {providers.microsoft && (
+          <Button asChild variant="outline" disabled={disabled}>
+            <a href="/api/auth/microsoft">
+              <MicrosoftLogo />
+              <span>Microsoft</span>
+            </a>
+          </Button>
+        )}
+      </div>
+    </>
   );
 }

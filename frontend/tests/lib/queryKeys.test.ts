@@ -89,6 +89,7 @@ const CASES: [readonly unknown[], readonly unknown[]][] = [
   [qk.concert.detail('bookingId'), ['concert', 'bookingId']],
   [qk.auth.twoFaStatus(), ['auth', '2fa', 'status']],
   [qk.auth.icalToken(), ['auth', 'ical-token']],
+  [qk.auth.providers(), ['auth', 'providers']],
   [qk.rules.exceptions(), ['rules', 'exceptions']],
   [qk.rules.exceptionsFor('role', 'roomId'), ['rules', 'exceptions', 'role', 'roomId']],
   [qk.rules.forRole('role'), ['rules', 'role']],
