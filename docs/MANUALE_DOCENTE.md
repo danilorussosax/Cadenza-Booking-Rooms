@@ -2,13 +2,13 @@
 title: 'Cadenza · Manuale Docente'
 subtitle: 'Guida pratica per docenti, collaboratori e contrattisti del Conservatorio'
 author: 'Danilo Russo, docente del Conservatorio'
-date: '10 dicembre 2026'
+date: '11 dicembre 2026'
 lang: it
 ---
 
 # Cadenza · Manuale Docente
 
-> **Versione**: 1.23.2 · **Data**: 10 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
+> **Versione**: 2.0 · **Data**: 11 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
 > **Destinatari**: docenti titolari, supplenti, contrattisti, collaboratori e accompagnatori del Conservatorio
 > **Prerequisiti**: account su una installazione Cadenza già attiva (te lo crea la Segreteria o ti registri al primo accesso)
 
@@ -16,6 +16,7 @@ lang: it
 
 ## ⭐ Cosa cambia nelle ultime release (giugno – dicembre 2026)
 
+- ⭐ **Cadenza 2.0 (11 dicembre 2026)**: Cadenza è stata riscritta con un nuovo motore, più veloce. Schermate e funzioni sono quelle di prima: non devi cambiare nulla. Se usi Google o Microsoft per entrare, il tuo ruolo può ora venire dai gruppi del tuo account istituzionale.
 - ⭐ **Correzioni dopo la 1.23.2 (dicembre 2026)**: se hai attivato la verifica in due passaggi, Cadenza ti chiede il codice anche quando entri con Google o Microsoft (§2.1). Le prenotazioni **in attesa di approvazione** tornano visibili in **Le mie prenotazioni**, nella scheda **Future** (§5).
 - **v1.23.2 — Sicurezza**: correzioni interne su password e account amministratore. Per te non cambia nulla.
 - **v1.23.1 — Check-in e avvisi**: il codice segreto del QR di ogni aula non è più leggibile dall'app; i cartelli già stampati restano validi. Una prenotazione da approvare ora avvisa tutti gli amministratori, con il tuo nome. Se annulli due volte la stessa prenotazione (doppio clic) ricevi una sola email. Altri 25 messaggi d'errore sono tradotti nelle 5 lingue.
@@ -849,6 +850,6 @@ Solo tu, gli admin e — limitatamente — il coordinatore della didattica. Ness
 
 **Cadenza · La musica merita il software migliore**
 
-_© 2026 Danilo Russo · Manuale Docente v1.23.2 · 10 dicembre 2026_
+_© 2026 Danilo Russo · Manuale Docente v2.0 · 11 dicembre 2026_
 
 </div>

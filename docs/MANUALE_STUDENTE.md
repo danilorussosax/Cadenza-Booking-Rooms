@@ -2,13 +2,13 @@
 title: 'Cadenza · Manuale Studente'
 subtitle: 'Guida pratica per studenti del Conservatorio'
 author: 'Danilo Russo, docente del Conservatorio'
-date: '10 dicembre 2026'
+date: '11 dicembre 2026'
 lang: it
 ---
 
 # Cadenza · Manuale Studente
 
-> **Versione**: 1.23.2 · **Data**: 10 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
+> **Versione**: 2.0 · **Data**: 11 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
 > **Destinatari**: studenti iscritti al Conservatorio (corsi accademici e pre-accademici)
 > **Prerequisiti**: account su una installazione Cadenza già attiva (te lo crea la Segreteria oppure ti registri al primo accesso)
 
@@ -16,6 +16,7 @@ lang: it
 
 ## Cosa cambia nelle ultime release
 
+- **Cadenza 2.0** (11 dicembre 2026): nuovo motore, più veloce; schermate e funzioni sono quelle di prima. Se entri con Google o Microsoft, il tuo ruolo può venire dai gruppi del tuo account istituzionale.
 - **Prenotazioni in attesa di approvazione** (dicembre 2026): ora le trovi in «Le mie prenotazioni», scheda «Future», con lo stato «In attesa di approvazione». Prima non comparivano in nessuna scheda. Vedi §5.
 - **Verifica in due passaggi anche con Google e Microsoft** (dicembre 2026): se l'hai attivata, dopo l'accesso con Google o Microsoft ti chiediamo anche il codice che ricevi via email. Vedi §2.1.
 - **Messaggi in 5 lingue** (v1.23): conferme, errori e finestre di conferma sono tradotti nella lingua che hai scelto. Vedi §13.

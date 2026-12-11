@@ -2,21 +2,31 @@
 title: 'Cadenza · Manuale Amministratore'
 subtitle: 'Guida per Direzione, DSGA e coordinatori didattici del Conservatorio'
 author: 'Danilo Russo, docente del Conservatorio'
-date: '10 dicembre 2026'
+date: '11 dicembre 2026'
 lang: it
 ---
 
 # Cadenza · Manuale Amministratore
 
-> **Versione**: 1.23.2 · **Data**: 10 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
+> **Versione**: 2.0 · **Data**: 11 dicembre 2026 · **Lingua**: italiano · **Formato stampa**: A4
 > **Destinatari**: Direttori, DSGA e coordinatori didattici dei Conservatori
 > **Prerequisiti**: account con ruolo `admin` su una installazione Cadenza già attiva
 
 ---
 
-## Cosa c'è di nuovo (dalla 1.16 alla 1.23.2)
+## Cosa c'è di nuovo (dalla 1.16 alla 2.0)
 
 > Riepilogo per l'amministratore delle release uscite da giugno a dicembre 2026, dalla più recente. Le voci rimandano al capitolo che descrive la funzione.
+
+### 2.0 — 11 dicembre 2026
+
+- **Nuovo motore**: Cadenza 2.0 è stata riscritta (server in Go, database PostgreSQL) mantenendo schermate, funzioni e dati della 1.x. Gli utenti non devono cambiare abitudini; le sezioni che sono cambiate sono segnalate qui sotto.
+- **Accesso esterno riorganizzato** (§3.6, §3.6bis): in Utenti → **Accesso esterno** si accendono Google e Microsoft separatamente, ciascuno con la sua configurazione e l'indirizzo di reindirizzamento da copiare. Il pulsante compare nel login solo per i provider attivi.
+- **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
+- **Importazioni**: Isidata ed Esse3 hanno una scheda **Importa anagrafica** nella pagina Utenti (§3.1).
+- **Ripristino dei backup** (§12.4): si fa da riga di comando, a cura del personale tecnico, con il servizio attivo; non esiste più il riavvio del servizio dal pannello.
+- **Export Excel** (§12.4bis): resta facoltativo e si attiva sul server con il profilo dedicato.
+- Se aggiorni da una 1.x, i dati si portano con il backup della 1.x: lo fa il personale tecnico.
 
 ### 1.23.2 — 10 dicembre 2026
 
@@ -1611,14 +1621,13 @@ Mostra: **Stato** (Attivo/Disabilitato), **Orario pianificato**, **Prossimo run*
 
 Con **Modifica** apri le impostazioni:
 
-| Campo                              | Descrizione                                              |
-| ---------------------------------- | -------------------------------------------------------- |
-| **Backup automatico**              | Accendi/spegni lo snapshot all'orario pianificato        |
-| **Ora (0–23)** · **Minuto (0–59)** | A che ora parte                                          |
-| **Backup giornalieri**             | Quanti tenerne (1–365)                                   |
-| **Backup settimanali**             | Quanti tenerne (1–104)                                   |
-| **Backup mensili**                 | Quanti tenerne (1–60)                                    |
-| **Riavvio backend abilitato**      | Permette il pulsante di riavvio del backend dal pannello |
+| Campo                              | Descrizione                                       |
+| ---------------------------------- | ------------------------------------------------- |
+| **Backup automatico**              | Accendi/spegni lo snapshot all'orario pianificato |
+| **Ora (0–23)** · **Minuto (0–59)** | A che ora parte                                   |
+| **Backup giornalieri**             | Quanti tenerne (1–365)                            |
+| **Backup settimanali**             | Quanti tenerne (1–104)                            |
+| **Backup mensili**                 | Quanti tenerne (1–60)                             |
 
 #### Card "Backup disponibili"
 
@@ -1632,11 +1641,11 @@ Nella barra in alto trovi **Backup adesso** e **Carica backup esterno**.
 - **Backup adesso**: se è già in corso un backup, attendi che termini e riprova. Non parte una seconda operazione.
 - **Carica backup esterno**: seleziona un archivio `.tar.gz` creato da Cadenza. Se il file è illeggibile o contiene elementi non ammessi, il caricamento viene rifiutato. Usa una copia integra generata dall’applicazione.
 
-> **Ripristino**: dalla 1.20 il ripristino **non si fa più dal pannello**. Il pulsante **Ripristina** è ancora visibile, ma risponde «Il ripristino è consentito solo a servizio offline.». Ripristinare mentre l'applicazione è in funzione non è sicuro: il personale tecnico deve fermare il servizio sul server e lanciare il ripristino da lì. Prima di sovrascrivere, la procedura salva in automatico uno snapshot dello stato attuale. Il database non viene mai ripristinato dai deploy.
+> **Ripristino**: dalla 1.20 il ripristino **non si fa più dal pannello**. Il pulsante **Ripristina** è ancora visibile, ma risponde che il ripristino va fatto dal server. Lo esegue il personale tecnico con il comando `docker compose run --rm cli restore <file>`, anche per un backup caricato dall'esterno; con `-verifica` controlla l'archivio senza toccare nulla. Durante il ripristino l'istituto è sospeso per qualche decina di secondi (risponde «servizio non disponibile»), poi database e file caricati tornano insieme. Il backup automatico parte ogni notte alle 02:30 e, dopo ogni backup, il sistema ne verifica l'integrità. Il riavvio del servizio dal pannello non esiste più: non serve per i backup né per le impostazioni, che valgono subito.
 
 ### 12.4bis Servizi → Export Excel (business continuity)
 
-Sotto-tab dentro **Servizi** che permette di **continuare a operare anche se Cadenza è giù**: il backend scrive periodicamente un file `.xlsx` su disco, e una sync separata via `rclone` lo carica su un cloud personale (OneDrive, Dropbox, pCloud, iCloud, Google Drive). Se il server crasha, la portineria apre l'ultima copia del foglio dall'app cloud del telefono e sa subito chi ha l'aula 12 alle 14:30.
+Sotto-tab dentro **Servizi** che permette di **continuare a operare anche se Cadenza è giù**: il sistema scrive periodicamente un file `.xlsx` su disco, e una sync separata via `rclone` lo carica su un cloud personale (OneDrive, Dropbox, pCloud, iCloud, Google Drive). Se il server crasha, la portineria apre l'ultima copia del foglio dall'app cloud del telefono e sa subito chi ha l'aula 12 alle 14:30.
 
 #### Cosa contiene il file
 
@@ -1650,30 +1659,29 @@ Apri **Impostazioni server → Servizi → Export Excel**. Vedi:
 
 - Badge stato (Disattivato · In attesa primo export · Attivo · Errore)
 - Tre metriche: ultimo export (con durata), record sincronizzati, dimensione file
-- Path del file su disco (esempio: `/var/cadenza/sync/cadenza-prenotazioni.xlsx`)
+- Path del file su disco (esempio: `/data/exports/cadenza-prenotazioni.xlsx`)
 - Bottone **"Rigenera ora"** — forza un export immediato fuori dal tick automatico
 - Bottone **"Scarica ora"** — scarica il file `.xlsx` direttamente nel browser, senza passare dal cloud (utile per verifica)
 
 #### Attivazione (server-side, una volta sola)
 
-Il modulo è **disattivato di default**. Per attivarlo serve toccare il file `backend/.env` sul VPS (le impostazioni qui sono ops-level, non DB):
+Il modulo è **disattivato di default**. Per attivarlo il personale tecnico, sul server, avvia il servizio facoltativo `processor` (profilo `excel` di Docker Compose) e imposta nel file `.env` della cartella di installazione (le impostazioni qui sono a livello di server, non nel database):
 
 ```bash
 EXCEL_EXPORT_ENABLED=true
-EXCEL_EXPORT_PATH=/var/cadenza/sync/cadenza-prenotazioni.xlsx
 EXCEL_EXPORT_TICK_MIN=10            # ogni quanti minuti generare il file (1–60)
 EXCEL_EXPORT_LOOKAHEAD_DAYS=30      # finestra di prenotazioni da esportare
 ```
 
-Dopo il restart del backend il modulo è attivo e il primo export parte entro `EXCEL_EXPORT_TICK_MIN` minuti.
+Poi si riavvia con `docker compose --profile excel up -d`: il modulo è attivo e il primo export parte entro `EXCEL_EXPORT_TICK_MIN` minuti.
 
 #### Sync verso il cloud (rclone)
 
-Il backend scrive solo su disco locale. Per averlo sul telefono della portineria serve un sync separato gestito dal sistema operativo:
+Il sistema scrive solo su disco, nel volume `exports` del server. Per averlo sul telefono della portineria serve un sync separato gestito dal sistema operativo:
 
-1. Installa `rclone` sul VPS (`curl https://rclone.org/install.sh | sudo bash`).
-2. Configura un remote come utente `cadenza`: `sudo -u cadenza rclone config` — scegli OneDrive/Dropbox/pCloud (account personali bastano, non serve abbonamento aziendale).
-3. Esegui `sudo bash scripts/setup-rclone-sync.sh cadenza-cloud CadenzaBackup` — lo script crea la cartella `/var/cadenza/sync/` con i permessi giusti, verifica che il remote sia raggiungibile e installa un cron che sincronizza ogni 10 minuti.
+1. Installa `rclone` sul server (`curl https://rclone.org/install.sh | sudo bash`).
+2. Configura un remote con `rclone config` — scegli OneDrive/Dropbox/pCloud (account personali bastano, non serve abbonamento aziendale).
+3. Pianifica un `rclone sync` (con `cron` del server, ogni 10 minuti) dalla cartella del volume `exports` (`docker volume inspect cadenza_exports` ne mostra il percorso) verso il remote scelto.
 4. La portineria apre l'app OneDrive/Dropbox sul telefono e vede il file aggiornato.
 
 > La configurazione di `rclone` sul server è compito del personale tecnico.
@@ -1867,7 +1875,7 @@ URL: `/admin/ops` — voce di sidebar **Stato sistema**.
 
 È la pagina da aprire per prima quando «qualcosa non va»: riassume lo stato del server e si aggiorna da sola ogni 10 secondi (oppure con **Aggiorna**). Le card sono:
 
-- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, versione di Node.
+- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, versione di Cadenza in esecuzione.
 - **Database** — connessioni (attive, inattive, ferme in una transazione, con l'avviso «Possibile lock»), dimensione del database e tabelle con più righe.
 - **Coda email** — email in attesa, fallite, inviate e da rivedere (vedi §12.2).
 - **Backup** — ultimo backup, dimensione e numero di backup presenti (vedi §12.4).
@@ -2078,9 +2086,9 @@ Lo studente ha un'altra prenotazione confermata in **un'altra aula** in quella f
 3. Se ancora fallisce, controlla firewall / credenziali.
 4. Le mail accumulate restano nella coda con stato "fallite": dopo aver sistemato SMTP, vai in **Coda email** e clicca **Riprova** su ogni riga.
 
-### "Ho cancellato un corso AFAM per errore — al riavvio del backend non torna"
+### "Ho cancellato un corso AFAM per errore — al riavvio del servizio non torna"
 
-È il comportamento corretto: il sistema rispetta le cancellazioni admin (non rigenera al riavvio). Per ricreare il corso:
+È il comportamento corretto: il sistema rispetta le cancellazioni admin (non rigenera al riavvio del servizio). Per ricreare il corso:
 
 1. `/admin/courses` → bottone **+ Nuovo corso**.
 2. Inserisci codice, nome, livelli.
@@ -2117,4 +2125,4 @@ Controlla se il piano è **da rivalidare** (§8.13): finché non lo rivalidi, le
 
 ---
 
-_Cadenza · Manuale Amministratore v1.23.2 · 10 dicembre 2026 · Danilo Russo, docente del Conservatorio._
+_Cadenza · Manuale Amministratore v2.0 · 11 dicembre 2026 · Danilo Russo, docente del Conservatorio._
