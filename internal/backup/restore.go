@@ -283,7 +283,7 @@ func (r *Restorer) load(ctx context.Context, dsn, work, sqlPath string) error {
 	if err != nil {
 		return err
 	}
-	args = append(args, "-X", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-f", prelude, "-f", sqlPath)
+	args = append(args, "--no-psqlrc", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-f", prelude, "-f", sqlPath)
 	lctx, cancel := context.WithTimeout(ctx, r.Service.timeout())
 	defer cancel()
 	if err := runTool(lctx, bin, args, env); err != nil {

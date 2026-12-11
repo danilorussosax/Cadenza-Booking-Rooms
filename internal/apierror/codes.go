@@ -23,6 +23,7 @@ const (
 	CodeBackupBadManifest             Code = "BACKUP_BAD_MANIFEST"
 	CodeBackupUnsafeHardlink          Code = "BACKUP_UNSAFE_HARDLINK"
 	CodeBackupUnsafePath              Code = "BACKUP_UNSAFE_PATH"
+	CodeBackupUnsafeSQL               Code = "BACKUP_UNSAFE_SQL"
 	CodeBackupUnsafeSymlink           Code = "BACKUP_UNSAFE_SYMLINK"
 	CodeBookingConflict               Code = "BOOKING_CONFLICT"
 	CodeBookingInvalid                Code = "BOOKING_INVALID"
@@ -257,6 +258,7 @@ var allCodes = []Code{
 	CodeBackupBadManifest,
 	CodeBackupUnsafeHardlink,
 	CodeBackupUnsafePath,
+	CodeBackupUnsafeSQL,
 	CodeBackupUnsafeSymlink,
 	CodeBookingConflict,
 	CodeBookingInvalid,

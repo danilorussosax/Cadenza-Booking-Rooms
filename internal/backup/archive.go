@@ -2,8 +2,6 @@ package backup
 
 import (
 	"archive/tar"
-	"bufio"
-	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"errors"
@@ -12,7 +10,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -235,90 +232,6 @@ type SQLInfo struct {
 	CreateTables int
 	// HasData: c'è almeno un COPY … FROM stdin o un INSERT INTO.
 	HasData bool
-}
-
-var (
-	copyRE        = regexp.MustCompile(`^COPY \S+ \(.*\) FROM stdin;$`)
-	createTableRE = regexp.MustCompile(`(?i)^CREATE (?:UNLOGGED )?TABLE\s+(?:public\.)?"?([A-Za-z0-9_]+)"?\s*\(`)
-	insertRE      = regexp.MustCompile(`(?i)^INSERT INTO\s`)
-	restrictRE    = regexp.MustCompile(`^\\(restrict|unrestrict) ([A-Za-z0-9]+)$`)
-)
-
-// ScanSQL legge un dump in SQL semplice riga per riga e rifiuta i
-// meta-comandi di psql (\! comando, \c altro database, \copy, …): un
-// archivio caricato da un admin passa poi da psql nel ripristino, e un
-// meta-comando eseguirebbe programmi o toccherebbe altri database. Sono
-// ammessi solo \restrict e \unrestrict con la stessa chiave, che pg_dump
-// 17.6+ scrive in testa e in coda proprio per bloccare gli altri; le righe
-// dei blocchi COPY … FROM stdin fino a "\." sono dati e non si guardano.
-func ScanSQL(r io.Reader) (SQLInfo, error) {
-	info := SQLInfo{Tables: map[string]bool{}}
-	br := bufio.NewReaderSize(r, 1<<20)
-	inCopy := false
-	restrictKey := ""
-	unrestricted := false
-	for {
-		line, err := readLinePrefix(br)
-		if len(line) > 0 || err == nil {
-			s := strings.TrimRight(string(line), "\r")
-			switch {
-			case inCopy:
-				if s == `\.` {
-					inCopy = false
-				}
-			case copyRE.MatchString(s):
-				inCopy, info.HasData = true, true
-			case strings.HasPrefix(s, `\`):
-				m := restrictRE.FindStringSubmatch(s)
-				switch {
-				case m != nil && m[1] == "restrict" && restrictKey == "" && !unrestricted:
-					restrictKey = m[2]
-				case m != nil && m[1] == "unrestrict" && restrictKey != "" && m[2] == restrictKey && !unrestricted:
-					unrestricted = true
-				default:
-					return info, fmt.Errorf("%w: %q", ErrUnsafeSQL, clip(s, 40))
-				}
-			case unrestricted && strings.TrimSpace(s) != "":
-				// Dopo \unrestrict psql accetterebbe di nuovo i meta-comandi:
-				// pg_dump non scrive nulla dopo, un archivio che lo fa è
-				// manomesso.
-				if !strings.HasPrefix(s, "--") {
-					return info, fmt.Errorf("%w: contenuto dopo \\unrestrict", ErrUnsafeSQL)
-				}
-			default:
-				if m := createTableRE.FindStringSubmatch(s); m != nil {
-					info.CreateTables++
-					info.Tables[strings.ToLower(m[1])] = true
-				} else if insertRE.MatchString(s) {
-					info.HasData = true
-				}
-			}
-		}
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return info, err
-		}
-	}
-	if inCopy {
-		return info, fmt.Errorf("%w: blocco COPY non terminato (dump troncato)", ErrBadManifest)
-	}
-	if restrictKey != "" && !unrestricted {
-		return info, fmt.Errorf("%w: \\restrict senza \\unrestrict (dump troncato)", ErrBadManifest)
-	}
-	return info, nil
-}
-
-// readLinePrefix restituisce l'inizio della riga (al più la dimensione del
-// buffer) e scarta il resto: le righe di dati possono essere lunghissime.
-func readLinePrefix(br *bufio.Reader) ([]byte, error) {
-	line, err := br.ReadSlice('\n')
-	prefix := bytes.Clone(line)
-	for errors.Is(err, bufio.ErrBufferFull) {
-		_, err = br.ReadSlice('\n')
-	}
-	return bytes.TrimSuffix(prefix, []byte("\n")), err
 }
 
 func clip(s string, n int) string {

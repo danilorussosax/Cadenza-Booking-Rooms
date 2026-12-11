@@ -2118,6 +2118,8 @@
       "DUPLICATE": "El elemento ya existe.",
       "EMPTY_LIST": "Selecciona al menos un elemento.",
       "FAVORITE_LIMIT_REACHED": "Has alcanzado el número máximo de plantillas favoritas.",
+      "BACKUP_INVALID_ARCHIVE": "Archivo no válido o ilegible: se espera una copia de seguridad de Cadenza (.tar.gz).",
+      "BACKUP_UNSAFE_SQL": "La copia de seguridad contiene comandos no permitidos en el volcado de la base de datos: carga rechazada. Usa una copia creada por Cadenza.",
       "FILE_EXISTS": "Ya existe una copia de seguridad con este nombre: elimínala antes de volver a subirla.",
       "FILE_REQUIRED": "Falta el archivo: selecciona uno para subir.",
       "FORBIDDEN": "No tienes permiso para realizar esta operación.",

@@ -133,7 +133,12 @@ func TestIntegrazioneBackupsIsolamento(t *testing.T) {
 	unsafe := tarGz(t, [][2]string{{"./database.sql", "->/etc/passwd"}, {"./manifest.json", `{"dialect":"postgres"}`}})
 	expect(t, b.do(t, "POST", "/api/admin/backups/upload", "admin", multipartFile(t, "file", "backup-2020-01-03-0000.tar.gz", unsafe)), 400, "BACKUP_UNSAFE_SYMLINK")
 	meta := tarGz(t, [][2]string{{"./database.sql", "\\! rm -rf /\n"}, {"./manifest.json", `{"dialect":"postgres"}`}})
-	expect(t, b.do(t, "POST", "/api/admin/backups/upload", "admin", multipartFile(t, "file", "backup-2020-01-03-0000.tar.gz", meta)), 400, "BACKUP_UNSAFE_PATH")
+	expect(t, b.do(t, "POST", "/api/admin/backups/upload", "admin", multipartFile(t, "file", "backup-2020-01-03-0000.tar.gz", meta)), 400, "BACKUP_UNSAFE_SQL")
+	// Meta-comando a metà riga e riga "COPY … FROM stdin;" dentro una stringa.
+	for _, sql := range []string{"SELECT 1 \\! rm -rf /\n;\n", "SELECT '\nCOPY t (a) FROM stdin;\n';\n\\! id\n\\.\n"} {
+		mid := tarGz(t, [][2]string{{"./database.sql", sql}, {"./manifest.json", `{"dialect":"postgres"}`}})
+		expect(t, b.do(t, "POST", "/api/admin/backups/upload", "admin", multipartFile(t, "file", "backup-2020-01-03-0000.tar.gz", mid)), 400, "BACKUP_UNSAFE_SQL")
+	}
 	sqlite := tarGz(t, [][2]string{{"./database.sql", "x"}, {"./manifest.json", `{"dialect":"sqlite"}`}})
 	expect(t, b.do(t, "POST", "/api/admin/backups/upload", "admin", multipartFile(t, "file", "backup-2020-01-03-0000.tar.gz", sqlite)), 400, "BACKUP_BAD_MANIFEST")
 	if _, err := os.Stat(filepath.Join(b.Dir, "backup-2020-01-03-0000.tar.gz")); !os.IsNotExist(err) {

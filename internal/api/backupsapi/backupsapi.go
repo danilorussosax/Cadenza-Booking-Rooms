@@ -433,7 +433,9 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) error {
 			return apierror.New(apierror.CodeBackupUnsafeSymlink, err.Error())
 		case errors.Is(err, backup.ErrUnsafeHardlink):
 			return apierror.New(apierror.CodeBackupUnsafeHardlink, err.Error())
-		case errors.Is(err, backup.ErrUnsafePath), errors.Is(err, backup.ErrUnsafeSQL):
+		case errors.Is(err, backup.ErrUnsafeSQL):
+			return apierror.New(apierror.CodeBackupUnsafeSQL, err.Error())
+		case errors.Is(err, backup.ErrUnsafePath):
 			return apierror.New(apierror.CodeBackupUnsafePath, err.Error())
 		case errors.Is(err, backup.ErrBadManifest):
 			return apierror.New(apierror.CodeBackupBadManifest, err.Error())
