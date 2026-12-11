@@ -248,7 +248,7 @@ UI fully translated into **Italian** (default), **English**, **Spanish**, **Germ
 
 | Component     | Technology                                                                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database      | PostgreSQL 16 (with `EXCLUDE` anti-overlap constraint)                                                                                               |
+| Database      | PostgreSQL 18 (with `EXCLUDE` anti-overlap constraint)                                                                                               |
 | Reverse proxy | nginx + Let's Encrypt (cert via certbot)                                                                                                             |
 | Deploy        | VPS Ubuntu 24.04 — idempotent `install.sh` script                                                                                                    |
 | Operations    | `pg-tune-4gb.sh` (idempotent, reversible Postgres tuning for small VPS) · `KIOSK_IP_ALLOWLIST.md` (nginx kiosk restriction) · `/admin/ops` dashboard |
@@ -315,14 +315,14 @@ Cadenza/
 ### Prerequisites
 
 - Node.js `^20.19.0 || ^22.13.0 || >=24.0.0` (22 recommended)
-- PostgreSQL 16 (recommended in production) **or** SQLite (zero-config default in development)
+- PostgreSQL 18 (recommended in production) **or** SQLite (zero-config default in development)
 - npm ≥ 9
 
 ### Development
 
 #### Automated macOS setup (recommended)
 
-The `scripts/setup-macos.sh` script installs or upgrades the **entire** stack in one go: Xcode CLT, Node ≥ 20, PostgreSQL 16, git, npm dependencies for the 3 workspaces, `backend/.env` with generated secrets, Postgres user + database, initial schema and admin seeder.
+The `scripts/setup-macos.sh` script installs or upgrades the **entire** stack in one go: Xcode CLT, Node ≥ 20, PostgreSQL 18, git, npm dependencies for the 3 workspaces, `backend/.env` with generated secrets, Postgres user + database, initial schema and admin seeder.
 
 ```bash
 # Default: Homebrew (mainstream)

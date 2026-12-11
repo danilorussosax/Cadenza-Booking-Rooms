@@ -81,7 +81,7 @@ The pre-commit hook runs `lint-staged` (prettier + eslint fix on staged) and `gi
 
 ### Database
 
-- **Production**: PostgreSQL 16 with `EXCLUDE` constraint (`bookings_no_overlap`) as anti-overlap safety net at DB level
+- **Production**: PostgreSQL 18 (VPS: 18.7, Ubuntu 26.04; CI uses the same major) with `EXCLUDE` constraint (`bookings_no_overlap`) as anti-overlap safety net at DB level
 - **Development default**: SQLite (zero-config, file `backend/data/conservatory.sqlite`)
 - Sequelize `paranoid: true` (soft-delete) on 17 models: do `findAll({ paranoid: false })` to include deleted rows
 - **PgBouncer** is required in PM2 cluster mode (3 instances × Sequelize pool = 60 connections, Postgres max_connections = 50). `ecosystem.config.js` forces `DB_PORT=6432` and `DB_PGBOUNCER=true` via PM2 env
