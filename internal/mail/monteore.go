@@ -11,6 +11,7 @@ import (
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // Mail del Monte Ore: Mailer implementa monteore.Notifier (decisioni sulle
@@ -105,7 +106,7 @@ func (m *Mailer) templateContext(ctx context.Context, q *tenantdb.Queries, now t
 			"date":     formatDateShort(n),
 			"time":     formatHHmm(n),
 		},
-		"baseUrl": strings.TrimSuffix(m.BaseURL, "/"),
+		"baseUrl": strings.TrimSuffix(tenanturl.Base(ctx, m.BaseURL), "/"),
 	}, nil
 }
 
@@ -144,7 +145,7 @@ func (m *Mailer) AmendmentDecision(ctx context.Context, db tenantdb.DBTX, d mont
 	vars["after"] = d.After
 	vars["hours"] = d.Hours
 	vars["remaining"] = d.Remaining
-	vars["url"] = fmt.Sprintf("%s/monte-ore?request=%d", m.BaseURL, d.AmendmentID)
+	vars["url"] = fmt.Sprintf("%s/monte-ore?request=%d", tenanturl.Base(ctx, m.BaseURL), d.AmendmentID)
 	subject, html := RenderText(tpl.Subject, vars), RenderHTML(tpl.BodyHTML, vars)
 	if d.To == "" || subject == "" || html == "" {
 		return nil // enqueueMail: { ok: false }, nessuna riga

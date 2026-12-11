@@ -9,6 +9,9 @@
  *   {"op":"booking","id":N,"kind":"confirmation","now":"ISO"}
  *     → loadFull(id) + sendBookingEmail({ user, booking, kind })
  *       (come approve/cancel di services/bookingLifecycle.js);
+ *   {"op":"reminder","id":N,"now":"ISO"}
+ *     → la prenotazione con utente intero + sendBookingEmail kind 'reminder'
+ *       (come tick() di services/reminderScheduler.js);
  *   {"op":"admins","id":N,"now":"ISO"}
  *     → loadFull(id) + notifyAdminsOfPendingBooking(full)
  *       (come book/bookSeries/move).
@@ -61,6 +64,25 @@ async function main() {
       if (cmd.op === 'booking') {
         if (full)
           await emailService.sendBookingEmail({ user: full.user, booking: full, kind: cmd.kind });
+      } else if (cmd.op === 'reminder') {
+        // Come tick() di services/reminderScheduler.js per una prenotazione:
+        // utente intero (con matricola) e aula con edificio; chi non ha
+        // utente o ha spento email o promemoria non riceve nulla.
+        const { Booking, User, Room, Building } = require(path.join(backend, 'models'));
+        const bk = await Booking.findByPk(cmd.id, {
+          include: [
+            { model: User, as: 'user' },
+            { model: Room, as: 'room', include: [{ model: Building, as: 'building' }] },
+          ],
+        });
+        if (
+          bk &&
+          bk.user &&
+          bk.user.emailNotifications !== false &&
+          bk.user.notifyOnReminder !== false
+        ) {
+          await emailService.sendBookingEmail({ user: bk.user, booking: bk, kind: 'reminder' });
+        }
       } else if (cmd.op === 'admins') {
         if (full) await notifyAdminsOfPendingBooking(full);
       } else {

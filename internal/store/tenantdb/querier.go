@@ -497,6 +497,34 @@ type Querier interface {
 	InsertEquipmentTemplate(ctx context.Context, arg InsertEquipmentTemplateParams) (EquipmentTemplate, error)
 	InsertInstitute(ctx context.Context, arg InsertInstituteParams) (Institute, error)
 	InsertRoom(ctx context.Context, arg InsertRoomParams) (Room, error)
+	// archiveAuditLog della 1.x: righe da archiviare a blocchi per id, nelle
+	// colonne e nell'ordine del modello AuditLog (raw: true).
+	JobsAuditArchiveBatch(ctx context.Context, arg JobsAuditArchiveBatchParams) ([]AuditLog, error)
+	// Cancellazione dopo l'archivio: solo le righe archiviate (id ≤ max_id).
+	JobsAuditPrune(ctx context.Context, arg JobsAuditPruneParams) (int64, error)
+	// Prende il turno se è dovuto (riga libera scaduta) o se il lease di un
+	// altro worker è scaduto. Nessuna riga = turno non dovuto o già preso.
+	JobsLeaseClaim(ctx context.Context, arg JobsLeaseClaimParams) (*time.Time, error)
+	// Fine dell'esecuzione: riga libera con la prossima scadenza.
+	JobsLeaseFinish(ctx context.Context, arg JobsLeaseFinishParams) (int64, error)
+	// Job pianificati del worker (cmd/worker): turni dei job per istituto e
+	// pulizie periodiche di services/retentionScheduler.js della 1.x.
+	//
+	// Il turno di un job sta in scheduler_leases (tabella della 1.x, usata da
+	// lib/leaderElection.js e da nessuno scheduler in produzione): una riga per
+	// job nel database dell'istituto. "leaseUntil" vale due cose: per una riga
+	// libera ("holderId" vuoto) è la prossima esecuzione dovuta, per una riga
+	// presa è la scadenza del lease. In entrambi i casi nessuno la prende prima
+	// di quell'istante; un worker caduto a metà lascia il lease scadere e un
+	// altro riprende il job.
+	// Prima volta del job nell'istituto: riga libera con la prima scadenza.
+	JobsLeaseInit(ctx context.Context, arg JobsLeaseInitParams) error
+	// Rinnovo del lease durante un'esecuzione lunga.
+	JobsLeaseRenew(ctx context.Context, arg JobsLeaseRenewParams) (int64, error)
+	// Stato del turno, per sapere quando riprovare.
+	JobsLeaseState(ctx context.Context, name string) (JobsLeaseStateRow, error)
+	// RateLimitBucket.destroy({ where: { resetAt < now } }) di retention tick.
+	JobsPruneRateLimit(ctx context.Context, now time.Time) (int64, error)
 	// Ciclo di vita delle prenotazioni: creazione, modifica, annullo,
 	// approvazione (internal/booking/lifecycle, services/bookingLifecycle.js
 	// della 1.x). Tutte girano dentro la transazione SERIALIZABLE del chiamante.
@@ -601,6 +629,15 @@ type Querier interface {
 	// Include "user" delle prenotazioni: solo le colonne che la 1.x espone
 	// (il chiamante sceglie quali serializzare).
 	ListUsersForBookings(ctx context.Context, ids []int32) ([]ListUsersForBookingsRow, error)
+	LoanJobsMarkOverdue(ctx context.Context, arg LoanJobsMarkOverdueParams) (int64, error)
+	LoanJobsMarkReminderSent(ctx context.Context, arg LoanJobsMarkReminderSentParams) (int64, error)
+	// Prestiti attivi oltre la data di fine e mai segnalati.
+	LoanJobsOverdueDue(ctx context.Context, today time.Time) ([]LoanJobsOverdueDueRow, error)
+	// Promemoria e scadenze dei prestiti (tickLoans di
+	// services/reminderScheduler.js della 1.x), eseguiti dal worker.
+	// Prestiti attivi che scadono fra domani e dopodomani e non hanno ancora il
+	// promemoria; has_user è l'include dell'utente (paranoid).
+	LoanJobsReminderDue(ctx context.Context, arg LoanJobsReminderDueParams) ([]LoanJobsReminderDueRow, error)
 	LoanQuotasAdminForUpdate(ctx context.Context, id int32) (InstrumentLoanQuota, error)
 	LoanQuotasAdminHardDelete(ctx context.Context, id int32) error
 	LoanQuotasAdminInsert(ctx context.Context, arg LoanQuotasAdminInsertParams) (InstrumentLoanQuota, error)
@@ -820,6 +857,9 @@ type Querier interface {
 	// Filtro throttle di enqueueMail: mail in coda più quelle inviate dopo @since
 	// (un'ora fa) allo stesso destinatario.
 	MailRecipientRecentCount(ctx context.Context, arg MailRecipientRecentCountParams) (int32, error)
+	// Promemoria delle prenotazioni (kind "reminder"): reminderScheduler della
+	// 1.x carica l'utente intero, quindi anche matricola e notifyOnReminder.
+	MailReminderUser(ctx context.Context, id int32) (MailReminderUserRow, error)
 	// MailSettings.findByPk(1) di loadConfig: replyTo e soglia anti-flapping.
 	MailSettingsRow(ctx context.Context) (MailSettingsRowRow, error)
 	// getTemplate della 1.x: il modello personalizzato dall'admin, se c'è.
@@ -1130,6 +1170,15 @@ type Querier interface {
 	// previous_attempt_at è la scadenza originale, da ripristinare se la riga
 	// torna disponibile senza tentativi (arresto del worker).
 	OutboxClaim(ctx context.Context, arg OutboxClaimParams) ([]OutboxClaimRow, error)
+	// Invio immediato delle mail di sicurezza dal core (internal/outbox,
+	// Immediate): sendSecurityEmail della 1.x prova l'SMTP subito e, se fallisce,
+	// lascia la mail in coda. La riga appena accodata si preleva con lo stesso
+	// lease del worker, così il worker non la spedisce una seconda volta.
+	// Preleva una sola riga pending dovuta, se nessun altro l'ha già presa.
+	OutboxClaimOne(ctx context.Context, arg OutboxClaimOneParams) (OutboxClaimOneRow, error)
+	// Invio sincrono riuscito: come nella 1.x la mail di sicurezza consegnata
+	// subito non lascia righe (né il codice 2FA o il link di reset a riposo).
+	OutboxDeleteDelivered(ctx context.Context, arg OutboxDeleteDeliveredParams) (int64, error)
 	// MailSettings.findByPk(1) di readConfig: configurazione SMTP dell'istituto.
 	OutboxMailSettings(ctx context.Context) (OutboxMailSettingsRow, error)
 	// Invio fallito: tentativi, stato ('pending' per un nuovo tentativo, 'dead'

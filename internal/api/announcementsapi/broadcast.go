@@ -13,6 +13,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/mail"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenanturl"
 )
 
 // KindAnnouncementPublished è il kind della mail di un avviso.
@@ -47,7 +48,8 @@ func skipped(reason string) BroadcastResult { return BroadcastResult{Skipped: &r
 // della sua audience, come services/announcementEmail.js della 1.x. È anche
 // la funzione che un job potrà chiamare per gli avvisi pubblicati in futuro.
 type Broadcaster struct {
-	// BaseURL è FRONTEND_URL della 1.x ({{baseUrl}} del modello).
+	// BaseURL è FRONTEND_URL della 1.x ({{baseUrl}} del modello); l'origine
+	// dell'istituto nel contesto (tenanturl) ha la precedenza.
 	BaseURL string
 	// EnvSMTP dice se l'SMTP è configurato dall'ambiente (SMTP_HOST della
 	// 1.x): la posta vale attiva anche senza mail_settings abilitato.
@@ -239,7 +241,7 @@ func (b *Broadcaster) templateContext(ctx context.Context, q *tenantdb.Queries, 
 			"date":     n.Format("02/01/2006"),
 			"time":     n.Format("15:04"),
 		},
-		"baseUrl": strings.TrimSuffix(b.BaseURL, "/"),
+		"baseUrl": strings.TrimSuffix(tenanturl.Base(ctx, b.BaseURL), "/"),
 	}, loc, nil
 }
 
