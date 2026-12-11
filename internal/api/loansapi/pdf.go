@@ -1,13 +1,13 @@
 package loansapi
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"strings"
 	"time"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/loan"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/simplepdf"
 )
 
 // PDFRenderer compone il modulo di consegna o di restituzione di un
@@ -200,10 +200,10 @@ func (SimplePDF) RenderLoanPDF(w io.Writer, d LoanDocument) error {
 }
 
 // ---------------------------------------------------------------------------
-// Scrittura PDF minima
+// Impaginazione del modulo sopra internal/simplepdf
 // ---------------------------------------------------------------------------
 
-type rgb [3]float64
+type rgb = simplepdf.RGB
 
 var (
 	colorBlue  = rgb{0x37 / 255.0, 0x62 / 255.0, 0xaa / 255.0}
@@ -216,28 +216,31 @@ var (
 )
 
 const (
-	pageW, pageH = 595.28, 841.89
+	pageW, pageH = simplepdf.PageW, simplepdf.PageH
 	margin       = 56.0
 )
 
+// pdfDoc è il documento con la posizione corrente (y scende dall'alto).
 type pdfDoc struct {
-	title, author       string
-	pages               []*bytes.Buffer
-	cur                 *bytes.Buffer
+	*simplepdf.Doc
 	left, right, top, y float64
 	bottom              float64
 }
 
 func newPDF(title, author string) *pdfDoc {
-	p := &pdfDoc{title: title, author: author, left: margin, right: pageW - margin, top: pageH - margin, bottom: margin}
-	p.newPage()
-	return p
+	return &pdfDoc{Doc: simplepdf.New(title, author), left: margin, right: pageW - margin, top: pageH - margin, y: pageH - margin, bottom: margin}
 }
 
 func (p *pdfDoc) newPage() {
-	p.cur = &bytes.Buffer{}
-	p.pages = append(p.pages, p.cur)
+	p.NewPage()
 	p.y = p.top
+}
+
+func font(bold bool) simplepdf.Font {
+	if bold {
+		return simplepdf.Bold
+	}
+	return simplepdf.Regular
 }
 
 // ensure va a pagina nuova se mancano h punti.
@@ -256,12 +259,7 @@ func (p *pdfDoc) text(x, size float64, bold bool, c rgb, s string) {
 }
 
 func (p *pdfDoc) textAt(x, baseline, size float64, bold bool, c rgb, s string) {
-	font := "F1"
-	if bold {
-		font = "F2"
-	}
-	fmt.Fprintf(p.cur, "BT %.3f %.3f %.3f rg /%s %.1f Tf %.2f %.2f Td (%s) Tj ET\n",
-		c[0], c[1], c[2], font, size, x, baseline, pdfString(s))
+	p.Text(x, baseline, size, font(bold), c, s)
 }
 
 // paragraph scrive testo a capo per parole su tutta la larghezza.
@@ -275,7 +273,7 @@ func (p *pdfDoc) section(title string) {
 	p.y -= 8
 	p.ensure(40)
 	p.text(p.left, 11, true, colorBlue, strings.ToUpper(title))
-	fmt.Fprintf(p.cur, "%.3f %.3f %.3f RG 0.5 w %.2f %.2f m %.2f %.2f l S\n",
+	p.Printf("%.3f %.3f %.3f RG 0.5 w %.2f %.2f m %.2f %.2f l S\n",
 		colorLine[0], colorLine[1], colorLine[2], p.left, p.y, p.right, p.y)
 	p.y -= 6
 }
@@ -304,7 +302,7 @@ func (p *pdfDoc) signatures(isReturn bool) {
 	top := p.y
 	for i, lbl := range []string{left, right} {
 		x := p.left + float64(i)*(boxW+gap)
-		fmt.Fprintf(p.cur, "%.3f %.3f %.3f RG 0.7 w %.2f %.2f %.2f %.2f re S\n",
+		p.Printf("%.3f %.3f %.3f RG 0.7 w %.2f %.2f %.2f %.2f re S\n",
 			colorBox[0], colorBox[1], colorBox[2], x, top-boxH, boxW, boxH)
 		p.textAt(x+8, top-14, 8, false, colorMuted, strings.ToUpper("Firma "+lbl))
 		p.textAt(x, top-boxH-15, 9, false, colorDark, "Data ___________________________")
@@ -313,141 +311,25 @@ func (p *pdfDoc) signatures(isReturn bool) {
 }
 
 func (p *pdfDoc) footer(s string) {
-	for _, page := range p.pages {
-		w := textWidth(s, 8, false)
-		x := p.left + (p.right-p.left-w)/2
-		fmt.Fprintf(page, "BT %.3f %.3f %.3f rg /F1 8.0 Tf %.2f %.2f Td (%s) Tj ET\n",
-			colorFoot[0], colorFoot[1], colorFoot[2], x, 30.0, pdfString(s))
+	w := textWidth(s, 8, false)
+	x := p.left + (p.right-p.left-w)/2
+	for i := range p.PageCount() {
+		p.TextOnPage(i, x, 30.0, 8, simplepdf.Regular, colorFoot, s)
 	}
 }
 
-// bytes produce il file: catalogo, pagine, font standard, info.
-func (p *pdfDoc) bytes() []byte {
-	var out bytes.Buffer
-	var offsets []int
-	obj := func(body string) {
-		offsets = append(offsets, out.Len())
-		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", len(offsets), body)
-	}
-	out.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-	n := len(p.pages)
-	// 1 catalogo, 2 pagine, 3-4 font, 5 info, poi pagina+contenuto.
-	kids := make([]string, n)
-	for i := range n {
-		kids[i] = fmt.Sprintf("%d 0 R", 6+2*i)
-	}
-	obj("<< /Type /Catalog /Pages 2 0 R >>")
-	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), n))
-	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
-	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
-	obj(fmt.Sprintf("<< /Title (%s) /Author (%s) /Producer (Cadenza) >>", pdfString(p.title), pdfString(p.author)))
-	for i, page := range p.pages {
-		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>",
-			pageW, pageH, 7+2*i))
-		obj(fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", page.Len(), page.String()))
-	}
-	xref := out.Len()
-	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
-	for _, off := range offsets {
-		fmt.Fprintf(&out, "%010d 00000 n \n", off)
-	}
-	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root 1 0 R /Info 5 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, xref)
-	return out.Bytes()
-}
-
-// winAnsi mappa i caratteri fuori da Latin-1 usati nei testi.
-var winAnsi = map[rune]byte{'€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97}
+// bytes produce il file.
+func (p *pdfDoc) bytes() []byte { return p.Bytes() }
 
 // pdfString codifica s in WinAnsi come stringa letterale PDF.
-func pdfString(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		var c byte
-		switch {
-		case r < 0x80:
-			c = byte(r)
-		case r >= 0xa0 && r <= 0xff:
-			c = byte(r)
-		default:
-			var ok bool
-			if c, ok = winAnsi[r]; !ok {
-				c = '?'
-			}
-		}
-		switch {
-		case c == '\\' || c == '(' || c == ')':
-			b.WriteByte('\\')
-			b.WriteByte(c)
-		case c < 0x20 || c >= 0x80:
-			fmt.Fprintf(&b, "\\%03o", c)
-		default:
-			b.WriteByte(c)
-		}
-	}
-	return b.String()
-}
-
-// Larghezze (millesimi di em) dei caratteri ASCII 32–126 di Helvetica e
-// Helvetica-Bold (metriche AFM standard).
-var (
-	widthsRegular = []int{278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
-		556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015,
-		667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611,
-		278, 278, 278, 469, 556, 333,
-		556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500,
-		334, 260, 334, 584}
-	widthsBold = []int{278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
-		556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975,
-		722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611,
-		333, 278, 333, 584, 556, 333,
-		556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500,
-		389, 280, 389, 584}
-)
-
-// baseLetter riduce le vocali accentate alla lettera di base (stessa
-// larghezza in Helvetica).
-var baseLetter = map[rune]rune{'à': 'a', 'á': 'a', 'è': 'e', 'é': 'e', 'ì': 'i', 'í': 'i', 'ò': 'o', 'ó': 'o', 'ù': 'u', 'ú': 'u',
-	'À': 'A', 'È': 'E', 'É': 'E', 'Ì': 'I', 'Ò': 'O', 'Ù': 'U'}
+func pdfString(s string) string { return simplepdf.Escape(s) }
 
 func textWidth(s string, size float64, bold bool) float64 {
-	table := widthsRegular
-	if bold {
-		table = widthsBold
-	}
-	total := 0
-	for _, r := range s {
-		if b, ok := baseLetter[r]; ok {
-			r = b
-		}
-		if r >= 32 && r <= 126 {
-			total += table[r-32]
-		} else {
-			total += 556
-		}
-	}
-	return float64(total) * size / 1000
+	return simplepdf.TextWidth(s, size, font(bold))
 }
 
 // wrapText divide s in righe larghe al massimo width (a capo per parole,
 // rispettando gli a capo del testo).
 func wrapText(s string, size float64, bold bool, width float64) []string {
-	var lines []string
-	for _, para := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
-		words := strings.Fields(para)
-		if len(words) == 0 {
-			lines = append(lines, "")
-			continue
-		}
-		line := words[0]
-		for _, w := range words[1:] {
-			if textWidth(line+" "+w, size, bold) > width {
-				lines = append(lines, line)
-				line = w
-				continue
-			}
-			line += " " + w
-		}
-		lines = append(lines, line)
-	}
-	return lines
+	return simplepdf.Wrap(s, size, font(bold), width)
 }

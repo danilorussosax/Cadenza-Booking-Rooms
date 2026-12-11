@@ -12,6 +12,34 @@ import (
 )
 
 type Querier interface {
+	// Righe dell'export CSV: tutte le prenotazioni non cancellate logicamente
+	// del periodo, in qualsiasi stato, per ora di inizio (a parità, per id:
+	// la 1.x non lo specifica).
+	AnalyticsExportRows(ctx context.Context, arg AnalyticsExportRowsParams) ([]AnalyticsExportRowsRow, error)
+	// Statistiche di utilizzo (internal/api/analyticsapi): backend/routes/
+	// analytics.js e services/analyticsMetrics.js della 1.x.
+	//
+	// «Prenotazione contabile» = status 'confirmed' e "deletedAt" IS NULL.
+	// «Minuti prenotati» = EXTRACT(EPOCH FROM ("endTime" - "startTime")) / 60,
+	// sommati come numeric e poi convertiti in float8: è il Number() che la 1.x
+	// applica alla stringa numeric restituita da pg, quindi le stesse cifre.
+	// Le aule, gli edifici e gli utenti sono paranoid: le include di Sequelize
+	// li legano in LEFT JOIN con "deletedAt" IS NULL, e la riga resta anche se
+	// l'aula o l'utente sono stati cancellati.
+	// Heatmap 7×24: giorno della settimana (0 = domenica) e ora di inizio
+	// nel fuso dell'istituto.
+	AnalyticsHeatmap(ctx context.Context, arg AnalyticsHeatmapParams) ([]AnalyticsHeatmapRow, error)
+	// I tre conteggi del no-show rate: confermate, auto-cancellate (qualsiasi
+	// stato con "autoCancelledAt"), tutte quelle non cancellate logicamente.
+	AnalyticsSummary(ctx context.Context, arg AnalyticsSummaryParams) (AnalyticsSummaryRow, error)
+	// Le 10 aule con più minuti prenotati. A parità di minuti la 1.x non
+	// ordina: qui l'id dell'aula.
+	AnalyticsTopRooms(ctx context.Context, arg AnalyticsTopRoomsParams) ([]AnalyticsTopRoomsRow, error)
+	// I 10 utenti con più minuti prenotati (a parità, l'id dell'utente).
+	AnalyticsTopUsers(ctx context.Context, arg AnalyticsTopUsersParams) ([]AnalyticsTopUsersRow, error)
+	// Ore confermate per settimana (lunedì nel fuso dell'istituto) dalla data
+	// since, indipendentemente dal periodo richiesto.
+	AnalyticsTrend(ctx context.Context, arg AnalyticsTrendParams) ([]AnalyticsTrendRow, error)
 	// Bacheca avvisi (internal/api/announcementsapi e il kiosk di publicapi),
 	// come backend/routes/announcements*.js e services/announcementEmail.js della
 	// 1.x. announcements è paranoid: le righe con "deletedAt" sono escluse.
@@ -1042,6 +1070,16 @@ type Querier interface {
 	// settings.update(updates): tutti i campi (quelli non cambiati con il loro
 	// valore attuale) e updatedAt.
 	OAuthAdminUpdateSettings(ctx context.Context, arg OAuthAdminUpdateSettingsParams) (OauthSetting, error)
+	// Monitoraggio dell'istituto (internal/api/opsapi): services/opsSnapshot.js
+	// della 1.x. Tutte le letture sono sul database dell'istituto della
+	// richiesta. Le letture di pg_stat_activity, pg_stat_user_tables e
+	// pg_stat_statements sono in opsapi/postgres.go: sqlc non conosce le viste
+	// di statistica.
+	OpsDatabaseSize(ctx context.Context) (int64, error)
+	// Code delle mail dell'istituto: conteggi per stato.
+	OpsMailOutbox(ctx context.Context) (OpsMailOutboxRow, error)
+	// La mail in attesa più vecchia (nessuna riga se la coda è vuota).
+	OpsOldestPendingMail(ctx context.Context) (time.Time, error)
 	// Worker di invio delle mail (internal/outbox): prelievo e aggiornamento delle
 	// righe di mail_outbox come services/mailOutboxScheduler.js della 1.x, più la
 	// pulizia delle righe inviate di services/retentionScheduler.js.
