@@ -902,7 +902,7 @@
     },
     "backups": {
       "title": "Sauvegardes et restauration",
-      "subtitle": "Instantanés quotidiens automatiques de la base de données et des photos. La restauration s'exécute service arrêté, depuis la ligne de commande du serveur.",
+      "subtitle": "Instantanés quotidiens automatiques de la base de données et des fichiers téléversés. La restauration s'exécute depuis la ligne de commande du serveur, service actif.",
       "create_now": "Sauvegarder maintenant",
       "upload": "Téléverser une sauvegarde externe",
       "scheduler": {
@@ -930,8 +930,6 @@
         "f_keep_daily": "Sauvegardes quotidiennes",
         "f_keep_weekly": "Sauvegardes hebdomadaires",
         "f_keep_monthly": "Sauvegardes mensuelles",
-        "f_auto_restart": "Redémarrage backend activé",
-        "f_auto_restart_help": "Permet de redémarrer le backend via l'API (POST /api/admin/backups/restart) ; nécessite un gestionnaire de processus.",
         "f_dir": "Dossier de sauvegarde"
       },
       "list": {
@@ -955,13 +953,12 @@
       },
       "restore_help": {
         "title": "Comment restaurer {{file}}",
-        "intro": "Une restauration remplace la base de données et les photos : elle ne se lance donc pas d'ici, mais doit être exécutée, service arrêté, par la personne qui gère le serveur du backend.",
-        "step_stop": "Arrêtez toutes les instances du backend et tout autre processus qui écrit dans la même base (bots, planificateur). Avec PM2 : pm2 stop cadenza-backend.",
-        "step_run": "Depuis le dossier de l'application, exécutez :",
-        "step_snapshot": "Le script vérifie l'archive, enregistre un instantané préalable dans backend/data/snapshots/ puis restaure la base de données et les photos.",
-        "step_restart": "S'il se termine sans erreur, redémarrez les instances et vérifiez /api/ready. En cas d'erreur, laissez le service arrêté : le fichier backend/data/restore-maintenance.lock empêche tout nouveau démarrage tant que vous n'avez pas vérifié les données.",
+        "intro": "La restauration remplace la base de données et les fichiers téléversés ; elle ne se lance donc pas d'ici : elle est exécutée par la personne qui gère le serveur, service actif.",
+        "step_run": "Sur le serveur, depuis le dossier d'installation, exécutez :",
         "copy": "Copier la commande",
-        "copied": "Commande copiée"
+        "copied": "Commande copiée",
+        "step_wait": "Pendant la restauration, l'établissement est suspendu quelques dizaines de secondes et répond « service indisponible ». Avant d'écraser, Cadenza enregistre un instantané de l'état actuel.",
+        "step_verify": "Pour vérifier seulement l'archive sans la restaurer, ajoutez -verifica après restore. À la fin, vérifiez /api/health."
       }
     },
     "messaging": {

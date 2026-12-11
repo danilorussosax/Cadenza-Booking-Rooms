@@ -314,7 +314,6 @@ export default function AdminBackups() {
       {/* Ripristino: solo istruzioni per la procedura offline. */}
       <RestoreInstructionsDialog
         file={restoreTarget?.file ?? null}
-        backupDir={query.data?.backupDir}
         onClose={() => {
           setRestoreTarget(null);
         }}
@@ -408,10 +407,6 @@ function SchedulerConfigSection({ scheduler }: { scheduler: SchedulerStatus }) {
           <ConfigRow
             label={t('admin.backups.scheduler.f_auto_enabled')}
             value={scheduler.autoEnabledEnv ? t('common.enabled') : t('common.disabled')}
-          />
-          <ConfigRow
-            label={t('admin.backups.scheduler.f_auto_restart')}
-            value={scheduler.config.autoRestartEnabled ? t('common.enabled') : t('common.disabled')}
           />
           <ConfigRow
             label={t('admin.backups.scheduler.f_tick_time')}
@@ -528,22 +523,6 @@ function SchedulerConfigSection({ scheduler }: { scheduler: SchedulerStatus }) {
           <Label className="text-xs">{t('admin.backups.scheduler.f_keep_monthly')}</Label>
           {num('keepMonthly', 1, 60)}
         </div>
-      </div>
-
-      {/* Toggle: auto-restart */}
-      <div className="flex items-center justify-between gap-3 rounded border bg-background p-2">
-        <div>
-          <Label className="text-sm">{t('admin.backups.scheduler.f_auto_restart')}</Label>
-          <p className="text-[11px] text-muted-foreground">
-            {t('admin.backups.scheduler.f_auto_restart_help')}
-          </p>
-        </div>
-        <Switch
-          checked={form.autoRestartEnabled}
-          onCheckedChange={(v) => {
-            setForm((s) => ({ ...s, autoRestartEnabled: v }));
-          }}
-        />
       </div>
 
       <div className="flex justify-end gap-2 pt-1">

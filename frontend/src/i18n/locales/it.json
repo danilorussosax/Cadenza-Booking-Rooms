@@ -970,7 +970,7 @@
     },
     "backups": {
       "title": "Backup e ripristino",
-      "subtitle": "Snapshot automatici quotidiani di database e foto. Il ripristino si esegue a servizio fermo, dalla riga di comando del server.",
+      "subtitle": "Snapshot automatici quotidiani di database e file caricati. Il ripristino si esegue dalla riga di comando del server, con il servizio attivo.",
       "create_now": "Backup adesso",
       "upload": "Carica backup esterno",
       "scheduler": {
@@ -998,8 +998,6 @@
         "f_keep_daily": "Backup giornalieri",
         "f_keep_weekly": "Backup settimanali",
         "f_keep_monthly": "Backup mensili",
-        "f_auto_restart": "Riavvio backend abilitato",
-        "f_auto_restart_help": "Consente il riavvio del backend tramite API (POST /api/admin/backups/restart); richiede un process manager.",
         "f_dir": "Cartella backup"
       },
       "list": {
@@ -1023,13 +1021,12 @@
       },
       "restore_help": {
         "title": "Come ripristinare {{file}}",
-        "intro": "Il ripristino sostituisce database e foto, quindi non si avvia da qui: va eseguito a servizio fermo da chi gestisce il server del backend.",
-        "step_stop": "Arresta tutte le istanze del backend e ogni altro processo che scrive sullo stesso database (bot, scheduler). Con PM2: pm2 stop cadenza-backend.",
-        "step_run": "Dalla cartella dell'applicazione esegui:",
-        "step_snapshot": "Lo script verifica l'archivio, salva uno snapshot pre-restore in backend/data/snapshots/ e poi ripristina database e foto.",
-        "step_restart": "Se termina senza errori, riavvia le istanze e controlla /api/ready. In caso di errore lascia il servizio fermo: il file backend/data/restore-maintenance.lock impedisce nuovi avvii finché non hai verificato i dati.",
+        "intro": "Il ripristino sostituisce database e file caricati, quindi non si avvia da qui: lo esegue chi gestisce il server, con il servizio attivo.",
+        "step_run": "Dalla cartella di installazione, sul server, esegui:",
         "copy": "Copia comando",
-        "copied": "Comando copiato"
+        "copied": "Comando copiato",
+        "step_wait": "Durante il ripristino l'istituto è sospeso per qualche decina di secondi e risponde «servizio non disponibile». Prima di sovrascrivere, Cadenza salva uno snapshot dello stato attuale.",
+        "step_verify": "Per controllare soltanto l'archivio senza ripristinarlo, aggiungi -verifica dopo restore. A fine ripristino controlla /api/health."
       }
     },
     "messaging": {

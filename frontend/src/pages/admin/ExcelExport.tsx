@@ -39,7 +39,7 @@ function formatBytes(b: number): string {
 /**
  * Pannello admin per l'Export Excel periodico (business continuity).
  *
- * Configurazione in env vars del backend (richiede riavvio per cambiare).
+ * Configurazione in env vars del server (file .env, servizio «processor»).
  * Qui l'admin vede:
  *   - se il modulo è attivo e su che path scrive
  *   - ultimo export OK con conteggio righe, dimensione e durata
@@ -147,16 +147,15 @@ export default function AdminExcelExport() {
                 </p>
                 <ol className="mt-2 list-decimal pl-5 text-sm space-y-1">
                   <li>
-                    Imposta <code>EXCEL_EXPORT_ENABLED=true</code> nel backend <code>.env</code>
+                    Imposta <code>EXCEL_EXPORT_ENABLED=true</code> nel file <code>.env</code> della
+                    cartella di installazione
                   </li>
                   <li>
-                    Verifica che il path <code>EXCEL_EXPORT_PATH</code> sia scrivibile dal processo
-                    cadenza
+                    Avvia il servizio facoltativo: <code>docker compose --profile excel up -d</code>
                   </li>
-                  <li>Riavvia il backend</li>
                   <li>
-                    Configura il sync verso il cloud lanciando{' '}
-                    <code>scripts/setup-rclone-sync.sh</code> (procedura guidata)
+                    Per averlo anche sul telefono, sincronizza il volume <code>exports</code> con
+                    rclone (vedi il manuale amministratore, §12.4bis)
                   </li>
                 </ol>
               </AlertDescription>

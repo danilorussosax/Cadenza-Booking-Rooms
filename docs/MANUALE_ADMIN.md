@@ -319,7 +319,7 @@ Regole di sicurezza del login con provider:
 
 **Dove si trova**: Amministrazione → Utenti → scheda **Accesso esterno**, card **Ruolo dai gruppi Microsoft 365**. Compare solo quando l'accesso con Microsoft è acceso.
 
-![Ruolo dai gruppi Microsoft 365](screenshots/users-m365-group-gate.png)
+![Ruolo dai gruppi (Microsoft 365 e Google Workspace)](screenshots/users-m365-group-gate.png)
 
 **Come si usa**:
 
@@ -1875,7 +1875,7 @@ URL: `/admin/ops` — voce di sidebar **Stato sistema**.
 
 È la pagina da aprire per prima quando «qualcosa non va»: riassume lo stato del server e si aggiorna da sola ogni 10 secondi (oppure con **Aggiorna**). Le card sono:
 
-- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, versione di Cadenza in esecuzione.
+- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, ambiente di esecuzione (Runtime).
 - **Database** — connessioni (attive, inattive, ferme in una transazione, con l'avviso «Possibile lock»), dimensione del database e tabelle con più righe.
 - **Coda email** — email in attesa, fallite, inviate e da rivedere (vedi §12.2).
 - **Backup** — ultimo backup, dimensione e numero di backup presenti (vedi §12.4).

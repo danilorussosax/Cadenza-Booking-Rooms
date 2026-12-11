@@ -11,29 +11,25 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-/** Comando di ripristino offline (backend/scripts/restore.js). */
-function restoreCommand(backupDir: string | undefined, file: string): string {
-  const dir = (backupDir ?? '').replace(/\/+$/, '');
-  return `node backend/scripts/restore.js ${dir ? `${dir}/` : ''}${file} --offline`;
+/** Comando di ripristino della 2.0 (cli restore), da lanciare sul server. */
+function restoreCommand(file: string): string {
+  return `docker compose run --rm cli restore ${file}`;
 }
 
 /**
  * Il server rifiuta sempre il ripristino via API (409 RESTORE_OFFLINE_REQUIRED):
- * la sostituzione di database e foto non è sicura con le istanze attive. Il
- * pulsante «Ripristina» apre quindi le istruzioni per la procedura offline
- * (docs/ESITO_DEBUG_RELEASE_1.20.md § «Procedura di ripristino»).
+ * lo esegue chi gestisce il server con «cli restore» (docs/selfhost § 4). Il
+ * pulsante «Ripristina» apre quindi le istruzioni.
  */
 export function RestoreInstructionsDialog({
   file,
-  backupDir,
   onClose,
 }: {
   file: string | null;
-  backupDir?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const command = file ? restoreCommand(backupDir, file) : '';
+  const command = file ? restoreCommand(file) : '';
 
   const copy = async () => {
     try {
@@ -52,15 +48,14 @@ export function RestoreInstructionsDialog({
           <DialogDescription>{t('admin.backups.restore_help.intro')}</DialogDescription>
         </DialogHeader>
         <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>{t('admin.backups.restore_help.step_stop')}</li>
           <li className="space-y-1.5">
             <p>{t('admin.backups.restore_help.step_run')}</p>
             <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs select-all">
               {command}
             </pre>
           </li>
-          <li>{t('admin.backups.restore_help.step_snapshot')}</li>
-          <li>{t('admin.backups.restore_help.step_restart')}</li>
+          <li>{t('admin.backups.restore_help.step_wait')}</li>
+          <li>{t('admin.backups.restore_help.step_verify')}</li>
         </ol>
         <DialogFooter>
           <Button variant="outline" onClick={() => void copy()}>

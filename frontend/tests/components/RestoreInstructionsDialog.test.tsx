@@ -12,17 +12,11 @@ describe('<RestoreInstructionsDialog />', () => {
 
   it('mostra la procedura offline col comando per il file scelto, senza ripristinare', () => {
     renderWithProviders(
-      <RestoreInstructionsDialog
-        file="backup-2026-12-01.tar.gz"
-        backupDir="/opt/cadenza/app/backups/"
-        onClose={vi.fn()}
-      />,
+      <RestoreInstructionsDialog file="backup-2026-12-01.tar.gz" onClose={vi.fn()} />,
     );
-    expect(screen.getByText('admin.backups.restore_help.step_stop')).toBeInTheDocument();
+    expect(screen.getByText('admin.backups.restore_help.step_wait')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'node backend/scripts/restore.js /opt/cadenza/app/backups/backup-2026-12-01.tar.gz --offline',
-      ),
+      screen.getByText('docker compose run --rm cli restore backup-2026-12-01.tar.gz'),
     ).toBeInTheDocument();
     // Nessun pulsante che lanci il ripristino: solo copia e chiusura.
     expect(screen.getByRole('button', { name: /admin.backups.restore_help.copy/ })).toBeVisible();

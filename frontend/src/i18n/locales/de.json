@@ -902,7 +902,7 @@
     },
     "backups": {
       "title": "Backup und Wiederherstellung",
-      "subtitle": "Automatische tägliche Snapshots von Datenbank und Fotos. Die Wiederherstellung erfolgt bei gestopptem Dienst über die Kommandozeile des Servers.",
+      "subtitle": "Automatische tägliche Snapshots von Datenbank und hochgeladenen Dateien. Die Wiederherstellung erfolgt über die Kommandozeile des Servers, bei laufendem Dienst.",
       "create_now": "Jetzt sichern",
       "upload": "Externes Backup hochladen",
       "scheduler": {
@@ -930,8 +930,6 @@
         "f_keep_daily": "Tägliche Backups",
         "f_keep_weekly": "Wöchentliche Backups",
         "f_keep_monthly": "Monatliche Backups",
-        "f_auto_restart": "Backend-Neustart aktiviert",
-        "f_auto_restart_help": "Erlaubt den Neustart des Backends über die API (POST /api/admin/backups/restart); erfordert einen Prozessmanager.",
         "f_dir": "Backup-Ordner"
       },
       "list": {
@@ -955,13 +953,12 @@
       },
       "restore_help": {
         "title": "{{file}} wiederherstellen",
-        "intro": "Eine Wiederherstellung ersetzt Datenbank und Fotos und kann daher nicht von hier gestartet werden: Sie wird bei gestopptem Dienst von der Person ausgeführt, die den Backend-Server verwaltet.",
-        "step_stop": "Stoppen Sie alle Backend-Instanzen und jeden anderen Prozess, der in dieselbe Datenbank schreibt (Bots, Scheduler). Mit PM2: pm2 stop cadenza-backend.",
-        "step_run": "Führen Sie im Anwendungsordner aus:",
-        "step_snapshot": "Das Skript prüft das Archiv, speichert einen Snapshot vor der Wiederherstellung in backend/data/snapshots/ und stellt dann Datenbank und Fotos wieder her.",
-        "step_restart": "Wenn es fehlerfrei endet, starten Sie die Instanzen neu und prüfen Sie /api/ready. Bei einem Fehler lassen Sie den Dienst gestoppt: Die Datei backend/data/restore-maintenance.lock verhindert neue Starts, bis Sie die Daten geprüft haben.",
+        "intro": "Die Wiederherstellung ersetzt Datenbank und hochgeladene Dateien und wird daher nicht von hier gestartet: Sie wird von der Person ausgeführt, die den Server verwaltet, bei laufendem Dienst.",
+        "step_run": "Führe auf dem Server im Installationsordner aus:",
         "copy": "Befehl kopieren",
-        "copied": "Befehl kopiert"
+        "copied": "Befehl kopiert",
+        "step_wait": "Während der Wiederherstellung ist das Institut einige Dutzend Sekunden lang gesperrt und antwortet «Dienst nicht verfügbar». Vor dem Überschreiben speichert Cadenza einen Snapshot des aktuellen Zustands.",
+        "step_verify": "Um nur das Archiv zu prüfen, ohne wiederherzustellen, füge -verifica nach restore hinzu. Prüfe am Ende /api/health."
       }
     },
     "messaging": {

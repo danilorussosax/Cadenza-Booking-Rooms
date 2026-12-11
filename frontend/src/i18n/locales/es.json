@@ -988,7 +988,7 @@
     },
     "backups": {
       "title": "Copias de seguridad y restauración",
-      "subtitle": "Instantáneas diarias automáticas de la base de datos y las fotos. La restauración se ejecuta con el servicio detenido, desde la línea de comandos del servidor.",
+      "subtitle": "Instantáneas diarias automáticas de la base de datos y los archivos subidos. La restauración se ejecuta desde la línea de comandos del servidor, con el servicio activo.",
       "create_now": "Crear copia ahora",
       "upload": "Subir copia externa",
       "scheduler": {
@@ -1016,8 +1016,6 @@
         "f_keep_daily": "Copias diarias",
         "f_keep_weekly": "Copias semanales",
         "f_keep_monthly": "Copias mensuales",
-        "f_auto_restart": "Reinicio del backend habilitado",
-        "f_auto_restart_help": "Permite reiniciar el backend mediante la API (POST /api/admin/backups/restart); requiere un gestor de procesos.",
         "f_dir": "Carpeta de copias"
       },
       "list": {
@@ -1041,13 +1039,12 @@
       },
       "restore_help": {
         "title": "Cómo restaurar {{file}}",
-        "intro": "La restauración sustituye la base de datos y las fotos, por lo que no se inicia desde aquí: debe ejecutarla, con el servicio detenido, quien gestiona el servidor del backend.",
-        "step_stop": "Detén todas las instancias del backend y cualquier otro proceso que escriba en la misma base de datos (bots, programador). Con PM2: pm2 stop cadenza-backend.",
-        "step_run": "Desde la carpeta de la aplicación ejecuta:",
-        "step_snapshot": "El script verifica el archivo, guarda una instantánea previa en backend/data/snapshots/ y luego restaura la base de datos y las fotos.",
-        "step_restart": "Si termina sin errores, reinicia las instancias y comprueba /api/ready. En caso de error deja el servicio detenido: el archivo backend/data/restore-maintenance.lock impide nuevos arranques hasta que hayas verificado los datos.",
+        "intro": "La restauración sustituye la base de datos y los archivos subidos, por lo que no se inicia desde aquí: la ejecuta quien gestiona el servidor, con el servicio activo.",
+        "step_run": "En el servidor, desde la carpeta de instalación, ejecuta:",
         "copy": "Copiar comando",
-        "copied": "Comando copiado"
+        "copied": "Comando copiado",
+        "step_wait": "Durante la restauración el instituto queda suspendido unas decenas de segundos y responde «servicio no disponible». Antes de sobrescribir, Cadenza guarda una instantánea del estado actual.",
+        "step_verify": "Para comprobar solo el archivo sin restaurarlo, añade -verifica después de restore. Al terminar, comprueba /api/health."
       }
     },
     "structure": {

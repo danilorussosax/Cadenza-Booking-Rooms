@@ -12,7 +12,11 @@
  * d'attesa con slot liberato, avvisi, strumenti), scatta e spegne il server.
  * Gli scatti dell'amministratore su dati reali restano in e2e/screenshots.mjs.
  *
- * Variabili: PORT (default 3277), OUT_DIR (default docs/screenshots).
+ * Con BASE_URL (es. http://e2e.localhost:3100) non avvia nulla: usa un core
+ * Go già in esecuzione sull'istituto di sviluppo (`cadenza-dev bootstrap`),
+ * che è il modo di avere gli scatti della 2.0.
+ *
+ * Variabili: PORT (default 3277), BASE_URL, OUT_DIR (default docs/screenshots).
  */
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -22,7 +26,7 @@ import { chromium } from 'playwright';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3277);
-const BASE = `http://localhost:${PORT}`;
+const BASE = process.env.BASE_URL || `http://localhost:${PORT}`;
 const OUT_DIR = process.env.OUT_DIR || resolve(__dirname, '..', 'docs', 'screenshots');
 const PASSWORD = 'Password1!';
 const QR_TOKEN = 'e2e-room-101-qr-fixed-token-12345'; // fissato dal seed per l'Aula 101
@@ -185,7 +189,7 @@ async function scenario() {
 }
 
 async function main() {
-  const server = await startServer();
+  const server = process.env.BASE_URL ? { kill() {} } : await startServer();
   const browser = await chromium.launch();
   try {
     const s = await scenario();
@@ -239,24 +243,63 @@ async function main() {
     writeFileSync(resolve(OUT_DIR, 'qr-code-aula.png'), Buffer.from(await qr.arrayBuffer()));
     console.log('  ✓ qr-code-aula.png');
 
-    // Ruolo dai gruppi Microsoft 365: la card compare nella scheda «Accesso
-    // esterno» solo con Microsoft acceso; la accendiamo con la funzione attiva.
-    const oauth = await fetch(`${BASE}/api/admin/oauth-settings`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${s.admin}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ microsoftEnabled: true, groupGateEnabled: true }),
+    // Accesso esterno: Google e Microsoft accesi con credenziali finte, ruolo
+    // dai gruppi attivo e una chiave finta dell'account di servizio Google
+    // (solo per mostrare la card compilata: non è una chiave vera).
+    const put = async (path, body) => {
+      const res = await fetch(BASE + path, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${s.admin}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+    };
+    await put('/api/admin/oauth-settings', {
+      googleEnabled: true,
+      googleClientId: '123456789012-conservatorio.apps.googleusercontent.com',
+      googleClientSecret: 'segreto-di-esempio',
+      microsoftEnabled: true,
+      microsoftClientId: '11111111-2222-3333-4444-555555555555',
+      microsoftClientSecret: 'segreto-di-esempio',
+      microsoftTenant: 'conservatorio.onmicrosoft.com',
+      allowedEmailDomains: ['conservatorio.it', 'studenti.conservatorio.it'],
+      groupGateEnabled: true,
+      googleGroupsKey: JSON.stringify({
+        type: 'service_account',
+        client_email: 'cadenza-gruppi@conservatorio-cadenza.iam.gserviceaccount.com',
+        private_key: '-----BEGIN PRIVATE KEY-----\nesempio\n-----END PRIVATE KEY-----\n',
+      }),
     });
-    if (!oauth.ok) throw new Error(`Impostazioni di accesso: ${oauth.status}`);
-    const adm = await page(s.admin);
+    await put('/api/admin/group-role-map', {
+      rules: [
+        { groupId: null, groupDisplayName: 'Direzione', role: 'admin', priority: 1 },
+        { groupId: null, groupDisplayName: 'Docenti', role: 'docente', priority: 2 },
+        { groupId: null, groupDisplayName: 'Studenti', role: 'studente', priority: 3 },
+      ],
+    });
+    const adm = await page(s.admin, { width: 1440, height: 1100 });
     await adm.goto(`${BASE}/admin/users?tab=sso`, { waitUntil: 'networkidle' });
     // L'intestazione fissa dell'app coprirebbe il titolo della card.
     await adm.addStyleTag({ content: 'header { position: static !important; }' });
-    const titolo = adm.getByText(/ruolo dai gruppi microsoft 365/i).first();
+    await adm.waitForTimeout(800);
+    await adm.screenshot({ path: resolve(OUT_DIR, 'users-oauth-providers.png') });
+    console.log('  ✓ users-oauth-providers.png');
+    const titolo = adm.getByText(/^ruolo dai gruppi$/i).first();
     await titolo.scrollIntoViewIfNeeded();
     await adm.waitForTimeout(600);
     const card = titolo.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
     await card.screenshot({ path: resolve(OUT_DIR, 'users-m365-group-gate.png') });
     console.log('  ✓ users-m365-group-gate.png');
+
+    // Servizi → Backup: un backup vero, così l'elenco non è vuoto.
+    await fetch(`${BASE}/api/admin/backups/now`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${s.admin}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    }).catch(() => {});
+    await scatta(adm, '/admin/server-settings?tab=servizi&sub=backups', 'server-settings-backups.png', {
+      fullPage: true,
+    });
   } finally {
     await browser.close();
     server.kill();

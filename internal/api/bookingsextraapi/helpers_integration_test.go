@@ -47,7 +47,19 @@ type fixture struct {
 	base time.Time // adesso, al minuto (UTC)
 }
 
-func newFixture() fixture { return fixture{base: time.Now().UTC().Truncate(time.Minute)} }
+// newFixture ancora le prenotazioni al minuto corrente. Se il minuto è quasi
+// finito si aspetta il successivo: su una macchina lenta il test altrimenti
+// attraversa il cambio di minuto, e le prenotazioni «in corso» (che finiscono
+// a base+1 min) passano da una chiamata all'altra, cioè fra la risposta della
+// 1.x e quella della 2.0, falsando il confronto.
+func newFixture() fixture {
+	now := time.Now().UTC()
+	if now.Second() >= 45 {
+		time.Sleep(time.Until(now.Truncate(time.Minute).Add(time.Minute)) + time.Second)
+		now = time.Now().UTC()
+	}
+	return fixture{base: now.Truncate(time.Minute)}
+}
 
 // rel è base + d, come letterale SQL.
 func (f fixture) rel(d time.Duration) string { return lit(f.base.Add(d)) }

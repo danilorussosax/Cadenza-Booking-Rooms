@@ -970,7 +970,7 @@
     },
     "backups": {
       "title": "Backup & restore",
-      "subtitle": "Automatic daily snapshots of the database and photos. Restores are run with the service stopped, from the server command line.",
+      "subtitle": "Automatic daily snapshots of the database and uploaded files. Restores are run from the server command line, with the service running.",
       "create_now": "Backup now",
       "upload": "Upload external backup",
       "scheduler": {
@@ -998,8 +998,6 @@
         "f_keep_daily": "Daily backups",
         "f_keep_weekly": "Weekly backups",
         "f_keep_monthly": "Monthly backups",
-        "f_auto_restart": "Backend restart enabled",
-        "f_auto_restart_help": "Allows restarting the backend through the API (POST /api/admin/backups/restart); requires a process manager.",
         "f_dir": "Backup folder"
       },
       "list": {
@@ -1023,13 +1021,12 @@
       },
       "restore_help": {
         "title": "How to restore {{file}}",
-        "intro": "A restore replaces the database and photos, so it cannot be started from here: whoever manages the backend server must run it with the service stopped.",
-        "step_stop": "Stop every backend instance and any other process writing to the same database (bots, scheduler). With PM2: pm2 stop cadenza-backend.",
-        "step_run": "From the application folder run:",
-        "step_snapshot": "The script checks the archive, saves a pre-restore snapshot in backend/data/snapshots/ and then restores the database and photos.",
-        "step_restart": "If it completes without errors, restart the instances and check /api/ready. If it fails, keep the service stopped: the file backend/data/restore-maintenance.lock prevents new starts until you have checked the data.",
+        "intro": "Restoring replaces the database and uploaded files, so it is not started from here: whoever manages the server runs it, with the service running.",
+        "step_run": "On the server, from the installation folder, run:",
         "copy": "Copy command",
-        "copied": "Command copied"
+        "copied": "Command copied",
+        "step_wait": "During the restore the institute is suspended for a few tens of seconds and answers “service unavailable”. Before overwriting, Cadenza saves a snapshot of the current state.",
+        "step_verify": "To only check the archive without restoring it, add -verifica after restore. When it finishes, check /api/health."
       }
     },
     "messaging": {
