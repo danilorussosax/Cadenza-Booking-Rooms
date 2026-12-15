@@ -12,6 +12,10 @@ import (
 )
 
 type Querier interface {
+	// Ruoli e permessi configurabili (ADR-001). Il catalogo dei permessi è nel
+	// codice (internal/access); qui si leggono e si scrivono ruoli e assegnazioni.
+	// Permessi aggiuntivi di un utente: l'unione dei permessi dei suoi ruoli.
+	AccessPermsForUser(ctx context.Context, userid int32) ([]string, error)
 	// Righe dell'export CSV: tutte le prenotazioni non cancellate logicamente
 	// del periodo, in qualsiasi stato, per ora di inizio (a parità, per id:
 	// la 1.x non lo specifica).

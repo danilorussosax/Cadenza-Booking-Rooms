@@ -123,8 +123,8 @@ func assertActive(t *testing.T, env *provisioningtest.Env, svc *provisioning.Ser
 		WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'goose_db_version'`).Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 45 {
-		t.Fatalf("tabelle del tenant = %d", tables)
+	if tables != 48 {
+		t.Fatalf("tabelle del tenant = %d (attese 48: 45 della 1.x + 3 dei ruoli)", tables)
 	}
 }
 

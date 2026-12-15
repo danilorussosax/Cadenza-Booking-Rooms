@@ -2123,6 +2123,28 @@ func AllEnumUsersStatusValues() []EnumUsersStatus {
 	}
 }
 
+type AccessRole struct {
+	ID          int32
+	Key         string
+	Name        string
+	Description *string
+	IsSystem    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type AccessRolePerm struct {
+	RoleId int32
+	Perm   string
+}
+
+type AccessUserRole struct {
+	UserId     int32
+	RoleId     int32
+	AssignedBy *int32
+	CreatedAt  time.Time
+}
+
 type Announcement struct {
 	ID          int32
 	Title       string

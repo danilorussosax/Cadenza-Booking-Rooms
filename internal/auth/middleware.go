@@ -74,6 +74,11 @@ type User struct {
 	TwoFAActivatedAt *time.Time
 	// CreatedAt serve al periodo di grazia 2FA degli admin; zero → adesso.
 	CreatedAt time.Time
+	// Perms sono i permessi aggiuntivi dei ruoli configurabili assegnati
+	// all'utente (ADR-001), oltre a quelli del ruolo base. Li carica lo
+	// UserStore; nil per chi non ha ruoli aggiuntivi. Li interpreta il
+	// pacchetto access: qui sono solo dati.
+	Perms []string
 }
 
 // IsAdmin replica isAdmin di lib/access.js: ruolo admin e account approvato.
@@ -292,6 +297,16 @@ func (s *Service) enforceAdminTwoFA(w http.ResponseWriter, u User) bool {
 // Authenticate.
 func RequireRole(roles ...string) func(http.Handler) http.Handler {
 	allowed := slices.Clone(roles)
+	return RequireCheck(func(u User) bool { return slices.Contains(allowed, u.Role) },
+		slices.Contains(allowed, RoleAdmin))
+}
+
+// RequireCheck è RequireRole con la decisione data da chi chiama (il pacchetto
+// access, che la prende dal permesso richiesto). allow decide se l'utente
+// passa; adminGate dice se la porta è anche degli admin: in quel caso un admin
+// non approvato non passa e riceve il 403 con il codice dello stato
+// (requireRole della 1.23.2, decisione del 10/12/2026). Senza identità 401.
+func RequireCheck(allow func(User) bool, adminGate bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id, ok := IdentityFromContext(r.Context())
@@ -299,9 +314,7 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 				writeError(w, http.StatusUnauthorized, msgNotAuthenticated, "")
 				return
 			}
-			// Un admin non approvato non passa dalle porte riservate agli admin
-			// (requireRole della 1.23.2): 403 con il codice dello stato.
-			if id.User.Role == RoleAdmin && slices.Contains(allowed, RoleAdmin) && !id.User.IsAdmin() {
+			if id.User.Role == RoleAdmin && adminGate && !id.User.IsAdmin() {
 				if id.User.Status == StatusRejected {
 					writeError(w, http.StatusForbidden, msgAccountRejected, CodeAccountRejected)
 				} else {
@@ -309,7 +322,7 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 				}
 				return
 			}
-			if !slices.Contains(allowed, id.User.Role) {
+			if !allow(id.User) {
 				writeError(w, http.StatusForbidden, msgForbiddenRole, "")
 				return
 			}

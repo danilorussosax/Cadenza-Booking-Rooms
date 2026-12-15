@@ -61,8 +61,10 @@ func TestIntegrazioneSchemaTenant(t *testing.T) {
 		WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'goose_db_version'`).Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 45 {
-		t.Errorf("tabelle = %d, attese 45 come nella 1.x", tables)
+	// 45 della 1.x + 3 dei ruoli configurabili (00004: access_roles,
+	// access_role_perms, access_user_roles).
+	if tables != 48 {
+		t.Errorf("tabelle = %d, attese 48 (45 della 1.x + 3 dei ruoli)", tables)
 	}
 	var def string
 	if err := pool.QueryRow(ctx, `SELECT pg_get_constraintdef(oid) FROM pg_constraint

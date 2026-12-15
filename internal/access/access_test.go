@@ -160,3 +160,60 @@ func TestRequirePermessoSconosciutoPanic(t *testing.T) {
 	}()
 	access.Require("non.esiste")
 }
+
+func TestPermessiDeiRuoliConfigurabili(t *testing.T) {
+	segreteria := auth.User{ID: 9, Role: auth.RoleDocente, Status: auth.StatusApproved,
+		Perms: []string{"bookings.manage", "users.manage"}}
+	if !access.Can(segreteria, access.BookingsManage) || !access.Can(segreteria, access.UsersManage) {
+		t.Error("i permessi del ruolo configurabile devono valere")
+	}
+	for _, p := range []access.Perm{access.LoansManage, access.SettingsSystem, access.MonteOreApprove, access.RolesAssign} {
+		if access.Can(segreteria, p) {
+			t.Errorf("%s non è stato assegnato", p)
+		}
+	}
+	// Passa dal middleware solo dove ha il permesso.
+	if !esegui(access.Require(access.BookingsManage), &segreteria).passo {
+		t.Error("Require(bookings.manage) deve far passare chi ha il permesso dal ruolo")
+	}
+	if r := esegui(access.Require(access.SettingsSystem), &segreteria); r.passo || r.status != http.StatusForbidden {
+		t.Errorf("Require(settings.system) = %+v, voglio 403", r)
+	}
+	// Il ruolo base docente conserva i suoi permessi.
+	if !access.Can(segreteria, access.MonteOrePropose) {
+		t.Error("il docente con ruolo aggiuntivo non deve perdere monteore.propose")
+	}
+}
+
+func TestPermessiDeiRuoliSoloSeApprovato(t *testing.T) {
+	for _, st := range []string{auth.StatusPending, auth.StatusRejected} {
+		u := auth.User{Role: auth.RoleDocente, Status: st, Perms: []string{"bookings.manage"}}
+		if access.Can(u, access.BookingsManage) {
+			t.Errorf("un account %s non deve avere i permessi di un ruolo", st)
+		}
+	}
+}
+
+func TestRolesManageSoloAdmin(t *testing.T) {
+	u := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"roles.manage", "roles.assign"}}
+	if access.Can(u, access.RolesManage) {
+		t.Error("roles.manage non è concedibile da un ruolo configurabile")
+	}
+	if !access.Can(u, access.RolesAssign) {
+		t.Error("roles.assign è concedibile")
+	}
+	admin := auth.User{Role: auth.RoleAdmin, Status: auth.StatusApproved}
+	if !access.Can(admin, access.RolesManage) {
+		t.Error("l'admin ha roles.manage")
+	}
+	if access.Grantable(access.RolesManage) || !access.Grantable(access.BookingsManage) || access.Grantable("x.y") {
+		t.Error("Grantable: roles.manage e i permessi sconosciuti no, gli altri sì")
+	}
+}
+
+func TestPermessoSconosciutoNonPassa(t *testing.T) {
+	u := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"x.y"}}
+	if access.Can(u, "x.y") {
+		t.Error("un permesso fuori dal catalogo non deve passare nemmeno se presente in Perms")
+	}
+}

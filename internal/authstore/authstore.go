@@ -44,7 +44,18 @@ func (Store) UserByID(ctx context.Context, id int64) (*auth.User, error) {
 		return nil, auth.ErrUserNotFound
 	}
 	row, err := q.GetUserByID(ctx, int32(id))
-	return mapResult(row, err)
+	u, err := mapResult(row, err)
+	if err != nil {
+		return nil, err
+	}
+	// Permessi dei ruoli configurabili (ADR-001): una query per richiesta,
+	// così una revoca vale dalla richiesta successiva (non stanno nel JWT).
+	perms, err := q.AccessPermsForUser(ctx, int32(id))
+	if err != nil {
+		return nil, fmt.Errorf("authstore: lettura permessi: %w", err)
+	}
+	u.Perms = perms
+	return u, nil
 }
 
 // UserByEmail carica l'utente per email esatta (già normalizzata dal

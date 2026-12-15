@@ -97,3 +97,46 @@ func TestIntegrazioneStore(t *testing.T) {
 		}
 	}
 }
+
+// TestIntegrazionePermessiDeiRuoli: i permessi dei ruoli assegnati arrivano in
+// auth.User.Perms a ogni lettura e una revoca vale dalla lettura successiva.
+func TestIntegrazionePermessiDeiRuoli(t *testing.T) {
+	pool := testpg.TenantDB(t)
+	ctx := context.Background()
+	var id int32
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, "firstName", "lastName", role, status, "createdAt", "updatedAt")
+		VALUES ('seg@test.local', 'S', 'G', 'docente', 'approved', now(), now()) RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	ctx = reqctx.WithTenantDB(ctx, pool)
+
+	u, err := (Store{}).UserByID(ctx, int64(id))
+	if err != nil || len(u.Perms) != 0 {
+		t.Fatalf("senza ruoli: Perms = %v, err = %v", u.Perms, err)
+	}
+
+	if _, err := pool.Exec(ctx, `INSERT INTO access_user_roles ("userId", "roleId")
+		SELECT $1, id FROM access_roles WHERE key = 'segreteria'`, id); err != nil {
+		t.Fatal(err)
+	}
+	u, err = (Store{}).UserByID(ctx, int64(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"bookings.manage": true, "loans.manage": true, "users.manage": true}
+	if len(u.Perms) != len(want) {
+		t.Fatalf("Perms = %v, voglio %v", u.Perms, want)
+	}
+	for _, p := range u.Perms {
+		if !want[p] {
+			t.Errorf("permesso inatteso %q", p)
+		}
+	}
+
+	if _, err := pool.Exec(ctx, `DELETE FROM access_user_roles WHERE "userId" = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ = (Store{}).UserByID(ctx, int64(id)); len(u.Perms) != 0 {
+		t.Errorf("dopo la revoca: Perms = %v, voglio vuoto", u.Perms)
+	}
+}
