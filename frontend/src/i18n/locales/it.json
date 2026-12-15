@@ -1878,7 +1878,15 @@
         "audit.view": "Leggere chi ha fatto cosa e quando.",
         "roles.assign": "Dare e togliere ai colleghi ruoli più ristretti del proprio.",
         "roles.manage": "Creare e modificare i ruoli."
-      }
+      },
+      "groups_title": "Ruoli dai gruppi SSO",
+      "groups_hint": "Per ogni gruppo Google o Microsoft, i ruoli che i suoi membri ricevono all'accesso, oltre al ruolo base. Se escono dal gruppo, al login successivo li perdono; i ruoli dati a mano non si toccano.",
+      "groups_empty": "Nessun gruppo collegato a un ruolo.",
+      "group_name": "Nome del gruppo",
+      "group_add": "Aggiungi gruppo",
+      "group_remove": "Rimuovi",
+      "groups_saved": "Gruppi salvati",
+      "source_sso": "(dal gruppo SSO)"
     }
   },
   "waitlist": {

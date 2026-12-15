@@ -19,6 +19,15 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
+/**
+ * Permessi dell'area di amministrazione: tutti tranne quello, comune ai
+ * docenti, di proporre il proprio Monte Ore. Chi ne ha uno legge il manuale
+ * dell'amministratore.
+ */
+export const ADMIN_AREA_PERMISSIONS: readonly Permission[] = PERMISSIONS.filter(
+  (p) => p !== 'monteore.propose',
+);
+
 /** Vero se `value` è un permesso noto (ignora quelli che il server aggiungesse dopo). */
 export function isPermission(value: string): value is Permission {
   return (PERMISSIONS as readonly string[]).includes(value);

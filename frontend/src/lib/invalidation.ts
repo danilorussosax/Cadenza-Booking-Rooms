@@ -261,6 +261,10 @@ export const invalidateOAuthSettings = (qc: Qc): Promise<void> =>
 export const invalidateAccessRoles = (qc: Qc): Promise<void> =>
   invalidateAll(qc, [qk.access.roles(), ['access', 'user-roles'] as const]);
 
+/** Mappature gruppo SSO → ruoli salvate. */
+export const invalidateGroupRoles = (qc: Qc): Promise<void> =>
+  invalidateAll(qc, [qk.access.groupRoles()]);
+
 /** Ruoli di un utente cambiati: i suoi ruoli e i conteggi dei membri. */
 export const invalidateUserAccessRoles = (qc: Qc, userId: unknown): Promise<void> =>
   invalidateAll(qc, [qk.access.userRoles(userId), qk.access.roles()]);

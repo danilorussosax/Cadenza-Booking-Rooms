@@ -55,6 +55,7 @@ export const qk = {
     permissions: () => ['access', 'permissions'] as const,
     catalog: () => ['access', 'catalog'] as const,
     roles: () => ['access', 'roles'] as const,
+    groupRoles: () => ['access', 'group-roles'] as const,
     userRoles: (userId: unknown) => ['access', 'user-roles', userId] as const,
   },
   users: {

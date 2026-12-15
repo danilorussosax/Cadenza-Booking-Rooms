@@ -1878,7 +1878,15 @@
         "audit.view": "Nachlesen, wer wann was getan hat.",
         "roles.assign": "Kollegen Rollen geben und nehmen, die enger sind als die eigene.",
         "roles.manage": "Rollen erstellen und bearbeiten."
-      }
+      },
+      "groups_title": "Rollen aus SSO-Gruppen",
+      "groups_hint": "Für jede Google- oder Microsoft-Gruppe die Rollen, die ihre Mitglieder bei der Anmeldung zusätzlich zur Basisrolle erhalten. Verlassen sie die Gruppe, verlieren sie diese bei der nächsten Anmeldung; von Hand vergebene Rollen bleiben unberührt.",
+      "groups_empty": "Keine Gruppe ist mit einer Rolle verknüpft.",
+      "group_name": "Gruppenname",
+      "group_add": "Gruppe hinzufügen",
+      "group_remove": "Entfernen",
+      "groups_saved": "Gruppen gespeichert",
+      "source_sso": "(aus der SSO-Gruppe)"
     }
   },
   "waitlist": {

@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { RoleFormDialog } from '@/components/admin/RoleFormDialog';
+import { GroupRolesSection } from '@/components/admin/GroupRolesSection';
 
 /**
  * Ruoli e permessi (ADR-001). Chi ha roles.assign vede i ruoli e li assegna
@@ -151,6 +152,8 @@ export default function AdminRoles() {
           ))}
         </ul>
       )}
+
+      {canManage && roles.data && <GroupRolesSection roles={roles.data.roles} />}
 
       <RoleFormDialog open={creating} onOpenChange={setCreating} />
       <RoleFormDialog

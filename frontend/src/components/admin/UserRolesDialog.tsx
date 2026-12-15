@@ -76,6 +76,10 @@ export function UserRolesDialog({ user, onOpenChange }: Props) {
   };
 
   const loading = roles.isPending || current.isPending;
+  // Ruoli che vengono da un gruppo SSO: tornano a ogni accesso finché il gruppo c'è.
+  const fromGroup = new Set(
+    (current.data?.roles ?? []).filter((r) => r.source === 'sso').map((r) => r.id),
+  );
   const list = roles.data?.roles ?? [];
 
   return (
@@ -106,7 +110,14 @@ export function UserRolesDialog({ user, onOpenChange }: Props) {
                   }}
                 />
                 <Label htmlFor={`user-role-${r.id}`} className="flex-1 cursor-pointer font-normal">
-                  <span className="block text-sm font-medium">{r.name}</span>
+                  <span className="block text-sm font-medium">
+                    {r.name}
+                    {fromGroup.has(r.id) && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {t('admin.roles.source_sso')}
+                      </span>
+                    )}
+                  </span>
                   {r.description && (
                     <span className="block text-xs text-muted-foreground">{r.description}</span>
                   )}

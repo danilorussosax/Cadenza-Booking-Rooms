@@ -14,7 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/auth';
 import type { Role } from '@/types';
 import { qk } from '@/lib/queryKeys';
-import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
+import { ADMIN_AREA_PERMISSIONS } from '@/lib/permissions';
 import { prepareManual } from '@/lib/manualMarkdown';
 
 const SLUG_LABELS: Record<ManualSlug, { title: string; subtitle: string; icon: typeof BookOpen }> =
@@ -54,8 +55,11 @@ const VISIBILITY: Record<ManualSlug, Role[]> = {
   studente: ['admin', 'studente'],
 };
 
-function canSee(slug: ManualSlug, role: Role | undefined): boolean {
+function canSee(slug: ManualSlug, role: Role | undefined, adminArea = false): boolean {
   if (!role) return false;
+  // Chi ha permessi di amministrazione da un ruolo configurabile (ADR-001)
+  // legge anche il manuale dell'amministratore.
+  if (slug === 'admin' && adminArea) return true;
   return VISIBILITY[slug].includes(role);
 }
 
@@ -78,14 +82,17 @@ function isValidSlug(s: string | undefined): s is ManualSlug {
 export default function HelpPage() {
   const { slug: rawSlug } = useParams<{ slug: string }>();
   const { user } = useAuth();
+  const { canAny } = usePermissions();
+  const adminArea = canAny(...ADMIN_AREA_PERMISSIONS);
 
   // Normalizziamo lo slug PRIMA dei hook (rules-of-hooks). Se invalido o se
   // il ruolo non può vederlo, ricadiamo sul "manuale naturale" del ruolo,
   // poi facciamo il redirect dopo i hook. L'admin vede tutto, gli altri
   // ruoli solo il proprio manuale.
   const fallback: ManualSlug = user?.role ? NATURAL_MANUAL[user.role] : 'docente';
-  const slug: ManualSlug = isValidSlug(rawSlug) && canSee(rawSlug, user?.role) ? rawSlug : fallback;
-  const needsRedirect = !isValidSlug(rawSlug) || !canSee(rawSlug, user?.role);
+  const slug: ManualSlug =
+    isValidSlug(rawSlug) && canSee(rawSlug, user?.role, adminArea) ? rawSlug : fallback;
+  const needsRedirect = !isValidSlug(rawSlug) || !canSee(rawSlug, user?.role, adminArea);
 
   const query = useQuery({
     queryKey: qk.docs.bySlug(slug),
@@ -114,7 +121,10 @@ export default function HelpPage() {
 
   // L'utente vede UN solo manuale alla volta, ma se è admin diamo un toggle
   // discreto per saltare tra tutti i manuali senza tornare alla sidebar.
-  const showSwitch = isAdminUser(user);
+  const visibleSlugs = (['studente', 'docente', 'admin'] as const).filter((s) =>
+    canSee(s, user?.role, adminArea),
+  );
+  const showSwitch = visibleSlugs.length > 1;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -128,33 +138,39 @@ export default function HelpPage() {
         </div>
         {showSwitch && (
           <div className="flex flex-wrap gap-2">
-            <Link
-              to="/help/studente"
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
-                slug === 'studente' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-              }`}
-            >
-              <User className="h-3.5 w-3.5" />
-              Studente
-            </Link>
-            <Link
-              to="/help/docente"
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
-                slug === 'docente' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-              }`}
-            >
-              <GraduationCap className="h-3.5 w-3.5" />
-              Docente
-            </Link>
-            <Link
-              to="/help/admin"
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
-                slug === 'admin' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Admin
-            </Link>
+            {visibleSlugs.includes('studente') && (
+              <Link
+                to="/help/studente"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
+                  slug === 'studente' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                }`}
+              >
+                <User className="h-3.5 w-3.5" />
+                Studente
+              </Link>
+            )}
+            {visibleSlugs.includes('docente') && (
+              <Link
+                to="/help/docente"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
+                  slug === 'docente' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                }`}
+              >
+                <GraduationCap className="h-3.5 w-3.5" />
+                Docente
+              </Link>
+            )}
+            {visibleSlugs.includes('admin') && (
+              <Link
+                to="/help/admin"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs ${
+                  slug === 'admin' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin
+              </Link>
+            )}
           </div>
         )}
       </header>

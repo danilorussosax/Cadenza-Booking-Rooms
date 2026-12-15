@@ -24,6 +24,7 @@ lang: it
 - **Accesso esterno riorganizzato** (§3.6, §3.6bis): in Utenti → **Accesso esterno** si accendono Google e Microsoft separatamente, ciascuno con la sua configurazione e l'indirizzo di reindirizzamento da copiare. Il pulsante compare nel login solo per i provider attivi.
 - **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
 - **Importazioni**: Isidata ed Esse3 hanno una scheda **Importa anagrafica** nella pagina Utenti (§3.1).
+- **Ruoli e permessi per il personale** (§3.10): Segreteria e Delegato della direzione gestiscono parti del sistema senza essere amministratori. Il ruolo si assegna dalla pagina Utenti e può venire anche dai gruppi Google e Microsoft.
 - **Ripristino dei backup** (§12.4): si fa da riga di comando, a cura del personale tecnico, con il servizio attivo; non esiste più il riavvio del servizio dal pannello.
 - **Export Excel** (§12.4bis): resta facoltativo e si attiva sul server con il profilo dedicato.
 - Se aggiorni da una 1.x, i dati si portano con il backup della 1.x: lo fa il personale tecnico.
@@ -119,7 +120,7 @@ Esistono tre ruoli:
 | `docente`  | Tutto di studente + propone il proprio Monte Ore annuale, approva richieste di classe se coordinatore |
 | `admin`    | Tutto + gestione anagrafica, regole, monte ore, approvazioni, statistiche, configurazione del server  |
 
-Un utente ha sempre **un solo ruolo** alla volta. Il cambio di ruolo (es. promozione studente → docente) si fa dalla pagina **Utenti** ed è registrato nello storico delle attività.
+Un utente ha sempre **un solo ruolo base** alla volta. Il cambio di ruolo (es. promozione studente → docente) si fa dalla pagina **Utenti** ed è registrato nello storico delle attività. Nella 2.0 al ruolo base si possono aggiungere **ruoli per il personale** (Segreteria, Delegato della direzione…): vedi §3.10.
 
 Un account `admin` ha i poteri di amministrazione solo se è anche **approvato**. Un admin «In attesa» o «Rifiutato» non può usare le funzioni di amministrazione finché un altro admin non lo approva (vedi §3.9).
 
@@ -391,6 +392,37 @@ Cadenza non ti permette azioni che lascerebbero il sistema senza nessun amminist
 Il messaggio è «Operazione bloccata: questo è l'ultimo amministratore attivo. Promuovi prima un altro utente ad admin.». Per dismettere un admin servono quindi almeno **due** admin attivi.
 
 **Admin non approvati**: un utente con ruolo admin ma in stato «In attesa» o «Rifiutato» non ha i poteri di amministrazione. Le funzioni di amministrazione gli rispondono «Account in attesa di approvazione» (o «rifiutato»). Un altro admin deve approvarlo dalla pagina Utenti. Prima del rilascio della 1.23.2 è stato verificato che tutti gli admin in uso fossero approvati.
+
+---
+
+### 3.10 ⭐ Ruoli e permessi del personale
+
+I tre ruoli base (`studente`, `docente`, `admin`) restano. Per il personale che non è amministratore, ma deve gestire una parte del sistema, si danno uno o più **ruoli aggiuntivi**: i loro permessi si **sommano** a quelli del ruolo base. Un docente con il ruolo «Segreteria» resta un docente (con le sue quote e regole di prenotazione) e in più gestisce prenotazioni, prestiti e utenti.
+
+**Ruoli di sistema**, pronti all'uso (si possono modificare nei permessi, non eliminare):
+
+| Ruolo                        | Cosa può fare                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Segreteria**               | Prenotazioni e prestiti di tutti, anagrafica di docenti e studenti. Non il Monte Ore né le impostazioni. |
+| **Delegato della direzione** | Come la Segreteria, più approvazione del Monte Ore, assegnazione dei ruoli (solo Segreteria) e audit.    |
+| **Amministratore**           | È il ruolo base `admin`: tutto, compresa la creazione dei ruoli.                                         |
+
+**Dove si gestisce**
+
+- **Ruoli e permessi** (voce di sidebar, `/admin/roles`): elenco dei ruoli con permessi e numero di utenti. Solo l'amministratore crea, modifica ed elimina i ruoli; chi può assegnare li vede in sola lettura.
+- **Assegnare un ruolo**: in **Utenti**, pulsante con la chiave su ogni riga. Scegli i ruoli e salva. Vale dalla richiesta successiva dell'utente, senza che debba riaccedere.
+- **Ruoli dai gruppi SSO**: nella stessa pagina l'amministratore collega un gruppo Google o Microsoft a uno o più ruoli. All'accesso gli utenti del gruppo li ricevono; se escono dal gruppo li perdono all'accesso successivo. I ruoli dati a mano non si toccano.
+
+**Regole che il sistema fa rispettare**
+
+- **Nessuno agisce oltre il proprio livello.** La Segreteria non modifica, disattiva né reimposta la password di un amministratore o di un Delegato, e non può creare amministratori. Il Delegato assegna solo ruoli più ristretti del suo (la Segreteria, non un altro Delegato).
+- **Nessuno cambia i propri ruoli.** Serve un'altra persona con il permesso.
+- **Nessuno approva il proprio Monte Ore.** Vale anche per un amministratore che insegna: il piano lo decide un altro responsabile.
+- **Le lezioni del Monte Ore sono protette.** La Segreteria le vede nel calendario ma non le sposta né le annulla; si cambiano con la richiesta di variazione del Monte Ore, che approva il Delegato o l'amministratore.
+- **Verifica in due passaggi obbligatoria** per chi ha permessi sensibili (gestione utenti, ruoli, Monte Ore o impostazioni), come per gli amministratori (§3.8bis). Il periodo di tolleranza parte dal giorno in cui gli dai il ruolo.
+- Un account **in attesa o rifiutato** non ha i permessi dei ruoli.
+
+> I permessi servono anche al manuale: chi ha un permesso di amministrazione può leggere questo manuale dal menu **Manuale**.
 
 ---
 

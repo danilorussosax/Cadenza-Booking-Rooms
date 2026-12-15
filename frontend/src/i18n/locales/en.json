@@ -1878,7 +1878,15 @@
         "audit.view": "Read who did what and when.",
         "roles.assign": "Give and take away roles narrower than one's own.",
         "roles.manage": "Create and edit roles."
-      }
+      },
+      "groups_title": "Roles from SSO groups",
+      "groups_hint": "For each Google or Microsoft group, the roles its members get when they sign in, on top of the base role. If they leave the group they lose them at the next sign-in; roles given by hand are left alone.",
+      "groups_empty": "No group is linked to a role.",
+      "group_name": "Group name",
+      "group_add": "Add group",
+      "group_remove": "Remove",
+      "groups_saved": "Groups saved",
+      "source_sso": "(from the SSO group)"
     }
   },
   "waitlist": {

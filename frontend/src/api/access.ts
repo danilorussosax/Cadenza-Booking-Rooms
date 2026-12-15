@@ -34,6 +34,14 @@ export interface UserAccessRole {
   id: number;
   key: string;
   name: string;
+  /** Chi l'ha assegnato: un amministratore (manual) o un gruppo SSO (sso). */
+  source: 'manual' | 'sso';
+}
+
+/** Ruoli configurabili che un gruppo SSO dà, oltre al ruolo base della mappa gruppo → ruolo. */
+export interface GroupRoleMapping {
+  group: string;
+  roleIds: number[];
 }
 
 export const accessApi = {
@@ -51,6 +59,14 @@ export const accessApi = {
 
   deleteRole: (id: number) =>
     api<{ message: string }>(`/api/admin/access/roles/${id}`, { method: 'DELETE' }),
+
+  groupRoles: () => api<{ mappings: GroupRoleMapping[] }>('/api/admin/access/group-roles'),
+
+  setGroupRoles: (mappings: GroupRoleMapping[]) =>
+    api<{ mappings: GroupRoleMapping[] }>('/api/admin/access/group-roles', {
+      method: 'PUT',
+      body: { mappings },
+    }),
 
   userRoles: (userId: number) =>
     api<{ roles: UserAccessRole[] }>(`/api/users/${userId}/access-roles`),

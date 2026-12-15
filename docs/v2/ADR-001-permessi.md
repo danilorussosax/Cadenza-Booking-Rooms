@@ -1,6 +1,6 @@
 # ADR-001: permessi granulari e ruoli configurabili
 
-**Stato:** accettato (fasi 0, 1 e 2 fatte; la 3 resta) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
+**Stato:** accettato e completo (fasi 0-3 fatte) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
 
 Riguarda solo la 2.0 (`rewrite/go-v2`). La 1.x riceve soltanto correzioni di sicurezza e non cambia.
 
@@ -210,11 +210,19 @@ Scelte fatte sulle domande aperte (cambiabili): il Delegato assegna solo ruoli c
 
 L'interfaccia non riscrive le regole: l'admin approvato ha tutti i permessi (come `access.Can`), per gli altri legge l'elenco dal server e aspetta la risposta prima di rimandare altrove.
 
-**Non ancora fatto** (resta alla fase 3, o da decidere):
+### Fase 3 (fatta)
 
-- l'unione dei permessi dei ruoli nel mapping SSO (fase 3);
-- la copertura di tutte le rotte (serve un registro delle rotte nel `Router`);
-- `monteore.propose` «solo se docente»: l'admin lo conserva come nella 1.x;
-- `gdpr.export` e `gdpr.erase`: le rotte GDPR restano riservate all'admin;
-- i controlli `IsAdmin()` rimasti nel dominio che non riguardano prenotazioni, prestiti e Monte Ore (regole, quote, tipi di contratto, GDPR);
-- i manuali (`docs/MANUALE_*.md`) non descrivono ancora i ruoli.
+| Cosa                                                                                                                                                                                                            | Dove                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Un gruppo SSO dà, oltre al ruolo base, uno o più ruoli configurabili. Le assegnazioni dal gruppo (`source = 'sso'`) si riallineano a ogni accesso; quelle dell'amministratore (`manual`) il gruppo non le tocca | migrazione `00005`, `internal/accessstore`, `authapi/oauth.go`, riallineamento in `usersapi` |
+| API `GET/PUT /api/admin/access/group-roles` (solo `roles.manage`) e sezione «Ruoli dai gruppi SSO» nella pagina Ruoli; nell'assegnazione ai singoli utenti si vede quali ruoli vengono dal gruppo               | `accessapi`, `GroupRolesSection.tsx`                                                         |
+
+### Punti chiusi
+
+| Punto                                     | Esito                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copertura delle rotte                     | `cmd/core/routes_policy_integration_test.go` prova ogni rotta del core con nessuna identità, uno studente, un docente senza ruoli, un utente per ciascun permesso e l'admin, e confronta chi passa la guardia con `cmd/core/testdata/routes_policy.txt`. Una rotta nuova o una guardia cambiata fa fallire il test finché il file non si aggiorna di proposito (`UPDATE_ROUTES_POLICY=1`). Nessuna rotta di amministrazione può risultare pubblica o aperta a tutti |
+| `monteore.propose` «solo se docente»      | **Non si fa.** Il ruolo base è uno solo: un direttore che insegna è `admin` e deve poter proporre il proprio piano, come nella 1.x. Il conflitto che si voleva evitare lo copre la regola 2 (nessuno decide il proprio piano)                                                                                                                                                                                                                                       |
+| `gdpr.export` e `gdpr.erase`              | **Non servono.** Le rotte GDPR della 2.0 sono tutte dell'utente sui propri dati. Cancellare un utente è `users.manage` con la regola 1 (livello); un admin non si cancella da solo, come prima                                                                                                                                                                                                                                                                      |
+| Controlli `IsAdmin()` rimasti nel dominio | Quelli sulle impostazioni diventano `settings.system` (tipi di contratto inattivi, eccezioni alle regole). Gli altri restano perché riguardano **chi è l'utente**, non un potere di gestione: scorciatoie per l'admin quando prenota o chiede un prestito per sé (quote, corsi), conferma del check-in senza QR, sincronizzazioni che non toccano mai gli admin (import, SSO), stato dell'account dell'admin                                                        |
+| Manuale dell'amministratore               | §3.10 «Ruoli e permessi del personale»; chi ha un permesso di amministrazione lo legge dal menu Manuale                                                                                                                                                                                                                                                                                                                                                             |

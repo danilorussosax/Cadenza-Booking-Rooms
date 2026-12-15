@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderWithProviders, screen, waitFor, fireEvent } from '../../test-utils';
+import { renderWithProviders, screen, waitFor, fireEvent, within } from '../../test-utils';
 import AdminRoles from '@/pages/admin/Roles';
 import { UserRolesDialog } from '@/components/admin/UserRolesDialog';
 import type { User } from '@/types';
@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   createRole: vi.fn(),
   userRoles: vi.fn(),
   setUserRoles: vi.fn(),
+  groupRoles: vi.fn(),
+  setGroupRoles: vi.fn(),
   myPermissions: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -30,6 +32,8 @@ vi.mock('@/api/access', () => ({
     deleteRole: vi.fn(),
     userRoles: mocks.userRoles,
     setUserRoles: mocks.setUserRoles,
+    groupRoles: mocks.groupRoles,
+    setGroupRoles: mocks.setGroupRoles,
   },
 }));
 
@@ -78,6 +82,10 @@ describe('pagina Ruoli e permessi', () => {
       if (typeof m === 'function' && 'mockReset' in m) m.mockReset();
     });
     mocks.listRoles.mockResolvedValue({ roles });
+    mocks.groupRoles.mockResolvedValue({
+      mappings: [{ group: 'segreteria amministrativa', roleIds: [1] }],
+    });
+    mocks.setGroupRoles.mockResolvedValue({ mappings: [] });
     mocks.catalog.mockResolvedValue({
       permissions: [
         { perm: 'bookings.manage', grantable: true },
@@ -115,7 +123,7 @@ describe('pagina Ruoli e permessi', () => {
     const perm = await screen.findByLabelText(/admin\.roles\.perm\.bookings\.manage/);
     expect(screen.queryByLabelText(/admin\.roles\.perm\.roles\.manage/)).not.toBeInTheDocument();
     fireEvent.click(perm);
-    fireEvent.click(screen.getByText('common.save'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('common.save'));
     await waitFor(() => {
       expect(mocks.createRole).toHaveBeenCalledWith({
         name: 'Cassa',
@@ -123,6 +131,46 @@ describe('pagina Ruoli e permessi', () => {
         perms: ['bookings.manage'],
       });
     });
+  });
+});
+
+describe('ruoli dai gruppi SSO', () => {
+  beforeEach(() => {
+    mocks.listRoles.mockReset().mockResolvedValue({ roles });
+    mocks.groupRoles
+      .mockReset()
+      .mockResolvedValue({ mappings: [{ group: 'segreteria amministrativa', roleIds: [1] }] });
+    mocks.setGroupRoles.mockReset().mockResolvedValue({ mappings: [] });
+  });
+
+  it("l'admin vede le mappature, ne aggiunge una e salva solo quelle complete", async () => {
+    asAdmin();
+    renderWithProviders(<AdminRoles />);
+    const first = await screen.findByDisplayValue('segreteria amministrativa');
+    expect(first).toBeInTheDocument();
+    fireEvent.click(screen.getByText('admin.roles.group_add'));
+    // Una riga nuova ma vuota non viene salvata.
+    const groups = screen.getAllByLabelText('admin.roles.group_name');
+    expect(groups).toHaveLength(2);
+    fireEvent.change(groups[1], { target: { value: 'Direzione' } });
+    const boxes = screen.getAllByLabelText('Biblioteca');
+    fireEvent.click(boxes[1]);
+    const saves = screen.getAllByText('common.save');
+    fireEvent.click(saves[saves.length - 1]);
+    await waitFor(() => {
+      expect(mocks.setGroupRoles).toHaveBeenCalledWith([
+        { group: 'segreteria amministrativa', roleIds: [1] },
+        { group: 'Direzione', roleIds: [7] },
+      ]);
+    });
+  });
+
+  it('chi può solo assegnare non vede la sezione dei gruppi', async () => {
+    asDelegate();
+    renderWithProviders(<AdminRoles />);
+    expect(await screen.findByText('Segreteria')).toBeInTheDocument();
+    expect(screen.queryByText('admin.roles.groups_title')).not.toBeInTheDocument();
+    expect(mocks.groupRoles).not.toHaveBeenCalled();
   });
 });
 
