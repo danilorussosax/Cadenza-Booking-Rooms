@@ -34,6 +34,7 @@ import (
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/ratelimit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/testpg"
+	tenantmigrations "github.com/danilorussosax/Cadenza-Booking-Rooms/migrations/tenant"
 )
 
 // TestIntegrazioneConfronto1xMiddleware confronta i middleware trasversali
@@ -62,6 +63,7 @@ func TestIntegrazioneConfronto1xMiddleware(t *testing.T) {
 	}
 	pool, dbcfg := emptyDB(t, dsn)
 	node := startNode(t, dbcfg)
+	applyTenantExtras(t, pool)
 	ctx := context.Background()
 
 	// --- core Go sullo stesso database ---------------------------------
@@ -551,6 +553,37 @@ func emptyDB(t *testing.T, dsn string) (*pgxpool.Pool, *pgx.ConnConfig) {
 		_ = admin.Close(context.Background())
 	})
 	return pool, cfg.ConnConfig
+}
+
+// applyTenantExtras porta lo schema creato dalla 1.x (sequelize.sync) allo
+// schema dei tenant della 2.0: applica la sezione Up delle migrazioni dalla
+// 00002 in poi, scritte per rigirare su uno schema della 1.x (IF NOT EXISTS).
+// Senza, le tabelle che il Go legge a ogni richiesta (ruoli e permessi,
+// 00004) non esistono.
+func applyTenantExtras(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	entries, err := tenantmigrations.FS.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if !strings.HasSuffix(name, ".sql") || strings.HasPrefix(name, "00001_") {
+			continue
+		}
+		raw, err := tenantmigrations.FS.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		up := string(raw)
+		if i := strings.Index(up, "-- +goose Down"); i >= 0 {
+			up = up[:i]
+		}
+		up = strings.Replace(up, "-- +goose Up", "", 1)
+		if _, err := pool.Exec(context.Background(), up); err != nil {
+			t.Fatalf("migrazione %s sullo schema della 1.x: %v", name, err)
+		}
+	}
 }
 
 // startNodeScript è e2e/fixtures/start-e2e.js con una correzione: il seed
