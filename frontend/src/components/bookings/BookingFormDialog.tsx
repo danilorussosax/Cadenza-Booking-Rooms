@@ -38,7 +38,7 @@ import { WaitlistOfferDialog } from './WaitlistOfferDialog';
 import { BookingRuleHint } from './BookingRuleHint';
 import { BookingSuggestionsPanel } from './BookingSuggestionsPanel';
 import type { Booking, BookingSuggestion, BookingType } from '@/types';
-import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
 import { recurringAllowed, useRoleRule } from './useRoleRule';
 
 interface Props {
@@ -95,7 +95,9 @@ export function BookingFormDialog({
     waitlistMutation,
     onSubmit,
   } = useBookingSubmission({ open, booking, onOpenChange, onCreated });
-  const isAdmin = isAdminUser(currentUser);
+  // «Prenota a nome di…»: serve gestire le prenotazioni e poter scegliere l'utente.
+  const { can } = usePermissions();
+  const isAdmin = can('bookings.manage') && can('users.manage');
   // «Ripeti» solo se la regola del ruolo lo consente (altrimenti il server risponde 403).
   const canRecur = recurringAllowed(useRoleRule(currentUser?.role));
   const tBookingError = (key?: string) => (key ? t(`booking.form_validation.${key}`) : undefined);

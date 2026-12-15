@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, LoaderCircle, MailWarning } from 'lucide-react';
 import { toast } from 'sonner';
 import { usersApi } from '@/api/users';
+import { useAuth } from '@/contexts/auth';
+import { isAdminUser } from '@/lib/roles';
 import { coursesApi } from '@/api/courses';
 import { contractTypesApi } from '@/api/contractTypes';
 import { httpErrorMessage } from '@/lib/api';
@@ -67,6 +69,8 @@ interface Props {
 export function UserFormDialog({ open, onOpenChange, user }: Props) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const { user: caller } = useAuth();
+  const callerIsAdmin = isAdminUser(caller);
   const isEdit = !!user;
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -355,7 +359,10 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Amministratore</SelectItem>
+                  {/* Solo un amministratore dà il ruolo admin (ADR-001, regola 1). */}
+                  {(callerIsAdmin || role === 'admin') && (
+                    <SelectItem value="admin">Amministratore</SelectItem>
+                  )}
                   <SelectItem value="docente">Docente</SelectItem>
                   <SelectItem value="studente">Studente</SelectItem>
                 </SelectContent>

@@ -9,6 +9,7 @@ import AdminRules from '@/pages/admin/Rules';
 import AdminBookingTypes from '@/pages/admin/BookingTypes';
 import AdminApprovals from '@/pages/admin/Approvals';
 import { qk } from '@/lib/queryKeys';
+import { usePermissions } from '@/hooks/usePermissions';
 
 type TabValue = 'rules' | 'booking-types' | 'approvals';
 const VALID_TABS: TabValue[] = ['rules', 'booking-types', 'approvals'];
@@ -29,8 +30,14 @@ const VALID_TABS: TabValue[] = ['rules', 'booking-types', 'approvals'];
  */
 export default function AdminBookingsManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
+  // Regole e tipi sono impostazioni di sistema (settings.system): chi gestisce
+  // solo le prenotazioni (la Segreteria) vede la coda delle approvazioni.
+  const { can } = usePermissions();
+  const canSettings = can('settings.system');
+  const validTabs: TabValue[] = canSettings ? VALID_TABS : ['approvals'];
   const requested = searchParams.get('tab') as TabValue | null;
-  const tab: TabValue = requested && VALID_TABS.includes(requested) ? requested : 'rules';
+  const tab: TabValue =
+    requested && validTabs.includes(requested) ? requested : (validTabs[0] ?? 'approvals');
 
   // Auto-correzione URL: se il tab richiesto non è valido (manca o invalid),
   // riscrivi il query param. Evita stati ambigui per refresh/back.
@@ -69,31 +76,37 @@ export default function AdminBookingsManagement() {
       </header>
 
       <Tabs value={tab} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3">
-          <TabsTrigger
-            value="rules"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <Scale className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              <span className="text-base font-semibold">Regole</span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              Policy di prenotazione, finestre, quote
-            </span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="booking-types"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-base font-semibold">Tipi prenotazione</span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              Catalogo dei tipi (lezione, prova, concerto…)
-            </span>
-          </TabsTrigger>
+        <TabsList
+          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${canSettings ? 'sm:grid-cols-3' : ''}`}
+        >
+          {canSettings && (
+            <>
+              <TabsTrigger
+                value="rules"
+                className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <Scale className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                  <span className="text-base font-semibold">Regole</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Policy di prenotazione, finestre, quote
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="booking-types"
+                className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-base font-semibold">Tipi prenotazione</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Catalogo dei tipi (lezione, prova, concerto…)
+                </span>
+              </TabsTrigger>
+            </>
+          )}
           <TabsTrigger
             value="approvals"
             className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
@@ -113,12 +126,16 @@ export default function AdminBookingsManagement() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="rules" className="mt-6">
-          <AdminRules />
-        </TabsContent>
-        <TabsContent value="booking-types" className="mt-6">
-          <AdminBookingTypes />
-        </TabsContent>
+        {canSettings && (
+          <>
+            <TabsContent value="rules" className="mt-6">
+              <AdminRules />
+            </TabsContent>
+            <TabsContent value="booking-types" className="mt-6">
+              <AdminBookingTypes />
+            </TabsContent>
+          </>
+        )}
         <TabsContent value="approvals" className="mt-6">
           <AdminApprovals />
         </TabsContent>

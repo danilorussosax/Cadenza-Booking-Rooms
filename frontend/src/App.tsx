@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
-import { ProtectedRoute, PublicOnlyRoute, RequireAdmin } from '@/components/ProtectedRoute';
+import { ProtectedRoute, PublicOnlyRoute, RequirePermission } from '@/components/ProtectedRoute';
+import type { Permission } from '@/lib/permissions';
 import { AppLayout } from '@/components/layout/AppLayout';
 // Eager: solo Dashboard (home dell'utente loggato) e NotFound (piccolo,
 // usato dal catch-all e quindi caricato spesso). Tutto il resto è
@@ -40,6 +41,7 @@ const AdminBookings = lazy(() => import('@/pages/admin/Bookings'));
 const AdminMessagingSettings = lazy(() => import('@/pages/admin/MessagingSettings'));
 const AdminBackups = lazy(() => import('@/pages/admin/Backups'));
 const AdminOps = lazy(() => import('@/pages/admin/Ops'));
+const AdminRoles = lazy(() => import('@/pages/admin/Roles'));
 const AdminServerSettings = lazy(() => import('@/pages/admin/ServerSettings'));
 const AdminIsidataImport = lazy(() => import('@/pages/admin/integrations/IsidataImport'));
 const MonteOre = lazy(() => import('@/pages/MonteOre'));
@@ -66,7 +68,11 @@ function PageFallback() {
   );
 }
 
-const adminPage = (node: ReactNode) => <RequireAdmin>{node}</RequireAdmin>;
+// Ogni pagina admin dichiara il permesso che richiede (ADR-001): l'admin li ha
+// tutti, la Segreteria e il Delegato solo quelli dei loro ruoli.
+const adminPage = (node: ReactNode, perm: Permission) => (
+  <RequirePermission perm={perm}>{node}</RequirePermission>
+);
 
 export default function App() {
   // Suspense unico a livello app: cattura il caricamento di QUALSIASI pagina
@@ -136,16 +142,22 @@ export default function App() {
             {/* Admin section — RequireAdmin guard inside the same layout */}
             <Route path="/admin">
               <Route index element={<Navigate to="/admin/users" replace />} />
-              <Route path="users" element={adminPage(<AdminUsers />)} />
-              <Route path="courses" element={adminPage(<AdminCourses />)} />
-              <Route path="monte-ore" element={adminPage(<AdminMonteOre />)} />
-              <Route path="monte-ore/settings" element={adminPage(<AdminMonteOreSettings />)} />
-              <Route path="structure" element={adminPage(<AdminStructure />)} />
-              <Route path="instruments" element={adminPage(<AdminInstruments />)} />
+              <Route path="users" element={adminPage(<AdminUsers />, 'users.manage')} />
+              <Route path="courses" element={adminPage(<AdminCourses />, 'settings.system')} />
+              <Route path="monte-ore" element={adminPage(<AdminMonteOre />, 'monteore.approve')} />
+              <Route
+                path="monte-ore/settings"
+                element={adminPage(<AdminMonteOreSettings />, 'monteore.approve')}
+              />
+              <Route path="structure" element={adminPage(<AdminStructure />, 'structure.manage')} />
+              <Route path="instruments" element={adminPage(<AdminInstruments />, 'loans.manage')} />
               {/* Macro pagina "Gestione prenotazioni" — raggruppa Regole, Tipi
                   e Approvazioni in 3 tab. I vecchi URL restano funzionanti
                   via redirect ai tab corrispondenti per non rompere bookmark. */}
-              <Route path="bookings-management" element={adminPage(<AdminBookingsManagement />)} />
+              <Route
+                path="bookings-management"
+                element={adminPage(<AdminBookingsManagement />, 'bookings.manage')}
+              />
               <Route
                 path="rules"
                 element={<Navigate to="/admin/bookings-management?tab=rules" replace />}
@@ -157,15 +169,21 @@ export default function App() {
               {/* /admin/loan-rules è stato unificato in /admin/instruments → tab "Regole prestito".
                   Manteniamo un redirect per gli URL salvati nei browser/bookmark. */}
               <Route path="loan-rules" element={<Navigate to="/admin/instruments" replace />} />
-              <Route path="display" element={adminPage(<AdminDisplayKiosk />)} />
-              <Route path="mail" element={adminPage(<AdminMail />)} />
-              <Route path="audit-log" element={adminPage(<AdminAuditLog />)} />
+              <Route path="display" element={adminPage(<AdminDisplayKiosk />, 'settings.system')} />
+              <Route path="mail" element={adminPage(<AdminMail />, 'settings.system')} />
+              <Route path="audit-log" element={adminPage(<AdminAuditLog />, 'audit.view')} />
               {/* /admin/activity-log — pagina indipendente "Registro attività"
                   (ex sub-tab "Approvazioni" di /admin/audit-log). Voce di
                   sidebar dopo "Approvazione prenotazioni". */}
-              <Route path="activity-log" element={adminPage(<AdminActivityLog />)} />
-              <Route path="analytics" element={adminPage(<AdminAnalytics />)} />
-              <Route path="announcements" element={adminPage(<AdminAnnouncements />)} />
+              <Route
+                path="activity-log"
+                element={adminPage(<AdminActivityLog />, 'bookings.manage')}
+              />
+              <Route path="analytics" element={adminPage(<AdminAnalytics />, 'settings.system')} />
+              <Route
+                path="announcements"
+                element={adminPage(<AdminAnnouncements />, 'settings.system')}
+              />
               <Route
                 path="approvals"
                 element={<Navigate to="/admin/bookings-management?tab=approvals" replace />}
@@ -177,12 +195,25 @@ export default function App() {
               {/* La pagina dedicata resta importata e raggiungibile via
                   AdminBookings come componente, ma la rotta principale è
                   redirect. Per uso interno da link diretti: /admin/bookings-page */}
-              <Route path="bookings-page" element={adminPage(<AdminBookings />)} />
-              <Route path="messaging" element={adminPage(<AdminMessagingSettings />)} />
-              <Route path="backups" element={adminPage(<AdminBackups />)} />
-              <Route path="ops" element={adminPage(<AdminOps />)} />
-              <Route path="server-settings" element={adminPage(<AdminServerSettings />)} />
-              <Route path="integrations/isidata" element={adminPage(<AdminIsidataImport />)} />
+              <Route
+                path="bookings-page"
+                element={adminPage(<AdminBookings />, 'bookings.manage')}
+              />
+              <Route
+                path="messaging"
+                element={adminPage(<AdminMessagingSettings />, 'settings.system')}
+              />
+              <Route path="backups" element={adminPage(<AdminBackups />, 'settings.system')} />
+              <Route path="ops" element={adminPage(<AdminOps />, 'settings.system')} />
+              <Route path="roles" element={adminPage(<AdminRoles />, 'roles.assign')} />
+              <Route
+                path="server-settings"
+                element={adminPage(<AdminServerSettings />, 'settings.system')}
+              />
+              <Route
+                path="integrations/isidata"
+                element={adminPage(<AdminIsidataImport />, 'settings.system')}
+              />
             </Route>
           </Route>
         </Route>

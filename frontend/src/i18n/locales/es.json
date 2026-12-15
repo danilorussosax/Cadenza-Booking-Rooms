@@ -135,7 +135,8 @@
     "admin_monte_ore": "Gestión horas didácticas",
     "help": "Manual",
     "help_admin": "Manual admin",
-    "admin_ops": "Estado del sistema"
+    "admin_ops": "Estado del sistema",
+    "admin_roles": "Roles y permisos"
   },
   "auth": {
     "login": {
@@ -1825,6 +1826,59 @@
       "gg_test_none": "Conexión correcta, pero el usuario no está en ningún grupo.",
       "gg_test_fail": "Lectura fallida: comprueba que la API esté activada y que el rol «Lector de grupos» esté asignado a la cuenta de servicio.",
       "gg_missing_key": "Sin la clave, con Google el rol no se lee de los grupos."
+    },
+    "roles": {
+      "title": "Roles y permisos",
+      "subtitle": "Quién puede hacer qué en el instituto. Estudiantes y docentes siguen siendo roles base; aquí se componen los roles del personal.",
+      "new_role": "Nuevo rol",
+      "new_title": "Nuevo rol",
+      "edit_title": "Editar «{{name}}»",
+      "form_hint": "Elige los permisos del rol. Quien lo reciba los suma a los de su rol base.",
+      "system_hint": "Rol de sistema: puedes cambiar nombre, descripción y permisos, pero no eliminarlo.",
+      "field_name": "Nombre",
+      "field_description": "Descripción",
+      "field_perms": "Permisos",
+      "system_badge": "De sistema",
+      "members_one": "{{count}} usuario",
+      "members_other": "{{count}} usuarios",
+      "no_perms": "Sin permisos",
+      "read_only": "Puedes asignar roles a los usuarios desde la página Usuarios. Solo el administrador crea y edita los roles.",
+      "toast_created": "Rol creado",
+      "toast_updated": "Rol actualizado",
+      "toast_deleted": "Rol eliminado",
+      "delete_title": "¿Eliminar el rol «{{name}}»?",
+      "delete_description_one": "Lo perderá {{count}} usuario.",
+      "delete_description_other": "Lo perderán {{count}} usuarios.",
+      "assign_action": "Roles y permisos",
+      "assign_title": "Roles de {{name}}",
+      "assign_saved": "Roles actualizados",
+      "assign_hint": "Los permisos de los roles se suman a los del rol base. Solo puedes asignar roles más restringidos que el tuyo.",
+      "empty": "No hay roles configurados.",
+      "two_fa_required": "Tu rol requiere autenticación de dos factores: actívala en Perfil → Seguridad.",
+      "perm": {
+        "bookings.manage": "Gestionar las reservas",
+        "loans.manage": "Gestionar instrumentos y préstamos",
+        "monteore.propose": "Proponer el propio Monte Ore",
+        "monteore.approve": "Aprobar el Monte Ore",
+        "users.manage": "Gestionar los usuarios",
+        "structure.manage": "Gestionar sedes y aulas",
+        "settings.system": "Ajustes del sistema",
+        "audit.view": "Consultar el registro de auditoría",
+        "roles.assign": "Asignar roles",
+        "roles.manage": "Gestionar los roles"
+      },
+      "perm_desc": {
+        "bookings.manage": "Modificar, mover, cancelar y aprobar las reservas de todos. Las clases del Monte Ore siguen protegidas.",
+        "loans.manage": "Inventario de instrumentos y préstamos de todos.",
+        "monteore.propose": "Preparar y enviar el propio plan de Monte Ore.",
+        "monteore.approve": "Aprobar, rechazar y desbloquear planes; nunca el propio.",
+        "users.manage": "Fichas de docentes y estudiantes. No actúa sobre los administradores.",
+        "structure.manage": "Sedes, aulas, fotos y códigos QR.",
+        "settings.system": "Reglas, cuotas, avisos, correo, mensajería, acceso externo, estadísticas y copias de seguridad.",
+        "audit.view": "Leer quién hizo qué y cuándo.",
+        "roles.assign": "Dar y quitar a los compañeros roles más restringidos que el propio.",
+        "roles.manage": "Crear y editar los roles."
+      }
     }
   },
   "waitlist": {

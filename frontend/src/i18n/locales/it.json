@@ -135,7 +135,8 @@
     "monte_ore": "Monte ore",
     "admin_monte_ore": "Gestione Monte Ore",
     "help": "Manuale",
-    "help_admin": "Manuale Admin"
+    "help_admin": "Manuale Admin",
+    "admin_roles": "Ruoli e permessi"
   },
   "auth": {
     "login": {
@@ -1825,6 +1826,59 @@
       "gg_test_none": "Connessione riuscita, ma l'utente non è in nessun gruppo.",
       "gg_test_fail": "Lettura non riuscita: controlla che l'API sia abilitata e che il ruolo «Lettore gruppi» sia assegnato all'account di servizio.",
       "gg_missing_key": "Senza la chiave, con Google il ruolo non viene letto dai gruppi."
+    },
+    "roles": {
+      "title": "Ruoli e permessi",
+      "subtitle": "Chi può fare cosa nell'istituto. Gli studenti e i docenti restano ruoli base; qui si compongono i ruoli del personale.",
+      "new_role": "Nuovo ruolo",
+      "new_title": "Nuovo ruolo",
+      "edit_title": "Modifica «{{name}}»",
+      "form_hint": "Scegli i permessi del ruolo. Chi lo riceve li somma a quelli del suo ruolo base.",
+      "system_hint": "Ruolo di sistema: si possono cambiare nome, descrizione e permessi, ma non eliminarlo.",
+      "field_name": "Nome",
+      "field_description": "Descrizione",
+      "field_perms": "Permessi",
+      "system_badge": "Di sistema",
+      "members_one": "{{count}} utente",
+      "members_other": "{{count}} utenti",
+      "no_perms": "Nessun permesso",
+      "read_only": "Puoi assegnare i ruoli agli utenti dalla pagina Utenti. Solo l'amministratore crea e modifica i ruoli.",
+      "toast_created": "Ruolo creato",
+      "toast_updated": "Ruolo aggiornato",
+      "toast_deleted": "Ruolo eliminato",
+      "delete_title": "Eliminare il ruolo «{{name}}»?",
+      "delete_description_one": "Lo perderà {{count}} utente.",
+      "delete_description_other": "Lo perderanno {{count}} utenti.",
+      "assign_action": "Ruoli e permessi",
+      "assign_title": "Ruoli di {{name}}",
+      "assign_saved": "Ruoli aggiornati",
+      "assign_hint": "I permessi dei ruoli si sommano a quelli del ruolo base. Puoi assegnare solo ruoli più ristretti del tuo.",
+      "empty": "Non ci sono ruoli configurati.",
+      "two_fa_required": "Il tuo ruolo richiede l'autenticazione a due fattori: attivala da Profilo → Sicurezza.",
+      "perm": {
+        "bookings.manage": "Gestire le prenotazioni",
+        "loans.manage": "Gestire strumenti e prestiti",
+        "monteore.propose": "Proporre il proprio Monte Ore",
+        "monteore.approve": "Approvare il Monte Ore",
+        "users.manage": "Gestire gli utenti",
+        "structure.manage": "Gestire sedi e aule",
+        "settings.system": "Impostazioni di sistema",
+        "audit.view": "Consultare il registro di audit",
+        "roles.assign": "Assegnare i ruoli",
+        "roles.manage": "Gestire i ruoli"
+      },
+      "perm_desc": {
+        "bookings.manage": "Modificare, spostare, annullare e approvare le prenotazioni di tutti. Le lezioni del Monte Ore restano protette.",
+        "loans.manage": "Inventario strumenti e prestiti di tutti.",
+        "monteore.propose": "Preparare e inviare il proprio piano Monte Ore.",
+        "monteore.approve": "Approvare, rifiutare e sbloccare i piani; mai il proprio.",
+        "users.manage": "Anagrafica di docenti e studenti. Non agisce sugli amministratori.",
+        "structure.manage": "Sedi, aule, foto e codici QR.",
+        "settings.system": "Regole, quote, avvisi, posta, messaggistica, accesso esterno, statistiche e backup.",
+        "audit.view": "Leggere chi ha fatto cosa e quando.",
+        "roles.assign": "Dare e togliere ai colleghi ruoli più ristretti del proprio.",
+        "roles.manage": "Creare e modificare i ruoli."
+      }
     }
   },
   "waitlist": {

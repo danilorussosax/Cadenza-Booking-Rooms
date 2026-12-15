@@ -135,7 +135,8 @@
     "monte_ore": "Hour budget",
     "admin_monte_ore": "Hour budget management",
     "help": "Manual",
-    "help_admin": "Admin manual"
+    "help_admin": "Admin manual",
+    "admin_roles": "Roles & permissions"
   },
   "auth": {
     "login": {
@@ -1825,6 +1826,59 @@
       "gg_test_none": "Connection succeeded, but the user is in no group.",
       "gg_test_fail": "Reading failed: check that the API is enabled and that the “Groups Reader” role is assigned to the service account.",
       "gg_missing_key": "Without the key, with Google the role is not read from groups."
+    },
+    "roles": {
+      "title": "Roles & permissions",
+      "subtitle": "Who can do what in the institute. Students and teachers stay base roles; staff roles are built here.",
+      "new_role": "New role",
+      "new_title": "New role",
+      "edit_title": "Edit \"{{name}}\"",
+      "form_hint": "Pick the role's permissions. Whoever gets it adds them to those of their base role.",
+      "system_hint": "System role: you can change its name, description and permissions, but not delete it.",
+      "field_name": "Name",
+      "field_description": "Description",
+      "field_perms": "Permissions",
+      "system_badge": "System",
+      "members_one": "{{count}} user",
+      "members_other": "{{count}} users",
+      "no_perms": "No permissions",
+      "read_only": "You can assign roles to users from the Users page. Only the administrator creates and edits roles.",
+      "toast_created": "Role created",
+      "toast_updated": "Role updated",
+      "toast_deleted": "Role deleted",
+      "delete_title": "Delete the role \"{{name}}\"?",
+      "delete_description_one": "{{count}} user will lose it.",
+      "delete_description_other": "{{count}} users will lose it.",
+      "assign_action": "Roles & permissions",
+      "assign_title": "Roles of {{name}}",
+      "assign_saved": "Roles updated",
+      "assign_hint": "Role permissions add to those of the base role. You can only assign roles narrower than your own.",
+      "empty": "No roles are configured.",
+      "two_fa_required": "Your role requires two-factor authentication: turn it on from Profile → Security.",
+      "perm": {
+        "bookings.manage": "Manage bookings",
+        "loans.manage": "Manage instruments and loans",
+        "monteore.propose": "Propose own Monte Ore",
+        "monteore.approve": "Approve Monte Ore",
+        "users.manage": "Manage users",
+        "structure.manage": "Manage sites and rooms",
+        "settings.system": "System settings",
+        "audit.view": "View the audit log",
+        "roles.assign": "Assign roles",
+        "roles.manage": "Manage roles"
+      },
+      "perm_desc": {
+        "bookings.manage": "Edit, move, cancel and approve anyone's bookings. Monte Ore lessons stay protected.",
+        "loans.manage": "Instrument inventory and everyone's loans.",
+        "monteore.propose": "Prepare and submit one's own Monte Ore plan.",
+        "monteore.approve": "Approve, reject and unlock plans; never one's own.",
+        "users.manage": "Teachers' and students' records. Cannot act on administrators.",
+        "structure.manage": "Sites, rooms, photos and QR codes.",
+        "settings.system": "Rules, quotas, announcements, mail, messaging, external sign-in, statistics and backups.",
+        "audit.view": "Read who did what and when.",
+        "roles.assign": "Give and take away roles narrower than one's own.",
+        "roles.manage": "Create and edit roles."
+      }
     }
   },
   "waitlist": {

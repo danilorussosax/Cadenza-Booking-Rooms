@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { usePermissions } from '@/hooks/usePermissions';
 import { FileUp, ShieldCheck, Users as UsersIcon } from 'lucide-react';
 import { UsersCsvImportDialog } from '@/components/admin/UsersCsvImportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,6 +17,10 @@ import { Esse3ImportCard, IsidataImportCard } from './users/SsoImportCards';
 export default function AdminUsers() {
   const { t } = useTranslation();
   const vm = useUsersAdmin();
+  // SSO e import dell'anagrafica sono impostazioni di sistema (settings.system):
+  // chi gestisce solo gli utenti (la Segreteria) vede l'elenco.
+  const { can } = usePermissions();
+  const canSettings = can('settings.system');
   const {
     tab,
     handleTabChange,
@@ -46,8 +51,10 @@ export default function AdminUsers() {
         <p className="text-sm text-muted-foreground">{t('admin.users.subtitle')}</p>
       </header>
 
-      <Tabs value={tab} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3">
+      <Tabs value={canSettings ? tab : 'users'} onValueChange={handleTabChange}>
+        <TabsList
+          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${canSettings ? 'sm:grid-cols-3' : ''}`}
+        >
           <TabsTrigger
             value="users"
             className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
@@ -60,28 +67,36 @@ export default function AdminUsers() {
               {t('admin.users.tabs.users_desc')}
             </span>
           </TabsTrigger>
-          <TabsTrigger
-            value="sso"
-            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-base font-semibold">{t('admin.users.tabs.sso_title')}</span>
-            </div>
-            <span className="text-xs text-muted-foreground">{t('admin.users.tabs.sso_desc')}</span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="import"
-            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <span className="text-base font-semibold">{t('admin.users.tabs.import_title')}</span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              {t('admin.users.tabs.import_desc')}
-            </span>
-          </TabsTrigger>
+          {canSettings && (
+            <>
+              <TabsTrigger
+                value="sso"
+                className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-base font-semibold">{t('admin.users.tabs.sso_title')}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {t('admin.users.tabs.sso_desc')}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="import"
+                className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  <span className="text-base font-semibold">
+                    {t('admin.users.tabs.import_title')}
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {t('admin.users.tabs.import_desc')}
+                </span>
+              </TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="users" className="mt-6 space-y-6">
@@ -91,16 +106,20 @@ export default function AdminUsers() {
           <UsersTable {...vm} />
         </TabsContent>
 
-        <TabsContent value="sso" className="mt-6">
-          <SsoTabContent />
-        </TabsContent>
+        {canSettings && (
+          <>
+            <TabsContent value="sso" className="mt-6">
+              <SsoTabContent />
+            </TabsContent>
 
-        <TabsContent value="import" className="mt-6">
-          <div className="grid gap-3 md:grid-cols-2">
-            <IsidataImportCard />
-            <Esse3ImportCard />
-          </div>
-        </TabsContent>
+            <TabsContent value="import" className="mt-6">
+              <div className="grid gap-3 md:grid-cols-2">
+                <IsidataImportCard />
+                <Esse3ImportCard />
+              </div>
+            </TabsContent>
+          </>
+        )}
       </Tabs>
 
       <UserFormDialog open={creating} onOpenChange={setCreating} />

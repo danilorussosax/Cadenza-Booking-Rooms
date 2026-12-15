@@ -50,6 +50,13 @@ export const qk = {
     everything: () => ['admin', 'instruments', 'all'] as const,
     filtered: (filters: unknown) => ['admin', 'instruments', filters] as const,
   },
+  access: {
+    all: () => ['access'] as const,
+    permissions: () => ['access', 'permissions'] as const,
+    catalog: () => ['access', 'catalog'] as const,
+    roles: () => ['access', 'roles'] as const,
+    userRoles: (userId: unknown) => ['access', 'user-roles', userId] as const,
+  },
   users: {
     all: () => ['users'] as const,
     approvedActive: () => ['users', 'approved-active'] as const,

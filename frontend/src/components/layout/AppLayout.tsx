@@ -22,6 +22,7 @@ import {
   Package,
   PackageOpen,
   Server,
+  ShieldCheck,
   Users,
   UserRound,
 } from 'lucide-react';
@@ -41,6 +42,8 @@ import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { ConsentGate } from '@/components/legal/ConsentGate';
 import { useAppIcon } from '@/hooks/useAppIcon';
 import type { Role } from '@/types';
+import type { Permission } from '@/lib/permissions';
+import { usePermissions } from '@/hooks/usePermissions';
 import { qk } from '@/lib/queryKeys';
 import { AppIconImg } from '@/components/brand/AppIconImg';
 
@@ -49,6 +52,8 @@ interface NavItem {
   labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   roles?: Role[];
+  /** Voci admin: serve questo permesso (ADR-001), l'admin li ha tutti. */
+  perm?: Permission;
 }
 
 const NAV: NavItem[] = [
@@ -82,12 +87,25 @@ const NAV: NavItem[] = [
 // (audit-log, backups) sono raggruppate dentro "Impostazioni Server" —
 // un'unica voce con tab interne per ridurre il rumore in sidebar.
 const ADMIN_NAV: NavItem[] = [
-  { to: '/admin/users', labelKey: 'nav.admin_users', icon: Users, roles: ['admin'] },
-  { to: '/admin/courses', labelKey: 'nav.admin_courses', icon: GraduationCap, roles: ['admin'] },
+  { to: '/admin/users', labelKey: 'nav.admin_users', icon: Users, perm: 'users.manage' },
+  // Ruoli e permessi (ADR-001): chi può assegnare ruoli vede l'elenco, solo
+  // l'amministratore li crea e li modifica.
+  { to: '/admin/roles', labelKey: 'nav.admin_roles', icon: ShieldCheck, perm: 'roles.assign' },
+  {
+    to: '/admin/courses',
+    labelKey: 'nav.admin_courses',
+    icon: GraduationCap,
+    perm: 'settings.system',
+  },
   // Gestione Monte Ore — DOPO i Corsi come richiesto: l'admin/coordinatore
   // approva le proposte annuali dei docenti, riassegna le aule e genera
   // le prenotazioni ricorrenti.
-  { to: '/admin/monte-ore', labelKey: 'nav.admin_monte_ore', icon: Clock, roles: ['admin'] },
+  {
+    to: '/admin/monte-ore',
+    labelKey: 'nav.admin_monte_ore',
+    icon: Clock,
+    perm: 'monteore.approve',
+  },
   // Macro pagina "Gestione prenotazioni" — raggruppa in 3 tab interni le voci
   // precedentemente separate: Regole, Tipi prenotazione, Approvazione
   // prenotazioni. Riduce il rumore in sidebar e mantiene coerenza con il
@@ -98,7 +116,7 @@ const ADMIN_NAV: NavItem[] = [
     to: '/admin/bookings-management',
     labelKey: 'nav.admin_bookings_management',
     icon: CalendarCheck,
-    roles: ['admin'],
+    perm: 'bookings.manage',
   },
   // "Registro attività" — promossa da sub-tab di /admin/audit-log a voce
   // autonoma in sidebar (gestione prenotazioni confermate: ricerca,
@@ -108,28 +126,43 @@ const ADMIN_NAV: NavItem[] = [
     to: '/admin/activity-log',
     labelKey: 'nav.admin_activity_log',
     icon: ClipboardList,
-    roles: ['admin'],
+    perm: 'bookings.manage',
   },
-  { to: '/admin/structure', labelKey: 'nav.admin_structure', icon: Building2, roles: ['admin'] },
-  { to: '/admin/instruments', labelKey: 'nav.admin_instruments', icon: Package, roles: ['admin'] },
-  { to: '/admin/analytics', labelKey: 'nav.admin_analytics', icon: BarChart3, roles: ['admin'] },
+  {
+    to: '/admin/structure',
+    labelKey: 'nav.admin_structure',
+    icon: Building2,
+    perm: 'structure.manage',
+  },
+  {
+    to: '/admin/instruments',
+    labelKey: 'nav.admin_instruments',
+    icon: Package,
+    perm: 'loans.manage',
+  },
+  {
+    to: '/admin/analytics',
+    labelKey: 'nav.admin_analytics',
+    icon: BarChart3,
+    perm: 'settings.system',
+  },
   {
     to: '/admin/announcements',
     labelKey: 'nav.admin_announcements',
     icon: Megaphone,
-    roles: ['admin'],
+    perm: 'settings.system',
   },
   // "Stato sistema" — dashboard ops at-a-glance (VPS · Postgres · MailOutbox
   // · Backup · Scheduler). Top-level perché è la pagina diagnostica più
   // veloce quando "qualcosa non va": meno click possibili dal dubbio.
-  { to: '/admin/ops', labelKey: 'nav.admin_ops', icon: Activity, roles: ['admin'] },
+  { to: '/admin/ops', labelKey: 'nav.admin_ops', icon: Activity, perm: 'settings.system' },
   // "Impostazioni Server" raggruppa: Servizio Posta, Bot Messaging,
   // Registro attività e Backup come tab interne (vedi ServerSettings.tsx).
   {
     to: '/admin/server-settings',
     labelKey: 'nav.admin_server_settings',
     icon: Server,
-    roles: ['admin'],
+    perm: 'settings.system',
   },
   // Manuale Admin: NON più voce sidebar separata. La voce "Manuale" del
   // NAV principale porta gli admin direttamente al loro manuale (vedi
@@ -147,6 +180,7 @@ function userInitials(firstName?: string, lastName?: string) {
 
 export function AppLayout() {
   const { user, logout, hasRole } = useAuth();
+  const { can } = usePermissions();
   const appIcon = useAppIcon();
   const navigate = useNavigate();
   const location = useLocation();
@@ -219,8 +253,6 @@ export function AppLayout() {
     void navigate('/login', { replace: true });
   };
 
-  const showAdmin = hasRole('admin');
-
   // Module flags arrivano dal public-institute endpoint: quando il flag è
   // false la voce di sidebar viene nascosta, ma le rotte e le API restano
   // sempre attive (i bookmark esistenti continuano a funzionare).
@@ -240,12 +272,15 @@ export function AppLayout() {
   });
 
   const visibleAdminNav = ADMIN_NAV.filter((n) => {
-    if (n.roles && !hasRole(...n.roles)) return false;
+    if (n.perm && !can(n.perm)) return false;
     if (!monteOreEnabled && n.to === '/admin/monte-ore') return false;
     if (!isDesktop && n.to === '/admin/monte-ore') return false;
     if (!instrumentLoansEnabled && n.to === '/admin/instruments') return false;
     return true;
   });
+
+  // La sezione admin compare se c'è almeno una voce che l'utente può aprire.
+  const showAdmin = visibleAdminNav.length > 0;
 
   // Title from current path (best-effort; pages can also override via document.title)
   const currentItem =

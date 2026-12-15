@@ -4,6 +4,8 @@ import { LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Role } from '@/types';
 import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
+import type { Permission } from '@/lib/permissions';
 
 interface Props {
   roles?: Role[];
@@ -61,6 +63,19 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!isAdminUser(user)) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+/**
+ * Rotta riservata a chi ha il permesso (ADR-001): l'amministratore passa
+ * sempre, gli altri solo se il server glielo ha concesso con un ruolo.
+ * Aspetta il caricamento dei permessi invece di rimandare alla dashboard.
+ */
+export function RequirePermission({ perm, children }: { perm: Permission; children: ReactNode }) {
+  const { loading: authLoading } = useAuth();
+  const { can, loading } = usePermissions();
+  if (authLoading || loading) return null;
+  if (!can(perm)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 

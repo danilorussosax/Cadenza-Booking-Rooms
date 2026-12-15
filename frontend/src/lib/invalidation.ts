@@ -253,3 +253,14 @@ export const invalidateConsents = (qc: Qc): Promise<void> =>
  */
 export const invalidateOAuthSettings = (qc: Qc): Promise<void> =>
   invalidateAll(qc, [qk.admin.oauthSettings(), qk.auth.providers()]);
+
+/**
+ * Ruoli configurabili creati, modificati o eliminati: l'elenco dei ruoli e
+ * i ruoli già assegnati agli utenti (un ruolo eliminato sparisce da tutti).
+ */
+export const invalidateAccessRoles = (qc: Qc): Promise<void> =>
+  invalidateAll(qc, [qk.access.roles(), ['access', 'user-roles'] as const]);
+
+/** Ruoli di un utente cambiati: i suoi ruoli e i conteggi dei membri. */
+export const invalidateUserAccessRoles = (qc: Qc, userId: unknown): Promise<void> =>
+  invalidateAll(qc, [qk.access.userRoles(userId), qk.access.roles()]);

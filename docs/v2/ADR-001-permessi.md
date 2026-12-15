@@ -1,6 +1,6 @@
 # ADR-001: permessi granulari e ruoli configurabili
 
-**Stato:** accettato (fasi 0 e 1 fatte; la 2 e la 3 restano) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
+**Stato:** accettato (fasi 0, 1 e 2 fatte; la 3 resta) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
 
 Riguarda solo la 2.0 (`rewrite/go-v2`). La 1.x riceve soltanto correzioni di sicurezza e non cambia.
 
@@ -199,12 +199,22 @@ Il ruolo Amministratore piattaforma è il ruolo base `admin`, non una riga di `a
 
 Scelte fatte sulle domande aperte (cambiabili): il Delegato assegna solo ruoli che non lo coprono per intero, quindi la Segreteria e non un altro Delegato; la Segreteria non ha `structure.manage`; il Delegato ha `audit.view`.
 
-**Non ancora fatto** (resta alle fasi 2 e 3, o da decidere):
+### Fase 2 (fatta)
 
-- il 2FA obbligatorio per chi ha permessi sensibili (regola 5);
-- `Granted()` in `/api/auth/me` e l'interfaccia di amministrazione dei ruoli (fase 2);
+| Cosa                                                                                                                                                                                                                                                                                                                    | Dove                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /api/auth/permissions`: i permessi dell'utente e se gli serve il 2FA. Non tocca `/api/auth/me`, che resta identico alla 1.x                                                                                                                                                                                        | `authapi/permissions.go`, `access.Granted`                             |
+| 2FA obbligatorio anche per chi ha `users.manage`, `monteore.approve`, `roles.*` o `settings.system` da un ruolo. La grazia parte dal giorno dell'assegnazione, non dalla creazione dell'account                                                                                                                         | `auth.Config.TwoFARequired`, `access.RequiresTwoFA`, `User.PermsSince` |
+| Interfaccia: pagina «Ruoli e permessi», assegnazione dei ruoli dalla pagina Utenti, voci di menu e rotte admin legate al permesso, tab SSO/import e Regole/Tipi nascosti a chi non ha `settings.system`, «Prenota a nome di» legato a `bookings.manage` + `users.manage`, il ruolo admin non si offre a chi non è admin | `frontend/src` (`usePermissions`, `RequirePermission`, `Roles.tsx`)    |
+| Testi in italiano, inglese, spagnolo, tedesco e francese                                                                                                                                                                                                                                                                | `i18n/locales/*.json` (`admin.roles.*`, `nav.admin_roles`)             |
+
+L'interfaccia non riscrive le regole: l'admin approvato ha tutti i permessi (come `access.Can`), per gli altri legge l'elenco dal server e aspetta la risposta prima di rimandare altrove.
+
+**Non ancora fatto** (resta alla fase 3, o da decidere):
+
+- l'unione dei permessi dei ruoli nel mapping SSO (fase 3);
 - la copertura di tutte le rotte (serve un registro delle rotte nel `Router`);
 - `monteore.propose` «solo se docente»: l'admin lo conserva come nella 1.x;
-- l'unione dei permessi dei ruoli nel mapping SSO (fase 3);
 - `gdpr.export` e `gdpr.erase`: le rotte GDPR restano riservate all'admin;
-- i controlli `IsAdmin()` rimasti nel dominio che non riguardano prenotazioni, prestiti e Monte Ore (regole, quote, tipi di contratto, GDPR).
+- i controlli `IsAdmin()` rimasti nel dominio che non riguardano prenotazioni, prestiti e Monte Ore (regole, quote, tipi di contratto, GDPR);
+- i manuali (`docs/MANUALE_*.md`) non descrivono ancora i ruoli.

@@ -135,7 +135,8 @@
     "admin_monte_ore": "Stundenkontingent verwalten",
     "help": "Handbuch",
     "help_admin": "Admin-Handbuch",
-    "admin_ops": "Systemstatus"
+    "admin_ops": "Systemstatus",
+    "admin_roles": "Rollen und Berechtigungen"
   },
   "auth": {
     "login": {
@@ -1825,6 +1826,59 @@
       "gg_test_none": "Verbindung erfolgreich, aber der Benutzer ist in keiner Gruppe.",
       "gg_test_fail": "Lesen fehlgeschlagen: Prüfe, ob die API aktiviert und die Rolle «Gruppenleser» dem Dienstkonto zugewiesen ist.",
       "gg_missing_key": "Ohne den Schlüssel wird die Rolle bei Google nicht aus Gruppen gelesen."
+    },
+    "roles": {
+      "title": "Rollen und Berechtigungen",
+      "subtitle": "Wer im Institut was darf. Studierende und Lehrende bleiben Basisrollen; hier werden die Rollen des Personals zusammengestellt.",
+      "new_role": "Neue Rolle",
+      "new_title": "Neue Rolle",
+      "edit_title": "„{{name}}“ bearbeiten",
+      "form_hint": "Wähle die Berechtigungen der Rolle. Wer sie erhält, addiert sie zu denen seiner Basisrolle.",
+      "system_hint": "Systemrolle: Name, Beschreibung und Berechtigungen lassen sich ändern, löschen nicht.",
+      "field_name": "Name",
+      "field_description": "Beschreibung",
+      "field_perms": "Berechtigungen",
+      "system_badge": "System",
+      "members_one": "{{count}} Benutzer",
+      "members_other": "{{count}} Benutzer",
+      "no_perms": "Keine Berechtigungen",
+      "read_only": "Rollen kannst du auf der Seite Benutzer zuweisen. Nur die Administration erstellt und bearbeitet Rollen.",
+      "toast_created": "Rolle erstellt",
+      "toast_updated": "Rolle aktualisiert",
+      "toast_deleted": "Rolle gelöscht",
+      "delete_title": "Rolle „{{name}}“ löschen?",
+      "delete_description_one": "{{count}} Benutzer verliert sie.",
+      "delete_description_other": "{{count}} Benutzer verlieren sie.",
+      "assign_action": "Rollen und Berechtigungen",
+      "assign_title": "Rollen von {{name}}",
+      "assign_saved": "Rollen aktualisiert",
+      "assign_hint": "Die Berechtigungen der Rollen kommen zu denen der Basisrolle hinzu. Du kannst nur Rollen zuweisen, die enger gefasst sind als deine.",
+      "empty": "Es sind keine Rollen konfiguriert.",
+      "two_fa_required": "Deine Rolle erfordert die Zwei-Faktor-Authentifizierung: Aktiviere sie unter Profil → Sicherheit.",
+      "perm": {
+        "bookings.manage": "Buchungen verwalten",
+        "loans.manage": "Instrumente und Leihen verwalten",
+        "monteore.propose": "Eigenes Monte Ore vorschlagen",
+        "monteore.approve": "Monte Ore genehmigen",
+        "users.manage": "Benutzer verwalten",
+        "structure.manage": "Standorte und Räume verwalten",
+        "settings.system": "Systemeinstellungen",
+        "audit.view": "Audit-Protokoll einsehen",
+        "roles.assign": "Rollen zuweisen",
+        "roles.manage": "Rollen verwalten"
+      },
+      "perm_desc": {
+        "bookings.manage": "Buchungen aller bearbeiten, verschieben, stornieren und genehmigen. Monte-Ore-Stunden bleiben geschützt.",
+        "loans.manage": "Instrumentenbestand und Leihen aller.",
+        "monteore.propose": "Den eigenen Monte-Ore-Plan vorbereiten und einreichen.",
+        "monteore.approve": "Pläne genehmigen, ablehnen und entsperren; nie den eigenen.",
+        "users.manage": "Stammdaten von Lehrenden und Studierenden. Wirkt nicht auf Administratoren.",
+        "structure.manage": "Standorte, Räume, Fotos und QR-Codes.",
+        "settings.system": "Regeln, Kontingente, Mitteilungen, Mail, Messaging, externe Anmeldung, Statistiken und Backups.",
+        "audit.view": "Nachlesen, wer wann was getan hat.",
+        "roles.assign": "Kollegen Rollen geben und nehmen, die enger sind als die eigene.",
+        "roles.manage": "Rollen erstellen und bearbeiten."
+      }
     }
   },
   "waitlist": {

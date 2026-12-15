@@ -26,6 +26,7 @@ import type { User } from '@/types';
 import { qk } from '@/lib/queryKeys';
 import { invalidateTwoFaStatus } from '@/lib/invalidation';
 import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
 
 // =============================================================================
 // Sezione "Sicurezza · Verifica in due passaggi (codice via email)" del profilo.
@@ -50,6 +51,8 @@ interface Props {
 export function TwoFaSection({ user, updateUser }: Props) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  // Obbligatorio per gli admin e per chi ha permessi sensibili (ADR-001).
+  const { twoFaRequired } = usePermissions();
   const [setupSent, setSetupSent] = useState<{ sentTo: string; expiresInMinutes: number } | null>(
     null,
   );
@@ -219,10 +222,14 @@ export function TwoFaSection({ user, updateUser }: Props) {
           {t('profile.twofa.subtitle_email', { email: userEmail || user.email })}
         </p>
 
-        {isAdminUser(user) && !enabled && (
+        {twoFaRequired && !enabled && (
           <Alert variant="warning">
             <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>{t('profile.twofa.admin_required')}</AlertDescription>
+            <AlertDescription>
+              {isAdminUser(user)
+                ? t('profile.twofa.admin_required')
+                : t('admin.roles.two_fa_required')}
+            </AlertDescription>
           </Alert>
         )}
 

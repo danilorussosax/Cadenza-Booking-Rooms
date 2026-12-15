@@ -1,6 +1,17 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Check, Clock, Pencil, ShieldCheck, ShieldX, Trash2, UserX, X } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  KeyRound,
+  Pencil,
+  ShieldCheck,
+  ShieldX,
+  Trash2,
+  UserX,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +19,9 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
+import { UserRolesDialog } from '@/components/admin/UserRolesDialog';
+import type { User } from '@/types';
 
 import { ROLE_LABEL_KEY, ROLE_VARIANT, STATUS_LABEL_KEY } from './constants';
 
@@ -46,6 +60,9 @@ export function UsersTable({
   | 'setDeleteTarget'
 >) {
   const { t } = useTranslation();
+  const { can } = usePermissions();
+  const canAssignRoles = can('roles.assign');
+  const [rolesTarget, setRolesTarget] = useState<User | null>(null);
   return (
     <Card>
       {/* Tabella utenti scrollabile internamente: oltre i ~10 utenti
@@ -198,6 +215,18 @@ export function UsersTable({
                         </Button>
                       </>
                     )}
+                    {canAssignRoles && !isAdminUser(u) && currentUser?.id !== u.id && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={t('admin.roles.assign_action')}
+                        onClick={() => {
+                          setRolesTarget(u);
+                        }}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -228,6 +257,12 @@ export function UsersTable({
           </tbody>
         </table>
       </div>
+      <UserRolesDialog
+        user={rolesTarget}
+        onOpenChange={(o) => {
+          if (!o) setRolesTarget(null);
+        }}
+      />
     </Card>
   );
 }

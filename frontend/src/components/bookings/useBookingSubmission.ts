@@ -12,7 +12,7 @@ import type { Booking, BookingConflictsWith, BookingSuggestion, BookingType } fr
 import type { BookingFormValues as FormValues } from './bookingFormSchema';
 import { useBookingFormData } from './useBookingFormData';
 import { invalidateBookings, invalidateWaitlist } from '@/lib/invalidation';
-import { isAdminUser } from '@/lib/roles';
+import { usePermissions } from '@/hooks/usePermissions';
 
 interface Options {
   open: boolean;
@@ -26,7 +26,8 @@ export function useBookingSubmission({ open, booking, onOpenChange, onCreated }:
   const qc = useQueryClient();
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
-  const isAdmin = isAdminUser(currentUser);
+  const { can } = usePermissions();
+  const isAdmin = can('bookings.manage') && can('users.manage');
   const { roomsQuery, typesQuery, usersQuery } = useBookingFormData(open, isAdmin);
   const [recurrence, setRecurrence] = useState<RecurrenceState>(() => emptyRecurrence());
   const [serverError, setServerError] = useState<string | null>(null);
