@@ -171,7 +171,7 @@ CI runs on push to `main`/`develop` and on all PRs. Concurrency group cancels re
 
 ## Key gotchas
 
-- **Node.js version**: all packages require `^20.19.0 || ^22.13.0 || >=24.0.0`. Match this range in development and CI.
+- **Node.js version**: backend and root require `^20.19.0 || ^22.13.0 || >=24.0.0`; the frontend (vitest 5, jsdom 31, i18next 27) requires `^22.22.2 || ^24.15.0 || >=26.0.0`, so the frontend and E2E CI jobs run on Node 24.
 - **`process.cwd()`**: backend dotenv uses `__dirname`, not cwd — safe to invoke `node backend/server.js` from any directory.
 - **React + react-router chunking**: if you change the manual chunk strategy in `vite.config.ts`, keep react+react-dom+react-router in the same chunk (rule 1 in the config comments).
 - **Analytics routes Postgres-only**: `backend/routes/analytics.js` is excluded from coverage because it uses Postgres-specific SQL. Covered by the separate CI job.
