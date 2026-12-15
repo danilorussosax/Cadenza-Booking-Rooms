@@ -195,6 +195,11 @@ func (h *handlers) realign(w http.ResponseWriter, r *http.Request) error {
 	if email == "" {
 		return apierror.HTTP(http.StatusBadRequest, "Email mancante")
 	}
+	// Riallinea il ruolo base dai gruppi SSO, anche a admin: solo un
+	// amministratore (regola 1 dell'ADR-001).
+	if !identity(r).IsAdmin() {
+		return errLevel()
+	}
 	ctx := r.Context()
 	var out struct {
 		Email  string `json:"email"`

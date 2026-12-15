@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
 
@@ -135,6 +136,7 @@ func (h *handlers) importUsers(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
+	caller := identity(r)
 	courses, err := q.UsersAdminCourseCodes(ctx)
 	if err != nil {
 		return err
@@ -185,7 +187,7 @@ func (h *handlers) importUsers(w http.ResponseWriter, r *http.Request) error {
 				lineErr(fmt.Sprintf("codice corso \"%s\" non trovato (utente importato senza corso)", *code))
 			}
 		}
-		created, err := h.importRow(ctx, q, strings.ToLower(*email), *firstName, *lastName, role, status, isActive, matricola, courseID)
+		created, err := h.importRow(ctx, q, caller, strings.ToLower(*email), *firstName, *lastName, role, status, isActive, matricola, courseID)
 		if err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
@@ -204,11 +206,17 @@ func (h *handlers) importUsers(w http.ResponseWriter, r *http.Request) error {
 }
 
 // importRow crea o aggiorna l'utente di una riga; created=true se nuovo.
-func (h *handlers) importRow(ctx context.Context, q *tenantdb.Queries, email, firstName, lastName, role, status string,
+func (h *handlers) importRow(ctx context.Context, q *tenantdb.Queries, caller auth.User, email, firstName, lastName, role, status string,
 	isActive bool, matricola *string, courseID *int32) (created bool, err error) {
+	if err := mayAssignRole(caller, role); err != nil {
+		return false, err
+	}
 	existing, err := q.UsersAdminByEmailAnyState(ctx, email)
 	switch {
 	case err == nil:
+		if err := mayManage(ctx, q, caller, existing); err != nil {
+			return false, err
+		}
 		next := existing
 		next.FirstName, next.LastName = firstName, lastName
 		next.Role, next.Status = tenantdb.EnumUsersRole(role), tenantdb.EnumUsersStatus(status)
@@ -255,6 +263,10 @@ var errImportInvalidEmail = errors.New("email: Validation isEmail on email faile
 func importErrorMessage(err error) string {
 	if errors.Is(err, errImportInvalidEmail) {
 		return err.Error()
+	}
+	var ae *apierror.Error
+	if errors.As(err, &ae) && ae.Status == http.StatusForbidden {
+		return msgLevel
 	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {

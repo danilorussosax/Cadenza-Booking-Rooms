@@ -126,3 +126,65 @@ func Can(u auth.User, p Perm) bool {
 	}
 	return Grantable(p) && u.Status == auth.StatusApproved && slices.Contains(u.Perms, string(p))
 }
+
+// MayManage dice se l'attore può agire (modificare, disattivare, cambiare la
+// password, eliminare) su un utente con quel ruolo base e quei permessi
+// aggiuntivi. Regola 1 dell'ADR-001: nessuno agisce oltre il proprio livello.
+//
+//   - l'amministratore agisce su tutti;
+//   - chi non lo è non agisce mai su un amministratore;
+//   - né su chi ha un permesso aggiuntivo che l'attore non ha: altrimenti
+//     una Segreteria cambierebbe la password a un Delegato e ne prenderebbe
+//     i poteri.
+//
+// Si confrontano solo i permessi aggiuntivi: quelli del ruolo base (docente,
+// studente) non contano, così la Segreteria gestisce docenti e studenti.
+func MayManage(actor auth.User, targetRole string, targetPerms []string) bool {
+	if actor.IsAdmin() {
+		return true
+	}
+	if targetRole == auth.RoleAdmin {
+		return false
+	}
+	for _, p := range targetPerms {
+		if !Can(actor, Perm(p)) {
+			return false
+		}
+	}
+	return true
+}
+
+// CanGrant dice se l'attore può assegnare (o togliere) un ruolo configurabile
+// con quei permessi. Serve roles.assign e, se non è amministratore, il ruolo
+// deve contenere solo permessi concedibili che l'attore ha e non può coprire
+// tutti i permessi che l'attore stesso ha ricevuto da ruoli: un Delegato
+// assegna la Segreteria, non un altro Delegato.
+func CanGrant(actor auth.User, rolePerms []string) bool {
+	if !Can(actor, RolesAssign) {
+		return false
+	}
+	given := map[string]bool{}
+	for _, p := range rolePerms {
+		if !Grantable(Perm(p)) {
+			return false
+		}
+		given[p] = true
+	}
+	if actor.IsAdmin() {
+		return true
+	}
+	for p := range given {
+		if !Can(actor, Perm(p)) {
+			return false
+		}
+	}
+	// Non deve coprire tutto ciò che l'attore ha da ruoli: sarebbe un suo pari.
+	covers := true
+	for _, p := range actor.Perms {
+		if Grantable(Perm(p)) && !given[p] {
+			covers = false
+			break
+		}
+	}
+	return !covers
+}

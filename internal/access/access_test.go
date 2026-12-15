@@ -217,3 +217,63 @@ func TestPermessoSconosciutoNonPassa(t *testing.T) {
 		t.Error("un permesso fuori dal catalogo non deve passare nemmeno se presente in Perms")
 	}
 }
+
+func TestMayManage(t *testing.T) {
+	admin := auth.User{Role: auth.RoleAdmin, Status: auth.StatusApproved}
+	segreteria := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved,
+		Perms: []string{"bookings.manage", "loans.manage", "users.manage"}}
+	delegato := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved,
+		Perms: []string{"bookings.manage", "loans.manage", "users.manage", "monteore.approve", "roles.assign", "audit.view"}}
+	casi := []struct {
+		nome   string
+		attore auth.User
+		ruolo  string
+		perms  []string
+		want   bool
+	}{
+		{"admin su admin", admin, auth.RoleAdmin, nil, true},
+		{"admin su delegato", admin, auth.RoleDocente, delegato.Perms, true},
+		{"segreteria su admin", segreteria, auth.RoleAdmin, nil, false},
+		{"segreteria su docente", segreteria, auth.RoleDocente, nil, true},
+		{"segreteria su studente", segreteria, auth.RoleStudente, nil, true},
+		{"segreteria su segreteria", segreteria, auth.RoleDocente, segreteria.Perms, true},
+		{"segreteria su delegato", segreteria, auth.RoleDocente, delegato.Perms, false},
+		{"delegato su segreteria", delegato, auth.RoleDocente, segreteria.Perms, true},
+		{"delegato su admin", delegato, auth.RoleAdmin, nil, false},
+	}
+	for _, c := range casi {
+		if got := access.MayManage(c.attore, c.ruolo, c.perms); got != c.want {
+			t.Errorf("%s: MayManage = %v, voglio %v", c.nome, got, c.want)
+		}
+	}
+}
+
+func TestCanGrant(t *testing.T) {
+	admin := auth.User{Role: auth.RoleAdmin, Status: auth.StatusApproved}
+	segreteriaPerms := []string{"bookings.manage", "loans.manage", "users.manage"}
+	delegato := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved,
+		Perms: []string{"bookings.manage", "loans.manage", "users.manage", "monteore.approve", "roles.assign", "audit.view"}}
+	segreteria := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: segreteriaPerms}
+
+	if !access.CanGrant(admin, delegato.Perms) || !access.CanGrant(admin, nil) {
+		t.Error("l'admin assegna ogni ruolo concedibile")
+	}
+	if access.CanGrant(admin, []string{"roles.manage"}) {
+		t.Error("nemmeno l'admin assegna un ruolo con roles.manage")
+	}
+	if !access.CanGrant(delegato, segreteriaPerms) {
+		t.Error("il delegato assegna la segreteria (strettamente meno di lui)")
+	}
+	if access.CanGrant(delegato, delegato.Perms) {
+		t.Error("il delegato non assegna un altro delegato (stessi permessi)")
+	}
+	if access.CanGrant(delegato, append(slices.Clone(delegato.Perms), "settings.system")) {
+		t.Error("il delegato non dà un permesso che non ha")
+	}
+	if access.CanGrant(segreteria, nil) {
+		t.Error("senza roles.assign non si assegna nulla")
+	}
+	if access.CanGrant(delegato, []string{"nonesiste"}) {
+		t.Error("un permesso fuori dal catalogo non è concedibile")
+	}
+}

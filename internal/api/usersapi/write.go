@@ -135,6 +135,9 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) error {
 		role = jsString(b["role"])
 	}
 	roleIsDocente := kindOf(b["role"]) == kindString && role == "docente"
+	if err := mayAssignRole(identity(r), role); err != nil {
+		return err
+	}
 
 	hash, err := hashPassword(password, h.bcryptCost)
 	if err != nil {
@@ -280,6 +283,9 @@ func (h *handlers) modify(w http.ResponseWriter, r *http.Request, fn func(*tenan
 	err := inTx(r, func(q *tenantdb.Queries) error {
 		cur, err := loadUser(r.Context(), q, pathID(r))
 		if err != nil {
+			return err
+		}
+		if err := mayManage(r.Context(), q, identity(r), cur); err != nil {
 			return err
 		}
 		next := cur
@@ -454,6 +460,14 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		if err := mayManage(ctx, q, caller, cur); err != nil {
+			return err
+		}
+		if up.role != nil {
+			if err := mayAssignRole(caller, *up.role); err != nil {
+				return err
+			}
+		}
 		if isSelf(caller, cur) {
 			switch {
 			case up.role != nil && *up.role != string(cur.Role):
@@ -571,6 +585,9 @@ func (h *handlers) monteOreOverride(w http.ResponseWriter, r *http.Request) erro
 	err = inTx(r, func(q *tenantdb.Queries) error {
 		cur, err := loadUser(ctx, q, pathID(r))
 		if err != nil {
+			return err
+		}
+		if err := mayManage(ctx, q, caller, cur); err != nil {
 			return err
 		}
 		if cur.Role != tenantdb.EnumUsersRoleDocente {
@@ -746,6 +763,9 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		if err := mayManage(ctx, q, caller, cur); err != nil {
+			return err
+		}
 		if isSelf(caller, cur) {
 			return apierror.New(apierror.CodeCannotDeleteSelf, "Non puoi eliminare te stesso")
 		}
@@ -824,6 +844,9 @@ func (h *handlers) bulkApprove(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err := mayManageIDs(r.Context(), q, identity(r), ids); err != nil {
+		return err
+	}
 	changed, err := q.UsersAdminBulkSetStatus(r.Context(), tenantdb.UsersAdminBulkSetStatusParams{
 		Status: status, Now: h.clock(), Ids: ids,
 	})
@@ -855,6 +878,9 @@ func (h *handlers) bulkDelete(w http.ResponseWriter, r *http.Request) error {
 	var res removed
 	err = inTx(r, func(q *tenantdb.Queries) error {
 		if err := q.UsersAdminLockUsers(ctx, ids); err != nil {
+			return err
+		}
+		if err := mayManageIDs(ctx, q, caller, ids); err != nil {
 			return err
 		}
 		if err := q.UsersAdminLockAdminChanges(ctx); err != nil {
