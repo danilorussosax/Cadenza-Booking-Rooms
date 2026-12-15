@@ -43,6 +43,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/accessapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/analyticsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/announcementsapi"
@@ -225,6 +226,9 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 		Secret:         cfg.JWTSecret,
 		TTL:            cfg.JWTTTL,
 		TwoFAGraceDays: cfg.TwoFAGraceDays,
+		// L'obbligo del 2FA vale anche per chi ha permessi sensibili da un ruolo
+		// configurabile (ADR-001, regola 5), non solo per gli admin.
+		TwoFARequired: access.RequiresTwoFA,
 		OnError: func(w http.ResponseWriter, r *http.Request, err error) {
 			log.ErrorContext(r.Context(), "autenticazione: lettura utente fallita", "err", err)
 			apierror.Write(w, apierror.New(apierror.CodeInternal, "", apierror.WithStatus(http.StatusInternalServerError)))

@@ -79,6 +79,9 @@ type User struct {
 	// UserStore; nil per chi non ha ruoli aggiuntivi. Li interpreta il
 	// pacchetto access: qui sono solo dati.
 	Perms []string
+	// PermsSince è da quando l'utente ha ruoli configurabili (zero se non ne
+	// ha): il periodo di grazia del 2FA di chi non è admin parte da qui.
+	PermsSince time.Time
 }
 
 // IsAdmin replica isAdmin di lib/access.js: ruolo admin e account approvato.
@@ -135,6 +138,10 @@ type Config struct {
 	// TwoFABypass dice quali richieste un admin senza 2FA può fare comunque;
 	// nil → DefaultTwoFABypass.
 	TwoFABypass func(*http.Request) bool
+	// TwoFARequired dice a chi si applica l'obbligo del 2FA; nil → solo agli
+	// admin approvati (1.x). La 2.0 lo estende a chi ha permessi sensibili
+	// (access.RequiresTwoFA).
+	TwoFARequired func(User) bool
 	// OnError gestisce i guasti dello UserStore; nil → 500 JSON generico.
 	OnError func(w http.ResponseWriter, r *http.Request, err error)
 }
@@ -145,6 +152,7 @@ type Service struct {
 	graceDays float64
 	now       func() time.Time
 	bypass    func(*http.Request) bool
+	required  func(User) bool
 	onError   func(http.ResponseWriter, *http.Request, error)
 }
 
@@ -168,6 +176,10 @@ func New(cfg Config) (*Service, error) {
 		bypass:    cfg.TwoFABypass,
 		onError:   cfg.OnError,
 	}
+	s.required = cfg.TwoFARequired
+	if s.required == nil {
+		s.required = User.IsAdmin
+	}
 	if s.bypass == nil {
 		s.bypass = DefaultTwoFABypass
 	}
@@ -190,6 +202,7 @@ func DefaultTwoFABypass(r *http.Request) bool {
 	p := r.URL.Path
 	return strings.HasPrefix(p, "/api/auth/2fa/") ||
 		p == "/api/auth/me" ||
+		p == "/api/auth/permissions" ||
 		p == "/api/auth/logout" ||
 		p == "/api/auth/change-password"
 }
@@ -243,7 +256,7 @@ func (s *Service) Authenticate(store UserStore) func(http.Handler) http.Handler 
 				writeError(w, http.StatusUnauthorized, msgTokenRevoked, CodeTokenRevoked)
 				return
 			}
-			if user.IsAdmin() && !user.TwoFAEnabled && !s.bypass(r) && s.enforceAdminTwoFA(w, *user) {
+			if s.required(*user) && !user.TwoFAEnabled && !s.bypass(r) && s.enforceAdminTwoFA(w, *user) {
 				return
 			}
 			ctx := ContextWithIdentity(r.Context(), Identity{User: *user, Claims: claims})
@@ -261,7 +274,7 @@ func (s *Service) Require2FAForAdmin(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, msgNotAuthenticated, "")
 			return
 		}
-		if id.User.IsAdmin() && s.enforceAdminTwoFA(w, id.User) {
+		if s.required(id.User) && s.enforceAdminTwoFA(w, id.User) {
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -279,6 +292,11 @@ func (s *Service) enforceAdminTwoFA(w http.ResponseWriter, u User) bool {
 	}
 	now := s.now()
 	created := u.CreatedAt
+	if u.PermsSince.After(created) {
+		// Chi riceve i permessi più tardi dell'account (non admin) ha la sua
+		// grazia dal giorno dell'assegnazione.
+		created = u.PermsSince
+	}
 	if created.IsZero() {
 		created = now
 	}

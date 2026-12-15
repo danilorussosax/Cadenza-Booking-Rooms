@@ -99,6 +99,12 @@ func userStore(pool *pgxpool.Pool) auth.UserStore {
 		au := authUser(u)
 		au.TwoFAActivatedAt = u.TwoFaActivatedAt
 		au.CreatedAt = u.CreatedAt
+		// Come authstore.Store: i permessi dei ruoli assegnati.
+		perms, err := tenantdb.New(pool).AccessPermsForUser(ctx, int32(id))
+		if err != nil {
+			return nil, err
+		}
+		au.Perms = perms
 		if u.Matricola != nil {
 			au.Matricola = *u.Matricola
 		}
@@ -803,5 +809,37 @@ func TestIntegrazioneIdentitaDalContesto(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "authapi") {
 		t.Errorf("senza DB: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// --- /permissions (solo 2.0, ADR-001) ---------------------------------------
+
+func TestIntegrazionePermessi(t *testing.T) {
+	e := newEnv(t, Config{})
+	expectError(t, e.do(http.MethodGet, "/api/auth/permissions", "", "", ""), http.StatusUnauthorized, "")
+
+	r := e.do(http.MethodGet, "/api/auth/permissions", e.token("studente@test.local"), "", "")
+	if r.status != http.StatusOK {
+		t.Fatalf("studente: %d %s", r.status, r.body)
+	}
+	if m := r.json(t); len(m["permissions"].([]any)) != 0 || m["twoFaRequired"] != false {
+		t.Errorf("studente: %s", r.body)
+	}
+
+	r = e.do(http.MethodGet, "/api/auth/permissions", e.token("admin@test.local"), "", "")
+	m := r.json(t)
+	if r.status != http.StatusOK || len(m["permissions"].([]any)) < 10 || m["twoFaRequired"] != true {
+		t.Errorf("admin: %d %s", r.status, r.body)
+	}
+
+	// Un ruolo configurabile assegnato allo studente compare subito.
+	e.exec(`INSERT INTO access_user_roles ("userId", "roleId") SELECT $1, id FROM access_roles WHERE key = 'segreteria'`, e.ids["studente"])
+	m = e.do(http.MethodGet, "/api/auth/permissions", e.token("studente@test.local"), "", "").json(t)
+	got := map[string]bool{}
+	for _, p := range m["permissions"].([]any) {
+		got[p.(string)] = true
+	}
+	if !got["users.manage"] || !got["bookings.manage"] || got["settings.system"] || m["twoFaRequired"] != true {
+		t.Errorf("con il ruolo segreteria: %v", m)
 	}
 }

@@ -25,6 +25,9 @@ type Querier interface {
 	// codice (internal/access); qui si leggono e si scrivono ruoli e assegnazioni.
 	// Permessi aggiuntivi di un utente: l'unione dei permessi dei suoi ruoli.
 	AccessPermsForUser(ctx context.Context, userid int32) ([]string, error)
+	// Da quando l'utente ha ruoli assegnati: il periodo di grazia del 2FA parte da
+	// qui, non dalla creazione dell'account.
+	AccessPermsSince(ctx context.Context, userid int32) (pgtype.Timestamptz, error)
 	AccessRoleKeyExists(ctx context.Context, key string) (bool, error)
 	AccessRolePerms(ctx context.Context, roleid int32) ([]string, error)
 	AccessUpdateRole(ctx context.Context, arg AccessUpdateRoleParams) error

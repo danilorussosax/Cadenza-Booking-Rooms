@@ -188,3 +188,36 @@ func CanGrant(actor auth.User, rolePerms []string) bool {
 	}
 	return !covers
 }
+
+// sensibili sono i permessi che rendono obbligatorio il 2FA (ADR-001, regola
+// 5): chi gestisce utenti e ruoli, decide il Monte Ore o cambia le
+// impostazioni di sistema è un bersaglio quanto un admin.
+var sensibili = []Perm{UsersManage, MonteOreApprove, RolesAssign, RolesManage, SettingsSystem}
+
+// RequiresTwoFA dice se l'utente deve avere il 2FA attivo: gli admin
+// approvati (come nella 1.x) e chi ha un permesso sensibile da un ruolo
+// configurabile. È il Config.TwoFARequired di auth.
+func RequiresTwoFA(u auth.User) bool {
+	if u.IsAdmin() {
+		return true
+	}
+	for _, p := range sensibili {
+		if Grantable(p) && Can(u, p) && slices.Contains(u.Perms, string(p)) {
+			return true
+		}
+	}
+	return false
+}
+
+// Granted restituisce i permessi del catalogo che l'utente ha, in ordine
+// stabile. È ciò che l'interfaccia usa per abilitare voci e pulsanti: il
+// server decide, il client mostra.
+func Granted(u auth.User) []Perm {
+	out := []Perm{}
+	for _, p := range Catalog() {
+		if Can(u, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}

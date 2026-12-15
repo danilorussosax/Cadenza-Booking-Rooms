@@ -277,3 +277,40 @@ func TestCanGrant(t *testing.T) {
 		t.Error("un permesso fuori dal catalogo non è concedibile")
 	}
 }
+
+func TestRequiresTwoFA(t *testing.T) {
+	casi := []struct {
+		nome string
+		u    auth.User
+		want bool
+	}{
+		{"admin approvato", auth.User{Role: auth.RoleAdmin, Status: auth.StatusApproved}, true},
+		{"admin in attesa", auth.User{Role: auth.RoleAdmin, Status: auth.StatusPending}, false},
+		{"docente senza ruoli", auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved}, false},
+		{"segreteria (users.manage)", auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"bookings.manage", "users.manage"}}, true},
+		{"delegato (monteore.approve)", auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"monteore.approve"}}, true},
+		{"solo prenotazioni e prestiti", auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"bookings.manage", "loans.manage"}}, false},
+		{"permessi sensibili ma account in attesa", auth.User{Role: auth.RoleDocente, Status: auth.StatusPending, Perms: []string{"users.manage"}}, false},
+	}
+	for _, c := range casi {
+		if got := access.RequiresTwoFA(c.u); got != c.want {
+			t.Errorf("%s: RequiresTwoFA = %v, voglio %v", c.nome, got, c.want)
+		}
+	}
+}
+
+func TestGranted(t *testing.T) {
+	admin := auth.User{Role: auth.RoleAdmin, Status: auth.StatusApproved}
+	if got := access.Granted(admin); len(got) != len(access.Catalog()) {
+		t.Errorf("l'admin ha %d permessi su %d", len(got), len(access.Catalog()))
+	}
+	seg := auth.User{Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"users.manage", "bookings.manage"}}
+	got := access.Granted(seg)
+	want := []access.Perm{access.BookingsManage, access.MonteOrePropose, access.UsersManage}
+	if !slices.Equal(got, want) {
+		t.Errorf("Granted(segreteria) = %v, voglio %v", got, want)
+	}
+	if got := access.Granted(auth.User{Role: auth.RoleStudente, Status: auth.StatusApproved}); got == nil || len(got) != 0 {
+		t.Errorf("Granted(studente) = %#v, voglio un elenco vuoto non nullo", got)
+	}
+}

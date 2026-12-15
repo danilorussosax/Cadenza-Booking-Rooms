@@ -55,6 +55,15 @@ func (Store) UserByID(ctx context.Context, id int64) (*auth.User, error) {
 		return nil, fmt.Errorf("authstore: lettura permessi: %w", err)
 	}
 	u.Perms = perms
+	if len(perms) > 0 {
+		since, err := q.AccessPermsSince(ctx, int32(id))
+		if err != nil {
+			return nil, fmt.Errorf("authstore: lettura data dei ruoli: %w", err)
+		}
+		if since.Valid {
+			u.PermsSince = since.Time
+		}
+	}
 	return u, nil
 }
 

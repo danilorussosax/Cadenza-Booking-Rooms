@@ -7,6 +7,8 @@ package tenantdb
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const accessDeleteRole = `-- name: AccessDeleteRole :exec
@@ -217,6 +219,19 @@ func (q *Queries) AccessPermsForUser(ctx context.Context, userid int32) ([]strin
 		return nil, err
 	}
 	return items, nil
+}
+
+const accessPermsSince = `-- name: AccessPermsSince :one
+SELECT min("createdAt")::timestamptz AS since FROM access_user_roles WHERE "userId" = $1
+`
+
+// Da quando l'utente ha ruoli assegnati: il periodo di grazia del 2FA parte da
+// qui, non dalla creazione dell'account.
+func (q *Queries) AccessPermsSince(ctx context.Context, userid int32) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, accessPermsSince, userid)
+	var since pgtype.Timestamptz
+	err := row.Scan(&since)
+	return since, err
 }
 
 const accessRoleKeyExists = `-- name: AccessRoleKeyExists :one

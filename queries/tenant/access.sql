@@ -53,3 +53,8 @@ INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2,
 
 -- name: AccessDeleteUserRole :exec
 DELETE FROM access_user_roles WHERE "userId" = $1 AND "roleId" = $2;
+
+-- name: AccessPermsSince :one
+-- Da quando l'utente ha ruoli assegnati: il periodo di grazia del 2FA parte da
+-- qui, non dalla creazione dell'account.
+SELECT min("createdAt")::timestamptz AS since FROM access_user_roles WHERE "userId" = $1;

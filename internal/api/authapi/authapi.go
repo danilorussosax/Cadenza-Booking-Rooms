@@ -3,6 +3,7 @@
 //
 //	POST   /api/auth/login                          login con email e password (anche ramo 2FA)
 //	GET    /api/auth/me                             profilo dell'utente corrente, con il corso
+//	GET    /api/auth/permissions                    permessi dell'utente (solo 2.0, ADR-001)
 //	PATCH  /api/auth/me                             completamento/aggiornamento del profilo
 //	POST   /api/auth/logout                         revoca di tutte le sessioni (tokenVersion + 1)
 //	POST   /api/auth/register                       registrazione locale
@@ -217,6 +218,7 @@ func Register(mux Mux, deps Deps) {
 	mux.Handle("GET /api/auth/me", protect(apierror.Handler(h.getMe)))
 	mux.Handle("PATCH /api/auth/me", protect(apierror.Handler(h.patchMe)))
 	mux.Handle("POST /api/auth/logout", protect(apierror.Handler(h.logout)))
+	mux.Handle("GET /api/auth/permissions", protect(apierror.Handler(h.getPermissions)))
 	h.registerFlows(mux)
 }
 
