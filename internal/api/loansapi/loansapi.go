@@ -227,7 +227,7 @@ func forbidden() error {
 
 // ownerOrAdmin è la regola ownerOrAdmin di lib/access.js.
 func ownerOrAdmin(u auth.User, ownerID int32) bool {
-	return u.IsAdmin() || u.ID == int64(ownerID)
+	return access.Can(u, access.LoansManage) || u.ID == int64(ownerID)
 }
 
 // queryString è un parametro della query string come stringa (il primo se

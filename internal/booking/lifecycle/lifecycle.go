@@ -47,6 +47,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/authstore"
@@ -98,6 +99,7 @@ const (
 	msgNotPending     = "La prenotazione non è in attesa di approvazione"
 	msgSlotTaken      = "Slot non più disponibile: nel frattempo è stata confermata un'altra prenotazione"
 	msgNotOwner       = "Non sei il proprietario della prenotazione"
+	msgMonteOreLocked = "Le lezioni del Monte Ore si cambiano con la richiesta di variazione o da chi autorizza il Monte Ore"
 	msgInvalidDates   = "Date non valide"
 	msgTargetNotFound = "Utente target non trovato"
 	msgTargetNotAvail = "Utente target non approvato o non attivo"
@@ -169,7 +171,7 @@ type Bypass struct {
 // bookingStatus è bookingPolicy.bookingStatus della 1.x: un'aula che
 // richiede approvazione parte in attesa, salvo che a prenotare sia un admin.
 func bookingStatus(room *tenantdb.Room, actor auth.User) string {
-	if room != nil && room.RequiresApproval && !actor.IsAdmin() {
+	if room != nil && room.RequiresApproval && !access.Can(actor, access.BookingsManage) {
 		return StatusPendingApproval
 	}
 	return StatusConfirmed
@@ -261,7 +263,7 @@ func targetAvailable(u *tenantdb.User) bool {
 // approvato e non disattivato (400 USER_NOT_AVAILABLE). Per i non-admin il
 // campo è ignorato. onBehalf dice se la prenotazione è per conto di altri.
 func ResolveOwner(ctx context.Context, db tenantdb.DBTX, actor auth.User, onBehalfOf *int64) (owner auth.User, onBehalf bool, err error) {
-	if !actor.IsAdmin() || onBehalfOf == nil || *onBehalfOf == actor.ID {
+	if !access.Can(actor, access.BookingsManage) || onBehalfOf == nil || *onBehalfOf == actor.ID {
 		return actor, false, nil
 	}
 	u, err := optUser(ctx, tenantdb.New(db), *onBehalfOf)
@@ -457,8 +459,11 @@ func (s *Service) Move(ctx context.Context, db TxBeginner, in MoveInput) (tenant
 		if b == nil {
 			return &Error{Status: 404, Message: msgNotFound}
 		}
-		if !actor.IsAdmin() && actor.ID != int64(b.UserId) {
+		if !access.Can(actor, access.BookingsManage) && actor.ID != int64(b.UserId) {
 			return &Error{Status: 403, Message: msgNotAuthorized}
+		}
+		if MonteOreLocked(actor, *b) {
+			return &Error{Status: 403, Message: msgMonteOreLocked}
 		}
 		if b.Status == nil || string(*b.Status) != StatusConfirmed {
 			return &Error{Status: 400, Message: msgNotModifiable}
@@ -483,7 +488,7 @@ func (s *Service) Move(ctx context.Context, db TxBeginner, in MoveInput) (tenant
 			// La 1.x qui va in errore (validateBooking con user null): 500.
 			return fmt.Errorf("lifecycle: proprietario %d della prenotazione %d non trovato", b.UserId, b.ID)
 		}
-		reassign := actor.IsAdmin() && ch.UserID != nil && *ch.UserID != int64(b.UserId)
+		reassign := access.Can(actor, access.BookingsManage) && ch.UserID != nil && *ch.UserID != int64(b.UserId)
 		if reassign {
 			cand, err := optUser(ctx, q, *ch.UserID)
 			if err != nil {
@@ -498,7 +503,7 @@ func (s *Service) Move(ctx context.Context, db TxBeginner, in MoveInput) (tenant
 			ownerRow = cand
 		}
 		owner := authstore.ToAuthUser(*ownerRow)
-		adminOnOther := actor.IsAdmin() && owner.ID != actor.ID
+		adminOnOther := access.Can(actor, access.BookingsManage) && owner.ID != actor.ID
 
 		if ch.InvalidDates {
 			return &Error{Status: 400, Code: string(apierror.CodeBookingInvalid), Message: msgInvalidDates, Issues: []string{msgInvalidDates}}
@@ -852,7 +857,10 @@ func (s *Service) cancelLocked(ctx context.Context, tx pgx.Tx, b tenantdb.Bookin
 // canCancel è canCancel di bookingValidator.js: "" se l'attore può annullare,
 // altrimenti il motivo del 403.
 func (s *Service) canCancel(ctx context.Context, q *tenantdb.Queries, actor auth.User, b tenantdb.Booking) (string, error) {
-	if actor.IsAdmin() {
+	if access.Can(actor, access.BookingsManage) {
+		if MonteOreLocked(actor, b) {
+			return msgMonteOreLocked, nil
+		}
 		return "", nil
 	}
 	if actor.ID != int64(b.UserId) {
@@ -973,4 +981,34 @@ func jsTrimSpace(s string) string {
 		}
 		return r >= 0x2000 && r <= 0x200a
 	})
+}
+
+// MonteOreLocked dice se la prenotazione è una lezione generata dal Monte Ore
+// che l'attore non può cambiare (ADR-001, regola 3): chi gestisce le
+// prenotazioni (la Segreteria) la vede e non la sposta né la annulla; serve
+// monteore.approve, o la richiesta di variazione del Monte Ore. Il
+// proprietario della lezione e chi approva il Monte Ore non sono toccati, quindi
+// per l'admin e per i docenti il comportamento resta quello della 1.x.
+func MonteOreLocked(actor auth.User, b tenantdb.Booking) bool {
+	return b.Origin == OriginMonteOre && actor.ID != int64(b.UserId) && !access.Can(actor, access.MonteOreApprove)
+}
+
+// EnsureNotMonteOreLocked rifiuta con 403 se fra le prenotazioni indicate ce
+// n'è una che l'attore non può cambiare (MonteOreLocked). Per le operazioni
+// in blocco, che non passano da canCancel. Gli id inesistenti si ignorano.
+func EnsureNotMonteOreLocked(ctx context.Context, db tenantdb.DBTX, actor auth.User, ids []int64) error {
+	if access.Can(actor, access.MonteOreApprove) {
+		return nil
+	}
+	q := tenantdb.New(db)
+	for _, id := range ids {
+		b, err := optBooking(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if b != nil && MonteOreLocked(actor, *b) {
+			return &Error{Status: 403, Message: msgMonteOreLocked}
+		}
+	}
+	return nil
 }

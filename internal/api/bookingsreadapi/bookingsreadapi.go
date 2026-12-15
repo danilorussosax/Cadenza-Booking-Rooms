@@ -48,6 +48,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
@@ -231,7 +232,7 @@ func (h *handlers) listBookings(w http.ResponseWriter, r *http.Request) error {
 	if singleValue(query, "mine") == "true" {
 		me := user.ID
 		f.UserID = &me
-	} else if v := joined(query, "userId"); v != "" && user.IsAdmin() {
+	} else if v := joined(query, "userId"); v != "" && access.Can(user, access.BookingsManage) {
 		if n, ok := jsParseInt(v); ok {
 			f.UserID = &n
 		}
@@ -325,7 +326,7 @@ func (h *handlers) getBooking(w http.ResponseWriter, r *http.Request) error {
 
 // canView è can(user, 'booking:view', booking): proprietario o admin.
 func canView(u auth.User, b bookingRow) bool {
-	return u.IsAdmin() || u.ID == int64(b.UserId)
+	return access.Can(u, access.BookingsManage) || u.ID == int64(b.UserId)
 }
 
 // parseBookingID replica il controllo della 1.x: Number(id) intero e > 0.

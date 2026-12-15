@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking"
@@ -519,7 +520,7 @@ func loadSeries(r *http.Request, q *tenantdb.Queries) (*tenantdb.BookingRecurren
 		return nil, err
 	}
 	user := configkit.Identity(r)
-	if !user.IsAdmin() && user.ID != int64(s.UserId) {
+	if !access.Can(user, access.BookingsManage) && user.ID != int64(s.UserId) {
 		return nil, apierror.HTTP(http.StatusForbidden, "Non autorizzato")
 	}
 	return &s, nil

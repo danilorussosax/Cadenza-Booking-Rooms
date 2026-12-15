@@ -34,6 +34,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -353,7 +354,7 @@ func (s *Service) Return(ctx context.Context, db TxBeginner, id int32) error {
 // gli altri solo la propria richiesta ancora "requested". status è lo
 // stato letto dalla rotta prima del controllo di proprietà.
 func (s *Service) Cancel(ctx context.Context, db tenantdb.DBTX, id int32, status string, actor auth.User) error {
-	admin := actor.IsAdmin()
+	admin := access.Can(actor, access.LoansManage)
 	if !admin && status != StatusRequested {
 		return invalidState("Puoi cancellare solo richieste ancora in attesa", http.StatusBadRequest)
 	}

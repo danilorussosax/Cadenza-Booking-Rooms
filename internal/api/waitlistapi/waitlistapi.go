@@ -43,6 +43,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingjson"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
@@ -481,7 +482,7 @@ func (h *handlers) leave(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	// can(user, 'waitlist:remove', entry): proprietario o admin approvato.
-	if int64(entry.UserId) != user.ID && !user.IsAdmin() {
+	if int64(entry.UserId) != user.ID && !access.Can(user, access.BookingsManage) {
 		return coded(http.StatusForbidden, apierror.CodeForbidden, "Non autorizzato")
 	}
 	if _, err := h.promoter.CloseEntry(ctx, db, int64(entry.ID), waitlist.ReasonManualCancel, false); err != nil {

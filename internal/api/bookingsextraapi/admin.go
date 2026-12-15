@@ -59,6 +59,9 @@ func (h *handlers) bulkCancel(w http.ResponseWriter, r *http.Request) error {
 	for i, id := range targets {
 		bids[i] = int64(id)
 	}
+	if err := lifecycle.EnsureNotMonteOreLocked(ctx, db, configkit.Identity(r), bids); err != nil {
+		return lifecycleError(err)
+	}
 	done, err := h.life.BulkCancel(ctx, db, bids, reason, booking.MailCancellation)
 	if err != nil {
 		return err
@@ -83,6 +86,9 @@ func (h *handlers) swap(w http.ResponseWriter, r *http.Request) error {
 	}
 	aID, _ := jsNumberID(fa)
 	bID, _ := jsNumberID(fb)
+	if err := lifecycle.EnsureNotMonteOreLocked(r.Context(), db, configkit.Identity(r), []int64{int64(aID), int64(bID)}); err != nil {
+		return lifecycleError(err)
+	}
 	a, bb, err := h.life.Swap(r.Context(), db, int64(aID), int64(bID))
 	if err != nil {
 		return lifecycleError(err)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking"
@@ -39,7 +40,7 @@ func concertContext(r *http.Request, q *tenantdb.Queries) (*tenantdb.Booking, *t
 		return nil, nil, apierror.New(apierror.CodeNotFound, "Prenotazione non trovata", apierror.WithStatus(http.StatusNotFound))
 	}
 	user := configkit.Identity(r)
-	if !user.IsAdmin() && user.ID != int64(b.UserId) {
+	if !access.Can(user, access.BookingsManage) && user.ID != int64(b.UserId) {
 		return nil, nil, apierror.New(apierror.CodeForbidden, "Non autorizzato", apierror.WithStatus(http.StatusForbidden))
 	}
 	if b.Type == nil || string(*b.Type) != booking.TypeConcerto {
