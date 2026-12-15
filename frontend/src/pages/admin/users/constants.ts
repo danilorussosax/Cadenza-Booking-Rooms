@@ -19,5 +19,5 @@ export const STATUS_LABEL_KEY: Record<UserStatus, string> = {
   rejected: 'user_status.rejected',
 };
 
-export type UsersTab = 'users' | 'sso' | 'import';
-export const VALID_USERS_TABS: UsersTab[] = ['users', 'sso', 'import'];
+export type UsersTab = 'roles' | 'users' | 'sso' | 'import';
+export const VALID_USERS_TABS: UsersTab[] = ['roles', 'users', 'sso', 'import'];

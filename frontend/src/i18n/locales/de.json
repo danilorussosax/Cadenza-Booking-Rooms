@@ -135,8 +135,7 @@
     "admin_monte_ore": "Stundenkontingent verwalten",
     "help": "Handbuch",
     "help_admin": "Admin-Handbuch",
-    "admin_ops": "Systemstatus",
-    "admin_roles": "Rollen und Berechtigungen"
+    "admin_ops": "Systemstatus"
   },
   "auth": {
     "login": {
@@ -898,7 +897,9 @@
         "sso_title": "Externe Anmeldung",
         "sso_desc": "Google und Microsoft, zulässige Domains, Rollen aus Gruppen",
         "import_title": "Stammdaten importieren",
-        "import_desc": "Studierende und Lehrkräfte aus Isidata oder Esse3"
+        "import_desc": "Studierende und Lehrkräfte aus Isidata oder Esse3",
+        "roles_title": "Rollen und Berechtigungen",
+        "roles_desc": "Rollen des Personals und wer sie hat"
       }
     },
     "backups": {

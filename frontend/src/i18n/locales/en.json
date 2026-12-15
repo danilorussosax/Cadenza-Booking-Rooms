@@ -135,8 +135,7 @@
     "monte_ore": "Hour budget",
     "admin_monte_ore": "Hour budget management",
     "help": "Manual",
-    "help_admin": "Admin manual",
-    "admin_roles": "Roles & permissions"
+    "help_admin": "Admin manual"
   },
   "auth": {
     "login": {
@@ -966,7 +965,9 @@
         "sso_title": "External sign-in",
         "sso_desc": "Google and Microsoft, allowed domains, roles from groups",
         "import_title": "Import records",
-        "import_desc": "Students and teachers from Isidata or Esse3"
+        "import_desc": "Students and teachers from Isidata or Esse3",
+        "roles_title": "Roles & permissions",
+        "roles_desc": "Staff roles and who has them"
       }
     },
     "backups": {

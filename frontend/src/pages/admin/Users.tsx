@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/usePermissions';
-import { FileUp, ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { FileUp, KeyRound, ShieldCheck, Users as UsersIcon } from 'lucide-react';
 import { UsersCsvImportDialog } from '@/components/admin/UsersCsvImportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserFormDialog } from '@/components/admin/UserFormDialog';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
+import { RolesPanel } from '@/components/admin/RolesPanel';
 
 import { useUsersAdmin } from './users/useUsersAdmin';
 import { UsersActions } from './users/UsersActions';
@@ -14,13 +15,21 @@ import { UsersTable } from './users/UsersTable';
 import { SsoTabContent } from './users/SsoTabContent';
 import { Esse3ImportCard, IsidataImportCard } from './users/SsoImportCards';
 
+const TRIGGER_CLASS =
+  'group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm';
+
+// Classi statiche (Tailwind non vede quelle costruite a runtime).
+const GRID_COLS: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-4',
+};
+
 export default function AdminUsers() {
   const { t } = useTranslation();
   const vm = useUsersAdmin();
   // SSO e import dell'anagrafica sono impostazioni di sistema (settings.system):
   // chi gestisce solo gli utenti (la Segreteria) vede l'elenco.
-  const { can } = usePermissions();
-  const canSettings = can('settings.system');
   const {
     tab,
     handleTabChange,
@@ -44,6 +53,18 @@ export default function AdminUsers() {
     setImportingCsv,
   } = vm;
 
+  const { can } = usePermissions();
+  const canSettings = can('settings.system');
+  const canUsers = can('users.manage');
+  const canRoles = can('roles.assign');
+  // Schede visibili, nell'ordine: chi non può vederne una non la trova.
+  const visibleTabs = [
+    ...(canRoles ? (['roles'] as const) : []),
+    ...(canUsers ? (['users'] as const) : []),
+    ...(canSettings ? (['sso', 'import'] as const) : []),
+  ];
+  const shownTab = visibleTabs.includes(tab) ? tab : (visibleTabs[0] ?? 'users');
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="space-y-1.5">
@@ -51,28 +72,36 @@ export default function AdminUsers() {
         <p className="text-sm text-muted-foreground">{t('admin.users.subtitle')}</p>
       </header>
 
-      <Tabs value={canSettings ? tab : 'users'} onValueChange={handleTabChange}>
+      <Tabs value={shownTab} onValueChange={handleTabChange}>
         <TabsList
-          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${canSettings ? 'sm:grid-cols-3' : ''}`}
+          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${GRID_COLS[visibleTabs.length] ?? ''}`}
         >
-          <TabsTrigger
-            value="users"
-            className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <UsersIcon className="h-5 w-5 text-primary" />
-              <span className="text-base font-semibold">{t('admin.users.tabs.users_title')}</span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              {t('admin.users.tabs.users_desc')}
-            </span>
-          </TabsTrigger>
+          {/* Ruoli e permessi è la prima scheda (ADR-001): chi può assegnare i ruoli la vede. */}
+          {canRoles && (
+            <TabsTrigger value="roles" className={TRIGGER_CLASS}>
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                <span className="text-base font-semibold">{t('admin.users.tabs.roles_title')}</span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {t('admin.users.tabs.roles_desc')}
+              </span>
+            </TabsTrigger>
+          )}
+          {canUsers && (
+            <TabsTrigger value="users" className={TRIGGER_CLASS}>
+              <div className="flex items-center gap-2">
+                <UsersIcon className="h-5 w-5 text-primary" />
+                <span className="text-base font-semibold">{t('admin.users.tabs.users_title')}</span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {t('admin.users.tabs.users_desc')}
+              </span>
+            </TabsTrigger>
+          )}
           {canSettings && (
             <>
-              <TabsTrigger
-                value="sso"
-                className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-              >
+              <TabsTrigger value="sso" className={TRIGGER_CLASS}>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-base font-semibold">{t('admin.users.tabs.sso_title')}</span>
@@ -81,10 +110,7 @@ export default function AdminUsers() {
                   {t('admin.users.tabs.sso_desc')}
                 </span>
               </TabsTrigger>
-              <TabsTrigger
-                value="import"
-                className="group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
-              >
+              <TabsTrigger value="import" className={TRIGGER_CLASS}>
                 <div className="flex items-center gap-2">
                   <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   <span className="text-base font-semibold">
@@ -99,12 +125,20 @@ export default function AdminUsers() {
           )}
         </TabsList>
 
-        <TabsContent value="users" className="mt-6 space-y-6">
-          <UsersActions {...vm} />
-          <UsersFilters {...vm} />
-          <UsersBulkBar {...vm} />
-          <UsersTable {...vm} />
-        </TabsContent>
+        {canRoles && (
+          <TabsContent value="roles" className="mt-6">
+            <RolesPanel />
+          </TabsContent>
+        )}
+
+        {canUsers && (
+          <TabsContent value="users" className="mt-6 space-y-6">
+            <UsersActions {...vm} />
+            <UsersFilters {...vm} />
+            <UsersBulkBar {...vm} />
+            <UsersTable {...vm} />
+          </TabsContent>
+        )}
 
         {canSettings && (
           <>

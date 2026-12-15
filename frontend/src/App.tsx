@@ -41,7 +41,6 @@ const AdminBookings = lazy(() => import('@/pages/admin/Bookings'));
 const AdminMessagingSettings = lazy(() => import('@/pages/admin/MessagingSettings'));
 const AdminBackups = lazy(() => import('@/pages/admin/Backups'));
 const AdminOps = lazy(() => import('@/pages/admin/Ops'));
-const AdminRoles = lazy(() => import('@/pages/admin/Roles'));
 const AdminServerSettings = lazy(() => import('@/pages/admin/ServerSettings'));
 const AdminIsidataImport = lazy(() => import('@/pages/admin/integrations/IsidataImport'));
 const MonteOre = lazy(() => import('@/pages/MonteOre'));
@@ -70,7 +69,7 @@ function PageFallback() {
 
 // Ogni pagina admin dichiara il permesso che richiede (ADR-001): l'admin li ha
 // tutti, la Segreteria e il Delegato solo quelli dei loro ruoli.
-const adminPage = (node: ReactNode, perm: Permission) => (
+const adminPage = (node: ReactNode, perm: Permission | Permission[]) => (
   <RequirePermission perm={perm}>{node}</RequirePermission>
 );
 
@@ -142,7 +141,10 @@ export default function App() {
             {/* Admin section — RequireAdmin guard inside the same layout */}
             <Route path="/admin">
               <Route index element={<Navigate to="/admin/users" replace />} />
-              <Route path="users" element={adminPage(<AdminUsers />, 'users.manage')} />
+              <Route
+                path="users"
+                element={adminPage(<AdminUsers />, ['users.manage', 'roles.assign'])}
+              />
               <Route path="courses" element={adminPage(<AdminCourses />, 'settings.system')} />
               <Route path="monte-ore" element={adminPage(<AdminMonteOre />, 'monteore.approve')} />
               <Route
@@ -205,7 +207,8 @@ export default function App() {
               />
               <Route path="backups" element={adminPage(<AdminBackups />, 'settings.system')} />
               <Route path="ops" element={adminPage(<AdminOps />, 'settings.system')} />
-              <Route path="roles" element={adminPage(<AdminRoles />, 'roles.assign')} />
+              {/* Ruoli e permessi è la prima scheda di Utenti (ADR-001). */}
+              <Route path="roles" element={<Navigate to="/admin/users?tab=roles" replace />} />
               <Route
                 path="server-settings"
                 element={adminPage(<AdminServerSettings />, 'settings.system')}

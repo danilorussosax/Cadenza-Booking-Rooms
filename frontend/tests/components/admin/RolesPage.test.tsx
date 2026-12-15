@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithProviders, screen, waitFor, fireEvent, within } from '../../test-utils';
-import AdminRoles from '@/pages/admin/Roles';
+import { RolesPanel } from '@/components/admin/RolesPanel';
 import { UserRolesDialog } from '@/components/admin/UserRolesDialog';
 import type { User } from '@/types';
 
@@ -96,7 +96,7 @@ describe('pagina Ruoli e permessi', () => {
 
   it("l'admin vede i ruoli e può crearne uno", async () => {
     asAdmin();
-    renderWithProviders(<AdminRoles />);
+    renderWithProviders(<RolesPanel />);
     expect(await screen.findByText('Segreteria')).toBeInTheDocument();
     expect(screen.getByText('Biblioteca')).toBeInTheDocument();
     expect(screen.getByText('admin.roles.new_role')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('pagina Ruoli e permessi', () => {
 
   it('chi può solo assegnare vede i ruoli in sola lettura', async () => {
     asDelegate();
-    renderWithProviders(<AdminRoles />);
+    renderWithProviders(<RolesPanel />);
     expect(await screen.findByText('Segreteria')).toBeInTheDocument();
     expect(screen.queryByText('admin.roles.new_role')).not.toBeInTheDocument();
     expect(screen.queryByTitle('common.edit')).not.toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('pagina Ruoli e permessi', () => {
   it('crea un ruolo dal catalogo, senza roles.manage fra le scelte', async () => {
     asAdmin();
     mocks.createRole.mockResolvedValue({ role: { ...roles[1], id: 9 } });
-    renderWithProviders(<AdminRoles />);
+    renderWithProviders(<RolesPanel />);
     fireEvent.click(await screen.findByText('admin.roles.new_role'));
     const name = await screen.findByLabelText('admin.roles.field_name');
     fireEvent.change(name, { target: { value: 'Cassa' } });
@@ -145,7 +145,7 @@ describe('ruoli dai gruppi SSO', () => {
 
   it("l'admin vede le mappature, ne aggiunge una e salva solo quelle complete", async () => {
     asAdmin();
-    renderWithProviders(<AdminRoles />);
+    renderWithProviders(<RolesPanel />);
     const first = await screen.findByDisplayValue('segreteria amministrativa');
     expect(first).toBeInTheDocument();
     fireEvent.click(screen.getByText('admin.roles.group_add'));
@@ -167,7 +167,7 @@ describe('ruoli dai gruppi SSO', () => {
 
   it('chi può solo assegnare non vede la sezione dei gruppi', async () => {
     asDelegate();
-    renderWithProviders(<AdminRoles />);
+    renderWithProviders(<RolesPanel />);
     expect(await screen.findByText('Segreteria')).toBeInTheDocument();
     expect(screen.queryByText('admin.roles.groups_title')).not.toBeInTheDocument();
     expect(mocks.groupRoles).not.toHaveBeenCalled();

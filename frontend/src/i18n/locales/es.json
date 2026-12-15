@@ -135,8 +135,7 @@
     "admin_monte_ore": "Gestión horas didácticas",
     "help": "Manual",
     "help_admin": "Manual admin",
-    "admin_ops": "Estado del sistema",
-    "admin_roles": "Roles y permisos"
+    "admin_ops": "Estado del sistema"
   },
   "auth": {
     "login": {
@@ -898,7 +897,9 @@
         "sso_title": "Acceso externo",
         "sso_desc": "Google y Microsoft, dominios permitidos, roles por grupos",
         "import_title": "Importar registros",
-        "import_desc": "Estudiantes y docentes desde Isidata o Esse3"
+        "import_desc": "Estudiantes y docentes desde Isidata o Esse3",
+        "roles_title": "Roles y permisos",
+        "roles_desc": "Roles del personal y quién los tiene"
       }
     },
     "messaging": {

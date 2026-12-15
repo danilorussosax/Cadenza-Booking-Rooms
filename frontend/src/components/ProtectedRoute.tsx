@@ -67,15 +67,23 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 }
 
 /**
- * Rotta riservata a chi ha il permesso (ADR-001): l'amministratore passa
+ * Rotta riservata a chi ha il permesso, o uno qualunque dell'elenco (ADR-001): l'amministratore passa
  * sempre, gli altri solo se il server glielo ha concesso con un ruolo.
  * Aspetta il caricamento dei permessi invece di rimandare alla dashboard.
  */
-export function RequirePermission({ perm, children }: { perm: Permission; children: ReactNode }) {
+export function RequirePermission({
+  perm,
+  children,
+}: {
+  perm: Permission | Permission[];
+  children: ReactNode;
+}) {
   const { loading: authLoading } = useAuth();
-  const { can, loading } = usePermissions();
+  const { canAny, loading } = usePermissions();
   if (authLoading || loading) return null;
-  if (!can(perm)) return <Navigate to="/dashboard" replace />;
+  if (!canAny(...(Array.isArray(perm) ? perm : [perm]))) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
 

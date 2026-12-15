@@ -135,8 +135,7 @@
     "admin_monte_ore": "Gestion quota horaire",
     "help": "Manuel",
     "help_admin": "Manuel admin",
-    "admin_ops": "État du système",
-    "admin_roles": "Rôles et permissions"
+    "admin_ops": "État du système"
   },
   "auth": {
     "login": {
@@ -898,7 +897,9 @@
         "sso_title": "Connexion externe",
         "sso_desc": "Google et Microsoft, domaines autorisés, rôles par groupe",
         "import_title": "Importer les fiches",
-        "import_desc": "Étudiants et enseignants depuis Isidata ou Esse3"
+        "import_desc": "Étudiants et enseignants depuis Isidata ou Esse3",
+        "roles_title": "Rôles et permissions",
+        "roles_desc": "Rôles du personnel et qui les a"
       }
     },
     "backups": {

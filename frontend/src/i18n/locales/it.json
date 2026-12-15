@@ -135,8 +135,7 @@
     "monte_ore": "Monte ore",
     "admin_monte_ore": "Gestione Monte Ore",
     "help": "Manuale",
-    "help_admin": "Manuale Admin",
-    "admin_roles": "Ruoli e permessi"
+    "help_admin": "Manuale Admin"
   },
   "auth": {
     "login": {
@@ -966,7 +965,9 @@
         "sso_title": "Accesso esterno",
         "sso_desc": "Google e Microsoft, domini consentiti, ruoli dai gruppi",
         "import_title": "Importa anagrafica",
-        "import_desc": "Studenti e docenti da Isidata o Esse3"
+        "import_desc": "Studenti e docenti da Isidata o Esse3",
+        "roles_title": "Ruoli e permessi",
+        "roles_desc": "Ruoli per il personale e chi li ha"
       }
     },
     "backups": {

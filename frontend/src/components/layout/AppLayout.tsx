@@ -22,7 +22,6 @@ import {
   Package,
   PackageOpen,
   Server,
-  ShieldCheck,
   Users,
   UserRound,
 } from 'lucide-react';
@@ -88,9 +87,6 @@ const NAV: NavItem[] = [
 // un'unica voce con tab interne per ridurre il rumore in sidebar.
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin/users', labelKey: 'nav.admin_users', icon: Users, perm: 'users.manage' },
-  // Ruoli e permessi (ADR-001): chi può assegnare ruoli vede l'elenco, solo
-  // l'amministratore li crea e li modifica.
-  { to: '/admin/roles', labelKey: 'nav.admin_roles', icon: ShieldCheck, perm: 'roles.assign' },
   {
     to: '/admin/courses',
     labelKey: 'nav.admin_courses',

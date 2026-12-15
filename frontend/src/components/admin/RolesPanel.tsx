@@ -18,11 +18,11 @@ import { RoleFormDialog } from '@/components/admin/RoleFormDialog';
 import { GroupRolesSection } from '@/components/admin/GroupRolesSection';
 
 /**
- * Ruoli e permessi (ADR-001). Chi ha roles.assign vede i ruoli e li assegna
- * dagli utenti; solo l'amministratore (roles.manage) li crea, li modifica e
- * li elimina.
+ * Ruoli e permessi (ADR-001), prima scheda della pagina Utenti. Chi ha
+ * roles.assign vede i ruoli e li assegna dagli utenti; solo l'amministratore
+ * (roles.manage) li crea, li modifica e li elimina.
  */
-export default function AdminRoles() {
+export function RolesPanel() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can } = usePermissions();
@@ -48,12 +48,9 @@ export default function AdminRoles() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-3xl font-medium">{t('admin.roles.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('admin.roles.subtitle')}</p>
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-3xl text-sm text-muted-foreground">{t('admin.roles.subtitle')}</p>
         {canManage && (
           <Button
             onClick={() => {
@@ -64,7 +61,7 @@ export default function AdminRoles() {
             {t('admin.roles.new_role')}
           </Button>
         )}
-      </header>
+      </div>
 
       {!canManage && (
         <Alert>

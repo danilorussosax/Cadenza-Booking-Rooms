@@ -409,7 +409,7 @@ I tre ruoli base (`studente`, `docente`, `admin`) restano. Per il personale che 
 
 **Dove si gestisce**
 
-- **Ruoli e permessi** (voce di sidebar, `/admin/roles`): elenco dei ruoli con permessi e numero di utenti. Solo l'amministratore crea, modifica ed elimina i ruoli; chi può assegnare li vede in sola lettura.
+- **Ruoli e permessi** (prima scheda della pagina **Utenti**, `/admin/users?tab=roles`): elenco dei ruoli con permessi e numero di utenti. Solo l'amministratore crea, modifica ed elimina i ruoli; chi può assegnare li vede in sola lettura.
 - **Assegnare un ruolo**: in **Utenti**, pulsante con la chiave su ogni riga. Scegli i ruoli e salva. Vale dalla richiesta successiva dell'utente, senza che debba riaccedere.
 - **Ruoli dai gruppi SSO**: nella stessa pagina l'amministratore collega un gruppo Google o Microsoft a uno o più ruoli. All'accesso gli utenti del gruppo li ricevono; se escono dal gruppo li perdono all'accesso successivo. I ruoli dati a mano non si toccano.
 
