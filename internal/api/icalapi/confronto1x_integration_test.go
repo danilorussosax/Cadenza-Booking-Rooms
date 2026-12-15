@@ -4,13 +4,21 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/bookingjson/bjtest"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/icalapi"
 )
 
+// register monta la rotta con un orologio fermo all'istante della
+// registrazione: il DTSTAMP entra nell'ETag, e con time.Now due richieste a
+// cavallo di un secondo davano ETag diversi (If-None-Match → 200, non 304).
 func register(mux *http.ServeMux, e *bjtest.Env, _ func(http.Handler) http.Handler) {
-	icalapi.Register(mux, icalapi.Deps{Tokens: e.Tokens, Location: bjtest.Rome})
+	adesso := time.Now()
+	icalapi.Register(mux, icalapi.Deps{
+		Tokens: e.Tokens, Location: bjtest.Rome,
+		Now: func() time.Time { return adesso },
+	})
 }
 
 // seedIcal aggiunge le prenotazioni dello studente (id 2):
