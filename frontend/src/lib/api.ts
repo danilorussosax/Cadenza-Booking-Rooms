@@ -234,7 +234,7 @@ export const httpErrorMessage = (err: unknown): string => {
     }
     if (code) {
       const key = `errors.code.${code}`;
-      const translated = i18n.t(key, err.payload.params);
+      const translated = i18n.t(key, err.payload.params ?? {});
       if (translated && translated !== key) return translated;
     }
     if (err.payload.details?.length) {

@@ -199,7 +199,7 @@ function InstrumentCard({
           }}
         />
         <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
-          <Badge variant={status.variant}>{t(status.labelKey, status.params)}</Badge>
+          <Badge variant={status.variant}>{t(status.labelKey, status.params ?? {})}</Badge>
         </div>
       </div>
 
