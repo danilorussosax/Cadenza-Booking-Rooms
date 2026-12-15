@@ -192,8 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(state.user),
       isProfileComplete: profileComplete(state.user),
       isApproved: isApprovedUser(state.user),
-      isPendingApproval:
-        state.user !== null && state.user.status === 'pending' && profileComplete(state.user),
+      isPendingApproval: state.user?.status === 'pending' && profileComplete(state.user),
       // Come requireRole del server: il ruolo admin conta solo se l'account è approvato.
       hasRole: (...roles) =>
         Boolean(

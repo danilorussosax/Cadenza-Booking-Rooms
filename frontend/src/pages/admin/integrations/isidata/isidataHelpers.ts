@@ -49,7 +49,7 @@ export function buildProviderTk(
       });
       if (specific !== sentinel) return specific;
     }
-    return t(`integrations.isidata.${suffix}`, opts);
+    return t(`integrations.isidata.${suffix}`, opts ?? {});
   };
 }
 
