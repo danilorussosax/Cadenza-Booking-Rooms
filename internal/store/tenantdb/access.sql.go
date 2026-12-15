@@ -9,6 +9,184 @@ import (
 	"context"
 )
 
+const accessDeleteRole = `-- name: AccessDeleteRole :exec
+DELETE FROM access_roles WHERE id = $1 AND NOT "isSystem"
+`
+
+func (q *Queries) AccessDeleteRole(ctx context.Context, id int32) error {
+	_, err := q.db.Exec(ctx, accessDeleteRole, id)
+	return err
+}
+
+const accessDeleteRolePerms = `-- name: AccessDeleteRolePerms :exec
+DELETE FROM access_role_perms WHERE "roleId" = $1
+`
+
+func (q *Queries) AccessDeleteRolePerms(ctx context.Context, roleid int32) error {
+	_, err := q.db.Exec(ctx, accessDeleteRolePerms, roleid)
+	return err
+}
+
+const accessDeleteUserRole = `-- name: AccessDeleteUserRole :exec
+DELETE FROM access_user_roles WHERE "userId" = $1 AND "roleId" = $2
+`
+
+type AccessDeleteUserRoleParams struct {
+	UserId int32
+	RoleId int32
+}
+
+func (q *Queries) AccessDeleteUserRole(ctx context.Context, arg AccessDeleteUserRoleParams) error {
+	_, err := q.db.Exec(ctx, accessDeleteUserRole, arg.UserId, arg.RoleId)
+	return err
+}
+
+const accessGetRole = `-- name: AccessGetRole :one
+SELECT id, key, name, description, "isSystem" AS is_system FROM access_roles WHERE id = $1
+`
+
+type AccessGetRoleRow struct {
+	ID          int32
+	Key         string
+	Name        string
+	Description *string
+	IsSystem    bool
+}
+
+func (q *Queries) AccessGetRole(ctx context.Context, id int32) (AccessGetRoleRow, error) {
+	row := q.db.QueryRow(ctx, accessGetRole, id)
+	var i AccessGetRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Key,
+		&i.Name,
+		&i.Description,
+		&i.IsSystem,
+	)
+	return i, err
+}
+
+const accessInsertRole = `-- name: AccessInsertRole :one
+INSERT INTO access_roles (key, name, description, "isSystem")
+VALUES ($1, $2, $3, false)
+RETURNING id
+`
+
+type AccessInsertRoleParams struct {
+	Key         string
+	Name        string
+	Description *string
+}
+
+func (q *Queries) AccessInsertRole(ctx context.Context, arg AccessInsertRoleParams) (int32, error) {
+	row := q.db.QueryRow(ctx, accessInsertRole, arg.Key, arg.Name, arg.Description)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const accessInsertRolePerm = `-- name: AccessInsertRolePerm :exec
+INSERT INTO access_role_perms ("roleId", perm) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type AccessInsertRolePermParams struct {
+	RoleId int32
+	Perm   string
+}
+
+func (q *Queries) AccessInsertRolePerm(ctx context.Context, arg AccessInsertRolePermParams) error {
+	_, err := q.db.Exec(ctx, accessInsertRolePerm, arg.RoleId, arg.Perm)
+	return err
+}
+
+const accessInsertUserRole = `-- name: AccessInsertUserRole :exec
+INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+`
+
+type AccessInsertUserRoleParams struct {
+	UserId     int32
+	RoleId     int32
+	AssignedBy *int32
+}
+
+func (q *Queries) AccessInsertUserRole(ctx context.Context, arg AccessInsertUserRoleParams) error {
+	_, err := q.db.Exec(ctx, accessInsertUserRole, arg.UserId, arg.RoleId, arg.AssignedBy)
+	return err
+}
+
+const accessListRolePerms = `-- name: AccessListRolePerms :many
+SELECT "roleId" AS role_id, perm FROM access_role_perms ORDER BY "roleId", perm
+`
+
+type AccessListRolePermsRow struct {
+	RoleID int32
+	Perm   string
+}
+
+func (q *Queries) AccessListRolePerms(ctx context.Context) ([]AccessListRolePermsRow, error) {
+	rows, err := q.db.Query(ctx, accessListRolePerms)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccessListRolePermsRow
+	for rows.Next() {
+		var i AccessListRolePermsRow
+		if err := rows.Scan(&i.RoleID, &i.Perm); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accessListRoles = `-- name: AccessListRoles :many
+SELECT r.id, r.key, r.name, r.description, r."isSystem" AS is_system,
+       (SELECT count(*) FROM access_user_roles ur JOIN users u ON u.id = ur."userId" AND u."deletedAt" IS NULL
+         WHERE ur."roleId" = r.id)::bigint AS members
+FROM access_roles r
+ORDER BY r."isSystem" DESC, r.name, r.id
+`
+
+type AccessListRolesRow struct {
+	ID          int32
+	Key         string
+	Name        string
+	Description *string
+	IsSystem    bool
+	Members     int64
+}
+
+func (q *Queries) AccessListRoles(ctx context.Context) ([]AccessListRolesRow, error) {
+	rows, err := q.db.Query(ctx, accessListRoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccessListRolesRow
+	for rows.Next() {
+		var i AccessListRolesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.Name,
+			&i.Description,
+			&i.IsSystem,
+			&i.Members,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const accessPermsForUser = `-- name: AccessPermsForUser :many
 
 SELECT DISTINCT rp.perm
@@ -34,6 +212,80 @@ func (q *Queries) AccessPermsForUser(ctx context.Context, userid int32) ([]strin
 			return nil, err
 		}
 		items = append(items, perm)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accessRoleKeyExists = `-- name: AccessRoleKeyExists :one
+SELECT EXISTS (SELECT 1 FROM access_roles WHERE key = $1)
+`
+
+func (q *Queries) AccessRoleKeyExists(ctx context.Context, key string) (bool, error) {
+	row := q.db.QueryRow(ctx, accessRoleKeyExists, key)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const accessRolePerms = `-- name: AccessRolePerms :many
+SELECT perm FROM access_role_perms WHERE "roleId" = $1 ORDER BY perm
+`
+
+func (q *Queries) AccessRolePerms(ctx context.Context, roleid int32) ([]string, error) {
+	rows, err := q.db.Query(ctx, accessRolePerms, roleid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var perm string
+		if err := rows.Scan(&perm); err != nil {
+			return nil, err
+		}
+		items = append(items, perm)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accessUpdateRole = `-- name: AccessUpdateRole :exec
+UPDATE access_roles SET name = $2, description = $3, "updatedAt" = now() WHERE id = $1
+`
+
+type AccessUpdateRoleParams struct {
+	ID          int32
+	Name        string
+	Description *string
+}
+
+func (q *Queries) AccessUpdateRole(ctx context.Context, arg AccessUpdateRoleParams) error {
+	_, err := q.db.Exec(ctx, accessUpdateRole, arg.ID, arg.Name, arg.Description)
+	return err
+}
+
+const accessUserRoleIDs = `-- name: AccessUserRoleIDs :many
+SELECT "roleId" AS role_id FROM access_user_roles WHERE "userId" = $1 ORDER BY "roleId"
+`
+
+func (q *Queries) AccessUserRoleIDs(ctx context.Context, userid int32) ([]int32, error) {
+	rows, err := q.db.Query(ctx, accessUserRoleIDs, userid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int32
+	for rows.Next() {
+		var role_id int32
+		if err := rows.Scan(&role_id); err != nil {
+			return nil, err
+		}
+		items = append(items, role_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

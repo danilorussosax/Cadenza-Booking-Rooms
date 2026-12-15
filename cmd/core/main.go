@@ -43,6 +43,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/accessapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/analyticsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/announcementsapi"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/auditapi"
@@ -524,6 +525,10 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		RemoveProfilePhoto: d.Files.Remove,
 	})
 	auditapi.Register(tenant, auditapi.Deps{
+		Authenticate: d.Stack.RequireUser,
+	})
+	// Ruoli configurabili e loro assegnazione (ADR-001).
+	accessapi.Register(tenant, accessapi.Deps{
 		Authenticate: d.Stack.RequireUser,
 	})
 

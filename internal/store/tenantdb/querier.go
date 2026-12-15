@@ -12,10 +12,23 @@ import (
 )
 
 type Querier interface {
+	AccessDeleteRole(ctx context.Context, id int32) error
+	AccessDeleteRolePerms(ctx context.Context, roleid int32) error
+	AccessDeleteUserRole(ctx context.Context, arg AccessDeleteUserRoleParams) error
+	AccessGetRole(ctx context.Context, id int32) (AccessGetRoleRow, error)
+	AccessInsertRole(ctx context.Context, arg AccessInsertRoleParams) (int32, error)
+	AccessInsertRolePerm(ctx context.Context, arg AccessInsertRolePermParams) error
+	AccessInsertUserRole(ctx context.Context, arg AccessInsertUserRoleParams) error
+	AccessListRolePerms(ctx context.Context) ([]AccessListRolePermsRow, error)
+	AccessListRoles(ctx context.Context) ([]AccessListRolesRow, error)
 	// Ruoli e permessi configurabili (ADR-001). Il catalogo dei permessi è nel
 	// codice (internal/access); qui si leggono e si scrivono ruoli e assegnazioni.
 	// Permessi aggiuntivi di un utente: l'unione dei permessi dei suoi ruoli.
 	AccessPermsForUser(ctx context.Context, userid int32) ([]string, error)
+	AccessRoleKeyExists(ctx context.Context, key string) (bool, error)
+	AccessRolePerms(ctx context.Context, roleid int32) ([]string, error)
+	AccessUpdateRole(ctx context.Context, arg AccessUpdateRoleParams) error
+	AccessUserRoleIDs(ctx context.Context, userid int32) ([]int32, error)
 	// Righe dell'export CSV: tutte le prenotazioni non cancellate logicamente
 	// del periodo, in qualsiasi stato, per ora di inizio (a parità, per id:
 	// la 1.x non lo specifica).
