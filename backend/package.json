@@ -39,7 +39,7 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@sentry/node": "^10.50.0",
+    "@sentry/node": "^11.27.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "csv-stringify": "^6.9.0",
