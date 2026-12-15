@@ -221,3 +221,16 @@ func Granted(u auth.User) []Perm {
 	}
 	return out
 }
+
+// HasAdminArea dice se l'utente ha almeno un permesso dell'area di
+// amministrazione (qualunque permesso tranne quello, comune ai docenti, di
+// proporre il proprio Monte Ore): serve a mostrargli il manuale
+// dell'amministratore.
+func HasAdminArea(u auth.User) bool {
+	for _, p := range Catalog() {
+		if p != MonteOrePropose && Can(u, p) {
+			return true
+		}
+	}
+	return false
+}

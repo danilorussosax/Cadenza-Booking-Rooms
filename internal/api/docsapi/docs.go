@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
@@ -52,15 +53,16 @@ func findManual(slug string) (manual, bool) {
 	return manual{}, false
 }
 
-// canRead è canRead della 1.x: conta solo il ruolo (vedi il doc del
-// pacchetto per l'admin non approvato).
-func (m manual) canRead(role string) bool {
+// canRead è canRead della 1.x: conta il ruolo (vedi il doc del pacchetto per
+// l'admin non approvato). In più, chi ha permessi di amministrazione da un ruolo
+// configurabile (ADR-001) legge il manuale dell'amministratore.
+func (m manual) canRead(u auth.User) bool {
 	for _, r := range m.roles {
-		if r == role {
+		if r == u.Role {
 			return true
 		}
 	}
-	return false
+	return m.slug == "admin" && access.HasAdminArea(u)
 }
 
 // screenshotRe è la whitelist del nome dello screenshot della 1.x
@@ -77,10 +79,10 @@ func (d *docs) list(w http.ResponseWriter, r *http.Request) error {
 		Slug  string `json:"slug"`
 		Title string `json:"title"`
 	}
-	role := configkit.Identity(r).Role
+	user := configkit.Identity(r)
 	items := []item{}
 	for _, m := range manuals {
-		if m.canRead(role) {
+		if m.canRead(user) {
 			items = append(items, item{m.slug, m.title})
 		}
 	}
@@ -94,7 +96,7 @@ func (d *docs) manual(w http.ResponseWriter, r *http.Request) error {
 	if !ok {
 		return apierror.New(apierror.CodeNotFound, msgManualNotFound, apierror.WithStatus(http.StatusNotFound))
 	}
-	if !m.canRead(configkit.Identity(r).Role) {
+	if !m.canRead(configkit.Identity(r)) {
 		return apierror.New(apierror.CodeForbidden, msgManualForbidden, apierror.WithStatus(http.StatusForbidden))
 	}
 	content, err := readConfined(d.dir, m.file)

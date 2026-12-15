@@ -800,6 +800,66 @@ func TestIntegrazioneOAuthGoogle(t *testing.T) {
 	}
 }
 
+// TestIntegrazioneOAuthRuoliDaiGruppi è la fase 3 dell'ADR-001: oltre al ruolo
+// base, un gruppo SSO dà ruoli configurabili. Quelli dati dal gruppo si
+// riallineano a ogni accesso; quelli dell'amministratore non si toccano.
+func TestIntegrazioneOAuthRuoliDaiGruppi(t *testing.T) {
+	f := newFlowEnv(t)
+	f.enableOAuth(`UPDATE oauth_settings SET "groupGateEnabled" = true, "groupDocenti" = 'Corpo Docente',
+		"microsoftTenant" = '` + f.idp.tid + `'`)
+	f.exec(`INSERT INTO access_group_roles ("groupName", "roleId") SELECT 'segreteria amministrativa', id FROM access_roles WHERE key = 'segreteria'`)
+
+	roles := func() map[string]string {
+		rows, err := f.pool.Query(context.Background(), `SELECT r.key, ur.source FROM access_user_roles ur
+			JOIN access_roles r ON r.id = ur."roleId" WHERE ur."userId" = $1`, f.ids["docente"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := map[string]string{}
+		for rows.Next() {
+			var k, src string
+			if err := rows.Scan(&k, &src); err != nil {
+				t.Fatal(err)
+			}
+			out[k] = src
+		}
+		return out
+	}
+	login := func(sub string, groups []string) {
+		t.Helper()
+		f.idp.next = idpUser{sub: sub}
+		f.graph.users["at-"+sub] = oauth.GraphUser{ID: "oid-" + sub, Mail: "docente@test.local"}
+		f.graph.groups["at-"+sub] = groups
+		f.oauthToken(f.oauthLogin("microsoft"))
+	}
+
+	// Il gruppo (con maiuscole e spazi diversi) dà il ruolo, marcato sso.
+	login("sub-a", []string{"Corpo Docente", " Segreteria Amministrativa "})
+	if got := roles(); len(got) != 1 || got["segreteria"] != "sso" {
+		t.Fatalf("dopo l'accesso con il gruppo: %v", got)
+	}
+	if u := f.user("docente"); u.Role != "docente" {
+		t.Errorf("il ruolo base non cambia: %s", u.Role)
+	}
+
+	// Un ruolo dato a mano resta anche se il gruppo non c'è più.
+	f.exec(`INSERT INTO access_user_roles ("userId", "roleId") SELECT $1, id FROM access_roles WHERE key = 'delegato'`, f.ids["docente"])
+	login("sub-b", []string{"Corpo Docente"})
+	got := roles()
+	if _, ok := got["segreteria"]; ok || got["delegato"] != "manual" {
+		t.Fatalf("senza il gruppo: %v (il ruolo sso va tolto, quello manuale resta)", got)
+	}
+
+	// Graph irraggiungibile: i gruppi non si leggono, i ruoli non si toccano.
+	f.exec(`INSERT INTO access_user_roles ("userId", "roleId", source) SELECT $1, id, 'sso' FROM access_roles WHERE key = 'segreteria'`, f.ids["docente"])
+	f.graph.fail = true
+	login("sub-c", nil)
+	if got := roles(); got["segreteria"] != "sso" || got["delegato"] != "manual" {
+		t.Fatalf("senza Graph i ruoli non devono cambiare: %v", got)
+	}
+}
+
 func TestIntegrazioneOAuthMicrosoftGruppi(t *testing.T) {
 	f := newFlowEnv(t)
 	// Tenant dell'istituto (GUID): l'email del profilo è affidabile.

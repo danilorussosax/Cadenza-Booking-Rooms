@@ -9,6 +9,8 @@
 //	DELETE /api/admin/access/roles/{id}    elimina un ruolo             roles.manage
 //	GET    /api/users/{id}/access-roles    ruoli assegnati a un utente  roles.assign
 //	PUT    /api/users/{id}/access-roles    imposta i ruoli di un utente roles.assign
+//	GET    /api/admin/access/group-roles   ruoli dati dai gruppi SSO    roles.manage
+//	PUT    /api/admin/access/group-roles   sostituisce le mappature     roles.manage
 //
 // roles.manage ce l'ha solo l'amministratore (ruolo base admin). Chi ha
 // roles.assign assegna solo ruoli che non gli darebbero più di quanto ha
@@ -18,6 +20,7 @@
 package accessapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"regexp"
@@ -28,6 +31,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/accessstore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
@@ -69,6 +73,8 @@ func Register(mux Mux, deps Deps) {
 	route("DELETE /api/admin/access/roles/{id}", access.RolesManage, h.deleteRole)
 	route("GET /api/users/{id}/access-roles", access.RolesAssign, h.userRoles)
 	route("PUT /api/users/{id}/access-roles", access.RolesAssign, h.setUserRoles)
+	route("GET /api/admin/access/group-roles", access.RolesManage, h.listGroupRoles)
+	route("PUT /api/admin/access/group-roles", access.RolesManage, h.setGroupRoles)
 }
 
 type handlers struct{}
@@ -381,6 +387,8 @@ type userRoleJSON struct {
 	ID   int32  `json:"id"`
 	Key  string `json:"key"`
 	Name string `json:"name"`
+	// Source: "manual" (assegnato da un amministratore) o "sso" (dal gruppo).
+	Source string `json:"source"`
 }
 
 // userRoles è GET /api/users/{id}/access-roles.
@@ -395,17 +403,9 @@ func (h *handlers) userRoles(w http.ResponseWriter, r *http.Request) error {
 	} else if err != nil {
 		return err
 	}
-	ids, err := q.AccessUserRoleIDs(r.Context(), uid)
+	out, err := userRolesJSON(r.Context(), q, uid)
 	if err != nil {
 		return err
-	}
-	out := []userRoleJSON{}
-	for _, id := range ids {
-		role, err := q.AccessGetRole(r.Context(), id)
-		if err != nil {
-			return err
-		}
-		out = append(out, userRoleJSON{role.ID, role.Key, role.Name})
 	}
 	return writeJSON(w, http.StatusOK, struct {
 		Roles []userRoleJSON `json:"roles"`
@@ -506,19 +506,8 @@ func (h *handlers) setUserRoles(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 		}
-		ids, err := q.AccessUserRoleIDs(ctx, uid)
-		if err != nil {
-			return err
-		}
-		roles = []userRoleJSON{}
-		for _, id := range ids {
-			role, err := q.AccessGetRole(ctx, id)
-			if err != nil {
-				return err
-			}
-			roles = append(roles, userRoleJSON{role.ID, role.Key, role.Name})
-		}
-		return nil
+		roles, err = userRolesJSON(ctx, q, uid)
+		return err
 	})
 	if err != nil {
 		return err
@@ -526,4 +515,117 @@ func (h *handlers) setUserRoles(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, http.StatusOK, struct {
 		Roles []userRoleJSON `json:"roles"`
 	}{roles})
+}
+
+// userRolesJSON elenca i ruoli di un utente con l'origine dell'assegnazione.
+func userRolesJSON(ctx context.Context, q *tenantdb.Queries, uid int32) ([]userRoleJSON, error) {
+	rows, err := q.AccessUserRolesWithSource(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	out := []userRoleJSON{}
+	for _, row := range rows {
+		role, err := q.AccessGetRole(ctx, row.RoleID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, userRoleJSON{role.ID, role.Key, role.Name, row.Source})
+	}
+	return out, nil
+}
+
+// ---------------------------------------------------------------------------
+// Ruoli dati dai gruppi SSO (fase 3)
+// ---------------------------------------------------------------------------
+
+type groupRoleJSON struct {
+	Group   string  `json:"group"`
+	RoleIDs []int32 `json:"roleIds"`
+}
+
+// listGroupRoles è GET /api/admin/access/group-roles: per ogni gruppo SSO i
+// ruoli configurabili che dà, oltre al ruolo base della mappa gruppo → ruolo.
+func (h *handlers) listGroupRoles(w http.ResponseWriter, r *http.Request) error {
+	q, err := configkit.Queries(r)
+	if err != nil {
+		return err
+	}
+	rows, err := q.AccessListGroupRoles(r.Context())
+	if err != nil {
+		return err
+	}
+	out := []groupRoleJSON{}
+	for _, row := range rows {
+		if n := len(out); n > 0 && out[n-1].Group == row.GroupName {
+			out[n-1].RoleIDs = append(out[n-1].RoleIDs, row.RoleID)
+			continue
+		}
+		out = append(out, groupRoleJSON{row.GroupName, []int32{row.RoleID}})
+	}
+	return writeJSON(w, http.StatusOK, struct {
+		Mappings []groupRoleJSON `json:"mappings"`
+	}{out})
+}
+
+// setGroupRoles è PUT /api/admin/access/group-roles { mappings }: sostituisce
+// tutte le mappature. I nomi si confrontano senza maiuscole e spazi ai lati,
+// come nella mappa gruppo → ruolo base; i ruoli devono esistere. Le
+// assegnazioni si riallineano all'accesso successivo di ciascun utente.
+func (h *handlers) setGroupRoles(w http.ResponseWriter, r *http.Request) error {
+	b, err := configkit.ReadBody(w, r)
+	if err != nil {
+		return err
+	}
+	items, ok := configkit.Items(b["mappings"])
+	if !ok {
+		return badRequest("mappings deve essere un elenco")
+	}
+	want := map[string]map[int32]bool{}
+	var order []string
+	for _, raw := range items {
+		var m struct {
+			Group   string  `json:"group"`
+			RoleIDs []int64 `json:"roleIds"`
+		}
+		if err := json.Unmarshal(raw, &m); err != nil {
+			return badRequest("Ogni mappatura ha un gruppo e un elenco di roleIds")
+		}
+		g := accessstore.NormalizeGroup(m.Group)
+		if g == "" || utf8.RuneCountInString(g) > 255 {
+			return badRequest("Il nome del gruppo è obbligatorio (massimo 255 caratteri)")
+		}
+		if want[g] == nil {
+			want[g] = map[int32]bool{}
+			order = append(order, g)
+		}
+		for _, id := range m.RoleIDs {
+			if id <= 0 || id > 1<<31-1 {
+				return badRequest("roleIds deve contenere solo numeri interi positivi")
+			}
+			want[g][int32(id)] = true
+		}
+	}
+	err = configkit.InTx(r, func(q *tenantdb.Queries, _ pgxTx) error {
+		ctx := r.Context()
+		if err := q.AccessDeleteAllGroupRoles(ctx); err != nil {
+			return err
+		}
+		for _, g := range order {
+			for id := range want[g] {
+				if _, err := q.AccessGetRole(ctx, id); configkit.IsNoRows(err) {
+					return badRequest("Ruolo inesistente")
+				} else if err != nil {
+					return err
+				}
+				if err := q.AccessInsertGroupRole(ctx, tenantdb.AccessInsertGroupRoleParams{GroupName: g, RoleId: id}); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return h.listGroupRoles(w, r)
 }

@@ -2123,6 +2123,11 @@ func AllEnumUsersStatusValues() []EnumUsersStatus {
 	}
 }
 
+type AccessGroupRole struct {
+	GroupName string
+	RoleId    int32
+}
+
 type AccessRole struct {
 	ID          int32
 	Key         string
@@ -2143,6 +2148,7 @@ type AccessUserRole struct {
 	RoleId     int32
 	AssignedBy *int32
 	CreatedAt  time.Time
+	Source     string
 }
 
 type Announcement struct {

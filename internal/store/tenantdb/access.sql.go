@@ -11,6 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accessDeleteAllGroupRoles = `-- name: AccessDeleteAllGroupRoles :exec
+DELETE FROM access_group_roles
+`
+
+func (q *Queries) AccessDeleteAllGroupRoles(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, accessDeleteAllGroupRoles)
+	return err
+}
+
 const accessDeleteRole = `-- name: AccessDeleteRole :exec
 DELETE FROM access_roles WHERE id = $1 AND NOT "isSystem"
 `
@@ -26,6 +35,21 @@ DELETE FROM access_role_perms WHERE "roleId" = $1
 
 func (q *Queries) AccessDeleteRolePerms(ctx context.Context, roleid int32) error {
 	_, err := q.db.Exec(ctx, accessDeleteRolePerms, roleid)
+	return err
+}
+
+const accessDeleteSSOUserRoles = `-- name: AccessDeleteSSOUserRoles :exec
+DELETE FROM access_user_roles WHERE "userId" = $1 AND source = 'sso' AND NOT ("roleId" = ANY($2::int[]))
+`
+
+type AccessDeleteSSOUserRolesParams struct {
+	UserID int32
+	Keep   []int32
+}
+
+// Toglie i ruoli dati dai gruppi che l'utente non ha più (keep = quelli da tenere).
+func (q *Queries) AccessDeleteSSOUserRoles(ctx context.Context, arg AccessDeleteSSOUserRolesParams) error {
+	_, err := q.db.Exec(ctx, accessDeleteSSOUserRoles, arg.UserID, arg.Keep)
 	return err
 }
 
@@ -68,6 +92,20 @@ func (q *Queries) AccessGetRole(ctx context.Context, id int32) (AccessGetRoleRow
 	return i, err
 }
 
+const accessInsertGroupRole = `-- name: AccessInsertGroupRole :exec
+INSERT INTO access_group_roles ("groupName", "roleId") VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type AccessInsertGroupRoleParams struct {
+	GroupName string
+	RoleId    int32
+}
+
+func (q *Queries) AccessInsertGroupRole(ctx context.Context, arg AccessInsertGroupRoleParams) error {
+	_, err := q.db.Exec(ctx, accessInsertGroupRole, arg.GroupName, arg.RoleId)
+	return err
+}
+
 const accessInsertRole = `-- name: AccessInsertRole :one
 INSERT INTO access_roles (key, name, description, "isSystem")
 VALUES ($1, $2, $3, false)
@@ -101,8 +139,24 @@ func (q *Queries) AccessInsertRolePerm(ctx context.Context, arg AccessInsertRole
 	return err
 }
 
+const accessInsertSSOUserRole = `-- name: AccessInsertSSOUserRole :exec
+INSERT INTO access_user_roles ("userId", "roleId", source) VALUES ($1, $2, 'sso') ON CONFLICT DO NOTHING
+`
+
+type AccessInsertSSOUserRoleParams struct {
+	UserId int32
+	RoleId int32
+}
+
+// Ruolo dato dal gruppo: non toglie una assegnazione manuale già presente.
+func (q *Queries) AccessInsertSSOUserRole(ctx context.Context, arg AccessInsertSSOUserRoleParams) error {
+	_, err := q.db.Exec(ctx, accessInsertSSOUserRole, arg.UserId, arg.RoleId)
+	return err
+}
+
 const accessInsertUserRole = `-- name: AccessInsertUserRole :exec
-INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2, $3)
+ON CONFLICT ("userId", "roleId") DO UPDATE SET source = 'manual', "assignedBy" = EXCLUDED."assignedBy"
 `
 
 type AccessInsertUserRoleParams struct {
@@ -114,6 +168,35 @@ type AccessInsertUserRoleParams struct {
 func (q *Queries) AccessInsertUserRole(ctx context.Context, arg AccessInsertUserRoleParams) error {
 	_, err := q.db.Exec(ctx, accessInsertUserRole, arg.UserId, arg.RoleId, arg.AssignedBy)
 	return err
+}
+
+const accessListGroupRoles = `-- name: AccessListGroupRoles :many
+SELECT "groupName" AS group_name, "roleId" AS role_id FROM access_group_roles ORDER BY "groupName", "roleId"
+`
+
+type AccessListGroupRolesRow struct {
+	GroupName string
+	RoleID    int32
+}
+
+func (q *Queries) AccessListGroupRoles(ctx context.Context) ([]AccessListGroupRolesRow, error) {
+	rows, err := q.db.Query(ctx, accessListGroupRoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccessListGroupRolesRow
+	for rows.Next() {
+		var i AccessListGroupRolesRow
+		if err := rows.Scan(&i.GroupName, &i.RoleID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const accessListRolePerms = `-- name: AccessListRolePerms :many
@@ -234,6 +317,30 @@ func (q *Queries) AccessPermsSince(ctx context.Context, userid int32) (pgtype.Ti
 	return since, err
 }
 
+const accessRoleIDsForGroups = `-- name: AccessRoleIDsForGroups :many
+SELECT DISTINCT "roleId" AS role_id FROM access_group_roles WHERE "groupName" = ANY($1::text[]) ORDER BY 1
+`
+
+func (q *Queries) AccessRoleIDsForGroups(ctx context.Context, groups []string) ([]int32, error) {
+	rows, err := q.db.Query(ctx, accessRoleIDsForGroups, groups)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int32
+	for rows.Next() {
+		var role_id int32
+		if err := rows.Scan(&role_id); err != nil {
+			return nil, err
+		}
+		items = append(items, role_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const accessRoleKeyExists = `-- name: AccessRoleKeyExists :one
 SELECT EXISTS (SELECT 1 FROM access_roles WHERE key = $1)
 `
@@ -301,6 +408,35 @@ func (q *Queries) AccessUserRoleIDs(ctx context.Context, userid int32) ([]int32,
 			return nil, err
 		}
 		items = append(items, role_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accessUserRolesWithSource = `-- name: AccessUserRolesWithSource :many
+SELECT ur."roleId" AS role_id, ur.source FROM access_user_roles ur WHERE ur."userId" = $1 ORDER BY ur."roleId"
+`
+
+type AccessUserRolesWithSourceRow struct {
+	RoleID int32
+	Source string
+}
+
+func (q *Queries) AccessUserRolesWithSource(ctx context.Context, userid int32) ([]AccessUserRolesWithSourceRow, error) {
+	rows, err := q.db.Query(ctx, accessUserRolesWithSource, userid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccessUserRolesWithSourceRow
+	for rows.Next() {
+		var i AccessUserRolesWithSourceRow
+		if err := rows.Scan(&i.RoleID, &i.Source); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

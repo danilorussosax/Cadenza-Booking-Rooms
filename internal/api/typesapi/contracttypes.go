@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsonx"
@@ -59,7 +60,7 @@ func errContractTypeNotFound() error {
 // ?includeInactive=true anche i disattivati, solo per gli admin.
 func (h *handlers) listContractTypes(w http.ResponseWriter, r *http.Request) error {
 	inc, _ := configkit.StringOf(configkit.Query(r)["includeInactive"])
-	all := inc == "true" && configkit.Identity(r).IsAdmin()
+	all := inc == "true" && access.Can(configkit.Identity(r), access.SettingsSystem)
 	q, err := configkit.Queries(r)
 	if err != nil {
 		return err

@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/accessstore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/oauth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/settingscrypt"
@@ -532,6 +533,23 @@ func needsProfile(u tenantdb.User) bool {
 // con la stessa email (a cui si collega l'ID), altrimenti un utente nuovo:
 // approvato con il ruolo mappato, oppure studente in attesa.
 func (o *oauthHandler) findOrCreate(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSetting, provider string, p oauth.Profile, groups []string, emailTrusted bool) (tenantdb.User, error) {
+	u, err := o.findOrCreateUser(ctx, q, s, provider, p, groups, emailTrusted)
+	if err != nil {
+		return u, err
+	}
+	// Oltre al ruolo base, i gruppi danno i ruoli configurabili (ADR-001): un
+	// amministratore ha già tutti i permessi, quindi non li riceve.
+	if groups != nil && u.Role != tenantdb.EnumUsersRoleAdmin {
+		if err := accessstore.SyncGroupRoles(ctx, q, u.ID, oauth.GroupSnapshot(groups)); err != nil {
+			return tenantdb.User{}, err
+		}
+	}
+	return u, nil
+}
+
+// findOrCreateUser è findOrCreateOAuthUser della 1.x: trova o crea l'utente e
+// ne allinea il ruolo base ai gruppi.
+func (o *oauthHandler) findOrCreateUser(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSetting, provider string, p oauth.Profile, groups []string, emailTrusted bool) (tenantdb.User, error) {
 	if p.Email == "" {
 		return tenantdb.User{}, fmt.Errorf("email non disponibile dal profilo %s", provider)
 	}

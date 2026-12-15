@@ -49,7 +49,8 @@ SELECT perm FROM access_role_perms WHERE "roleId" = $1 ORDER BY perm;
 SELECT "roleId" AS role_id FROM access_user_roles WHERE "userId" = $1 ORDER BY "roleId";
 
 -- name: AccessInsertUserRole :exec
-INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;
+INSERT INTO access_user_roles ("userId", "roleId", "assignedBy") VALUES ($1, $2, $3)
+ON CONFLICT ("userId", "roleId") DO UPDATE SET source = 'manual', "assignedBy" = EXCLUDED."assignedBy";
 
 -- name: AccessDeleteUserRole :exec
 DELETE FROM access_user_roles WHERE "userId" = $1 AND "roleId" = $2;
@@ -58,3 +59,26 @@ DELETE FROM access_user_roles WHERE "userId" = $1 AND "roleId" = $2;
 -- Da quando l'utente ha ruoli assegnati: il periodo di grazia del 2FA parte da
 -- qui, non dalla creazione dell'account.
 SELECT min("createdAt")::timestamptz AS since FROM access_user_roles WHERE "userId" = $1;
+
+-- name: AccessUserRolesWithSource :many
+SELECT ur."roleId" AS role_id, ur.source FROM access_user_roles ur WHERE ur."userId" = $1 ORDER BY ur."roleId";
+
+-- name: AccessListGroupRoles :many
+SELECT "groupName" AS group_name, "roleId" AS role_id FROM access_group_roles ORDER BY "groupName", "roleId";
+
+-- name: AccessDeleteAllGroupRoles :exec
+DELETE FROM access_group_roles;
+
+-- name: AccessInsertGroupRole :exec
+INSERT INTO access_group_roles ("groupName", "roleId") VALUES ($1, $2) ON CONFLICT DO NOTHING;
+
+-- name: AccessRoleIDsForGroups :many
+SELECT DISTINCT "roleId" AS role_id FROM access_group_roles WHERE "groupName" = ANY(@groups::text[]) ORDER BY 1;
+
+-- name: AccessInsertSSOUserRole :exec
+-- Ruolo dato dal gruppo: non toglie una assegnazione manuale già presente.
+INSERT INTO access_user_roles ("userId", "roleId", source) VALUES ($1, $2, 'sso') ON CONFLICT DO NOTHING;
+
+-- name: AccessDeleteSSOUserRoles :exec
+-- Toglie i ruoli dati dai gruppi che l'utente non ha più (keep = quelli da tenere).
+DELETE FROM access_user_roles WHERE "userId" = @user_id AND source = 'sso' AND NOT ("roleId" = ANY(@keep::int[]));

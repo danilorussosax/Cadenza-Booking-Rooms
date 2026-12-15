@@ -25,6 +25,10 @@ var users = map[string]auth.User{
 	"pending":  {ID: 2, Role: auth.RoleAdmin, Status: auth.StatusPending, IsActive: true},
 	"docente":  {ID: 3, Role: auth.RoleDocente, Status: auth.StatusApproved, IsActive: true},
 	"studente": {ID: 4, Role: auth.RoleStudente, Status: auth.StatusApproved, IsActive: true},
+	// Docente con il ruolo Segreteria (ADR-001): legge anche il manuale admin.
+	"segreteria": {ID: 5, Role: auth.RoleDocente, Status: auth.StatusApproved, IsActive: true, Perms: []string{"bookings.manage", "users.manage"}},
+	// Docente con un ruolo in attesa di approvazione: nessun potere in più.
+	"segreteria-attesa": {ID: 6, Role: auth.RoleDocente, Status: auth.StatusPending, IsActive: true, Perms: []string{"users.manage"}},
 }
 
 func fakeAuth(next http.Handler) http.Handler {
@@ -168,10 +172,12 @@ func TestRegisterSenzaAuthenticate(t *testing.T) {
 func TestElencoManuali(t *testing.T) {
 	e := newEnv(t)
 	want := map[string]string{
-		"admin":    `{"manuals":[{"slug":"admin","title":"Manuale Amministratore"},{"slug":"docente","title":"Manuale Docente"},{"slug":"studente","title":"Manuale Studente"}]}`,
-		"pending":  `{"manuals":[{"slug":"admin","title":"Manuale Amministratore"},{"slug":"docente","title":"Manuale Docente"},{"slug":"studente","title":"Manuale Studente"}]}`,
-		"docente":  `{"manuals":[{"slug":"docente","title":"Manuale Docente"}]}`,
-		"studente": `{"manuals":[{"slug":"studente","title":"Manuale Studente"}]}`,
+		"admin":             `{"manuals":[{"slug":"admin","title":"Manuale Amministratore"},{"slug":"docente","title":"Manuale Docente"},{"slug":"studente","title":"Manuale Studente"}]}`,
+		"pending":           `{"manuals":[{"slug":"admin","title":"Manuale Amministratore"},{"slug":"docente","title":"Manuale Docente"},{"slug":"studente","title":"Manuale Studente"}]}`,
+		"docente":           `{"manuals":[{"slug":"docente","title":"Manuale Docente"}]}`,
+		"studente":          `{"manuals":[{"slug":"studente","title":"Manuale Studente"}]}`,
+		"segreteria":        `{"manuals":[{"slug":"admin","title":"Manuale Amministratore"},{"slug":"docente","title":"Manuale Docente"}]}`,
+		"segreteria-attesa": `{"manuals":[{"slug":"docente","title":"Manuale Docente"}]}`,
 	}
 	for who, body := range want {
 		for _, p := range []string{"/api/docs", "/api/docs/"} {
@@ -202,6 +208,9 @@ func TestManuale(t *testing.T) {
 		{"admin in attesa (solo ruolo, come la 1.x)", "/api/docs/admin", "pending", 200, "# Admin\n", ""},
 		{"admin legge docente", "/api/docs/docente", "admin", 200, "# Docente è qui\n", ""},
 		{"docente", "/api/docs/docente", "docente", 200, "# Docente è qui\n", ""},
+		{"segreteria legge l'admin", "/api/docs/admin", "segreteria", 200, "# Admin\n", ""},
+		{"segreteria non legge lo studente", "/api/docs/studente", "segreteria", 403, "Manuale non disponibile per il tuo ruolo", "FORBIDDEN"},
+		{"ruolo non approvato non legge l'admin", "/api/docs/admin", "segreteria-attesa", 403, "Manuale non disponibile per il tuo ruolo", "FORBIDDEN"},
 		{"docente su admin", "/api/docs/admin", "docente", 403, "Manuale non disponibile per il tuo ruolo", "FORBIDDEN"},
 		{"studente su docente", "/api/docs/docente", "studente", 403, "Manuale non disponibile per il tuo ruolo", "FORBIDDEN"},
 		{"file mancante", "/api/docs/studente", "studente", 404, "File manuale non disponibile", "NOT_FOUND"},

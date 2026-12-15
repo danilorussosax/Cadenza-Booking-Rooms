@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/accessstore"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/oauth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
@@ -231,6 +232,12 @@ func (h *handlers) realign(w http.ResponseWriter, r *http.Request) error {
 		saved, err := h.saveIfChanged(ctx, q, target, next)
 		if err != nil {
 			return err
+		}
+		// Anche i ruoli configurabili che i gruppi danno (ADR-001).
+		if saved.Role != tenantdb.EnumUsersRoleAdmin {
+			if err := accessstore.SyncGroupRoles(ctx, q, saved.ID, groups); err != nil {
+				return err
+			}
 		}
 		out.Email, out.Role, out.Status = email, resolved, string(saved.Status)
 		return nil

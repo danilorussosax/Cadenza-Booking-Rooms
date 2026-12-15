@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsonx"
@@ -87,7 +88,7 @@ func (h *handlers) listExceptions(w http.ResponseWriter, r *http.Request) error 
 			return apierror.HTTP(http.StatusBadRequest, "Ruolo non valido")
 		}
 		p.Role = &role
-	} else if !configkit.Identity(r).IsAdmin() {
+	} else if !access.Can(configkit.Identity(r), access.SettingsSystem) {
 		return apierror.HTTP(http.StatusForbidden, "Riservato agli admin")
 	}
 	if raw := query["roomId"]; configkit.Truthy(raw) {

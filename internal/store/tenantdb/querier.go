@@ -12,13 +12,20 @@ import (
 )
 
 type Querier interface {
+	AccessDeleteAllGroupRoles(ctx context.Context) error
 	AccessDeleteRole(ctx context.Context, id int32) error
 	AccessDeleteRolePerms(ctx context.Context, roleid int32) error
+	// Toglie i ruoli dati dai gruppi che l'utente non ha più (keep = quelli da tenere).
+	AccessDeleteSSOUserRoles(ctx context.Context, arg AccessDeleteSSOUserRolesParams) error
 	AccessDeleteUserRole(ctx context.Context, arg AccessDeleteUserRoleParams) error
 	AccessGetRole(ctx context.Context, id int32) (AccessGetRoleRow, error)
+	AccessInsertGroupRole(ctx context.Context, arg AccessInsertGroupRoleParams) error
 	AccessInsertRole(ctx context.Context, arg AccessInsertRoleParams) (int32, error)
 	AccessInsertRolePerm(ctx context.Context, arg AccessInsertRolePermParams) error
+	// Ruolo dato dal gruppo: non toglie una assegnazione manuale già presente.
+	AccessInsertSSOUserRole(ctx context.Context, arg AccessInsertSSOUserRoleParams) error
 	AccessInsertUserRole(ctx context.Context, arg AccessInsertUserRoleParams) error
+	AccessListGroupRoles(ctx context.Context) ([]AccessListGroupRolesRow, error)
 	AccessListRolePerms(ctx context.Context) ([]AccessListRolePermsRow, error)
 	AccessListRoles(ctx context.Context) ([]AccessListRolesRow, error)
 	// Ruoli e permessi configurabili (ADR-001). Il catalogo dei permessi è nel
@@ -28,10 +35,12 @@ type Querier interface {
 	// Da quando l'utente ha ruoli assegnati: il periodo di grazia del 2FA parte da
 	// qui, non dalla creazione dell'account.
 	AccessPermsSince(ctx context.Context, userid int32) (pgtype.Timestamptz, error)
+	AccessRoleIDsForGroups(ctx context.Context, groups []string) ([]int32, error)
 	AccessRoleKeyExists(ctx context.Context, key string) (bool, error)
 	AccessRolePerms(ctx context.Context, roleid int32) ([]string, error)
 	AccessUpdateRole(ctx context.Context, arg AccessUpdateRoleParams) error
 	AccessUserRoleIDs(ctx context.Context, userid int32) ([]int32, error)
+	AccessUserRolesWithSource(ctx context.Context, userid int32) ([]AccessUserRolesWithSourceRow, error)
 	// Righe dell'export CSV: tutte le prenotazioni non cancellate logicamente
 	// del periodo, in qualsiasi stato, per ora di inizio (a parità, per id:
 	// la 1.x non lo specifica).

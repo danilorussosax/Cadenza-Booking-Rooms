@@ -345,3 +345,96 @@ func itoa(i int) string {
 	b, _ := json.Marshal(i)
 	return string(b)
 }
+
+func TestRuoliDaiGruppiSSO(t *testing.T) {
+	e := newEnv(t)
+	seg, del := e.roleID(t, "segreteria"), e.roleID(t, "delegato")
+	for nome, c := range map[string]struct {
+		who  string
+		want int
+	}{"anonimo": {"", 401}, "delegato": {"delegato", 403}, "segreteria": {"segreteria", 403}, "admin": {"admin", 200}} {
+		if s := e.do(t, "GET", "/api/admin/access/group-roles", c.who, nil).status; s != c.want {
+			t.Errorf("GET come %s: %d, voglio %d", nome, s, c.want)
+		}
+		if c.who != "" && c.who != "admin" {
+			if s := e.do(t, "PUT", "/api/admin/access/group-roles", c.who, map[string]any{"mappings": []any{}}).status; s != 403 {
+				t.Errorf("PUT come %s: %d, voglio 403", nome, s)
+			}
+		}
+	}
+
+	r := e.do(t, "PUT", "/api/admin/access/group-roles", "admin", map[string]any{"mappings": []map[string]any{
+		{"group": "  Segreteria Amministrativa ", "roleIds": []int{seg}},
+		{"group": "Direzione", "roleIds": []int{seg, del, del}},
+		{"group": "direzione", "roleIds": []int{del}},
+	}})
+	if r.status != 200 {
+		t.Fatalf("salva: %d %s", r.status, r.body)
+	}
+	got := map[string][]any{}
+	for _, m := range r.json(t)["mappings"].([]any) {
+		mm := m.(map[string]any)
+		got[mm["group"].(string)] = mm["roleIds"].([]any)
+	}
+	if len(got) != 2 || len(got["segreteria amministrativa"]) != 1 || len(got["direzione"]) != 2 {
+		t.Errorf("mappature (nomi normalizzati, ruoli senza doppioni): %v", got)
+	}
+
+	for nome, body := range map[string]any{
+		"gruppo vuoto":         map[string]any{"mappings": []map[string]any{{"group": "  ", "roleIds": []int{seg}}}},
+		"ruolo inesistente":    map[string]any{"mappings": []map[string]any{{"group": "x", "roleIds": []int{9999}}}},
+		"id non valido":        map[string]any{"mappings": []map[string]any{{"group": "x", "roleIds": []int{-1}}}},
+		"mappings assente":     map[string]any{},
+		"mappatura malformata": map[string]any{"mappings": []any{"x"}},
+	} {
+		if s := e.do(t, "PUT", "/api/admin/access/group-roles", "admin", body).status; s != 400 {
+			t.Errorf("%s: stato %d, voglio 400", nome, s)
+		}
+	}
+	// Dopo un rifiuto le mappature restano quelle di prima (transazione).
+	r = e.do(t, "GET", "/api/admin/access/group-roles", "admin", nil)
+	if n := len(r.json(t)["mappings"].([]any)); n != 2 {
+		t.Errorf("dopo i rifiuti: %d mappature, voglio 2", n)
+	}
+
+	// Eliminare un ruolo toglie anche le sue mappature.
+	cust := e.do(t, "POST", "/api/admin/access/roles", "admin", map[string]any{"name": "Cassa"}).json(t)["role"].(map[string]any)
+	id := int(cust["id"].(float64))
+	e.do(t, "PUT", "/api/admin/access/group-roles", "admin", map[string]any{"mappings": []map[string]any{{"group": "cassa", "roleIds": []int{id}}}})
+	e.do(t, "DELETE", "/api/admin/access/roles/"+itoa(id), "admin", nil)
+	if n := len(e.do(t, "GET", "/api/admin/access/group-roles", "admin", nil).json(t)["mappings"].([]any)); n != 0 {
+		t.Errorf("dopo l'eliminazione del ruolo: %d mappature, voglio 0", n)
+	}
+}
+
+// TestOrigineDelleAssegnazioni: l'elenco dei ruoli di un utente dice se
+// vengono dall'amministratore o dal gruppo. Salvare senza cambiare la scelta
+// non riscrive l'assegnazione; toglierla e darla a mano la rende manuale.
+func TestOrigineDelleAssegnazioni(t *testing.T) {
+	e := newEnv(t)
+	seg := e.roleID(t, "segreteria")
+	if _, err := e.pool.Exec(context.Background(), `INSERT INTO access_user_roles ("userId", "roleId", source) VALUES (2, $1, 'sso')`, seg); err != nil {
+		t.Fatal(err)
+	}
+	source := func() any {
+		roles := e.do(t, "GET", "/api/users/2/access-roles", "admin", nil).json(t)["roles"].([]any)
+		if len(roles) != 1 {
+			t.Fatalf("ruoli: %v", roles)
+		}
+		return roles[0].(map[string]any)["source"]
+	}
+	if got := source(); got != "sso" {
+		t.Fatalf("all'inizio: %v", got)
+	}
+	if s := e.do(t, "PUT", "/api/users/2/access-roles", "admin", map[string]any{"roleIds": []int{seg}}).status; s != 200 {
+		t.Fatalf("salvataggio senza modifiche: %d", s)
+	}
+	if got := source(); got != "sso" {
+		t.Errorf("senza modifiche resta %v", got)
+	}
+	e.do(t, "PUT", "/api/users/2/access-roles", "admin", map[string]any{"roleIds": []int{}})
+	e.do(t, "PUT", "/api/users/2/access-roles", "admin", map[string]any{"roleIds": []int{seg}})
+	if got := source(); got != "manual" {
+		t.Errorf("tolto e riassegnato a mano: %v", got)
+	}
+}
