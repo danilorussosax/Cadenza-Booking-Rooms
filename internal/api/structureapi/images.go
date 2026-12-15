@@ -13,8 +13,8 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
-	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/booking/checkin"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/storage/imaging"
@@ -70,7 +70,7 @@ func registerImages(mux Mux, deps Deps) {
 	if deps.CheckIn != nil {
 		im.grace = deps.CheckIn.GraceMinutes
 	}
-	adminOnly := auth.RequireRole(auth.RoleAdmin)
+	adminOnly := access.Require(access.StructureManage)
 	admin := func(pattern string, fn apierror.HandlerFunc) {
 		mux.Handle(pattern, deps.Authenticate(adminOnly(requireIdentity(fn))))
 	}

@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
@@ -69,7 +70,7 @@ func (rt Routes) Authed(pattern string, fn apierror.HandlerFunc) {
 // Admin monta una rotta riservata agli admin approvati
 // (authenticate + requireRole('admin') della 1.x, più lo stato approved).
 func (rt Routes) Admin(pattern string, fn apierror.HandlerFunc) {
-	rt.mux.Handle(pattern, rt.authenticate(auth.RequireRole(auth.RoleAdmin)(requireIdentity(approvedAdmin(fn)))))
+	rt.mux.Handle(pattern, rt.authenticate(access.Require(access.SettingsSystem)(requireIdentity(approvedAdmin(fn)))))
 }
 
 // requireIdentity è una seconda difesa dietro Authenticate.

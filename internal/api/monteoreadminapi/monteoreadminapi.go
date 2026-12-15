@@ -80,6 +80,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
@@ -135,7 +136,7 @@ func Register(mux Mux, deps Deps) {
 		if archived {
 			next = h.rejectArchivedYear(fn)
 		}
-		chain := moduleGuard(deps.Authenticate(auth.RequireRole(auth.RoleAdmin)(requireApprovedAdmin(next))))
+		chain := moduleGuard(deps.Authenticate(access.Require(access.MonteOreApprove)(requireApprovedAdmin(next))))
 		mux.Handle(method+" "+base+path, chain)
 	}
 

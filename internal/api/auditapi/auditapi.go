@@ -32,9 +32,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/audit"
-	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
@@ -72,7 +72,7 @@ func Register(mux Mux, deps Deps) {
 		panic("auditapi: Deps.Authenticate obbligatorio")
 	}
 	admin := func(fn apierror.HandlerFunc) http.Handler {
-		return deps.Authenticate(auth.RequireRole(auth.RoleAdmin)(fn))
+		return deps.Authenticate(access.Require(access.AuditView)(fn))
 	}
 	for _, p := range []string{"GET /api/admin/audit-log", "GET /api/admin/audit-log/{$}"} {
 		mux.Handle(p, admin(listEntries))

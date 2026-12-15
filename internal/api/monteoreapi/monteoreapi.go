@@ -73,6 +73,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/monteore"
@@ -122,7 +123,7 @@ func Register(mux Mux, deps Deps) {
 	// teacher: in più requireApproved e requireTeacher.
 	teacher := func(pattern string, fn apierror.HandlerFunc) {
 		mux.Handle(pattern, moduleGuard(deps.Authenticate(requireApproved(
-			auth.RequireRole(auth.RoleDocente, auth.RoleAdmin)(fn)))))
+			access.Require(access.MonteOrePropose)(fn)))))
 	}
 
 	teacher("GET /api/monte-ore/me/threshold", h.threshold)

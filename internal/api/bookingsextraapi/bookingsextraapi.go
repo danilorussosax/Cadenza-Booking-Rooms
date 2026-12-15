@@ -57,6 +57,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
@@ -165,7 +166,7 @@ func Register(mux Mux, deps Deps) {
 		}
 		return deps.Authenticate(next)
 	}
-	adminOnly := auth.RequireRole(auth.RoleAdmin)
+	adminOnly := access.Require(access.BookingsManage)
 
 	mux.Handle("POST /api/bookings/{id}/checkin", chain(h.checkIn))
 	mux.Handle("GET /api/bookings/checkin-candidates", chain(h.checkInCandidates))

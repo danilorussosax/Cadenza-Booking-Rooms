@@ -62,6 +62,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/api/configkit"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
@@ -123,7 +124,7 @@ func Register(mux Mux, deps Deps) {
 		mux.Handle(pattern, ModuleGuard(deps.Authenticate(auth.RequireApproved(fn))))
 	}
 	admin := func(pattern string, fn apierror.HandlerFunc) {
-		mux.Handle(pattern, ModuleGuard(deps.Authenticate(auth.RequireRole(auth.RoleAdmin)(fn))))
+		mux.Handle(pattern, ModuleGuard(deps.Authenticate(access.Require(access.LoansManage)(fn))))
 	}
 
 	authed("GET /api/instruments", h.listInstruments)

@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
-	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/jsonx"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/tenancy"
@@ -49,7 +49,7 @@ import (
 // registerExtra monta le rotte di questo file e di csv.go.
 func registerExtra(mux Mux, deps Deps) {
 	x := &extra{clientIP: deps.ClientIP}
-	adminOnly := auth.RequireRole(auth.RoleAdmin)
+	adminOnly := access.Require(access.StructureManage)
 	admin := func(pattern string, fn apierror.HandlerFunc) {
 		mux.Handle(pattern, deps.Authenticate(adminOnly(requireIdentity(fn))))
 	}

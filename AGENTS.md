@@ -77,6 +77,7 @@ The pre-commit hook runs `lint-staged` (prettier + eslint fix on staged) and `gi
 - **Config** (`lib/config.js`): read once at startup. Tuning keys follow one policy: variable absent or empty → default; present but invalid (non-numeric, out of bounds, malformed duration) → `ConfigError`, startup fails. Never add a silent fallback. Secrets, SMTP/OAuth and DB/pool settings live outside this module.
 - **Institutional time** (`lib/institutionTime.js`): day/hour/week calculations use `INSTITUTION_TZ` (default `Europe/Rome`), not the process timezone. `lib/institutionTimeBoot.js` aligns it to `Institute.timezone` at boot.
 - **Errors** (`lib/domainError.js`): `throw domainError(code, message, { status, ... })`; the central handler in `app.js` renders `{ error, code, details, fields }`. Every new `code` needs an `errors.code.<CODE>` key in the locale files (or an entry in `lib/errorCodes.js`); `tests/unit/errorCodesCatalog.test.js` enforces it.
+- **Authorization in the Go backend (2.0)**: routes declare a permission with `access.Require(access.<Perm>)` (`internal/access`, ADR in `docs/v2/ADR-001-permessi.md`); never call `auth.RequireRole` outside `internal/auth` and `internal/access` (`guard_test.go` fails otherwise).
 - **Deep modules** (booking/loan lifecycle, Monte Ore workflow, job runner, check-in policy, access): see `docs/ARCHITECTURE.md` § «Moduli profondi». Routes stay thin HTTP adapters: put domain logic in those modules, not in routes.
 
 ### Database

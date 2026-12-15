@@ -1,0 +1,162 @@
+package access_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"testing"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
+)
+
+// sito è un punto di montaggio di auth.RequireRole come era prima della fase
+// 0 (ADR-001): il permesso che oggi lo sostituisce e i ruoli che ammetteva.
+type sito struct {
+	nome     string
+	perm     access.Perm
+	vecchi   []string
+	soloAdmn bool
+}
+
+// siti elenca i 12 punti di montaggio sostituiti, con i ruoli di allora.
+var siti = []sito{
+	{"bookingsapi adminOnly", access.BookingsManage, []string{auth.RoleAdmin}, true},
+	{"bookingsextraapi adminOnly", access.BookingsManage, []string{auth.RoleAdmin}, true},
+	{"loansapi admin", access.LoansManage, []string{auth.RoleAdmin}, true},
+	{"usersapi admin", access.UsersManage, []string{auth.RoleAdmin}, true},
+	{"auditapi admin", access.AuditView, []string{auth.RoleAdmin}, true},
+	{"monteoreadminapi route", access.MonteOreApprove, []string{auth.RoleAdmin}, true},
+	{"monteoreapi teacher", access.MonteOrePropose, []string{auth.RoleDocente, auth.RoleAdmin}, false},
+	{"structureapi write", access.StructureManage, []string{auth.RoleAdmin}, true},
+	{"structureapi images", access.StructureManage, []string{auth.RoleAdmin}, true},
+	{"structureapi reads_extra", access.StructureManage, []string{auth.RoleAdmin}, true},
+	{"configkit Routes.Admin", access.SettingsSystem, []string{auth.RoleAdmin}, true},
+}
+
+type risposta struct {
+	status int
+	body   string
+	passo  bool
+}
+
+// esegui passa una richiesta dal middleware, con o senza identità.
+func esegui(mw func(http.Handler) http.Handler, u *auth.User) risposta {
+	passo := false
+	h := mw(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		passo = true
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	r := httptest.NewRequest(http.MethodGet, "/x", nil)
+	if u != nil {
+		r = r.WithContext(auth.ContextWithIdentity(r.Context(), auth.Identity{User: *u}))
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return risposta{w.Code, w.Body.String(), passo}
+}
+
+// utenti copre ogni ruolo per ogni stato, più l'assenza di identità (nil).
+func utenti() map[string]*auth.User {
+	out := map[string]*auth.User{"anonimo": nil}
+	for _, role := range []string{auth.RoleAdmin, auth.RoleDocente, auth.RoleStudente} {
+		for _, st := range []string{auth.StatusApproved, auth.StatusPending, auth.StatusRejected} {
+			out[role+"/"+st] = &auth.User{ID: 1, Role: role, Status: st, IsActive: true}
+		}
+	}
+	return out
+}
+
+// TestEquivalenzaConRequireRole è il cuore della fase 0: per ogni punto di
+// montaggio e per ogni utente, access.Require dà la stessa risposta che dava
+// auth.RequireRole (stato HTTP, corpo, passaggio all'handler).
+func TestEquivalenzaConRequireRole(t *testing.T) {
+	for _, s := range siti {
+		for nome, u := range utenti() {
+			t.Run(s.nome+"/"+nome, func(t *testing.T) {
+				vecchio := esegui(auth.RequireRole(s.vecchi...), u)
+				nuovo := esegui(access.Require(s.perm), u)
+				if vecchio != nuovo {
+					t.Fatalf("access.Require(%s) = %+v, RequireRole%v = %+v", s.perm, nuovo, s.vecchi, vecchio)
+				}
+			})
+		}
+	}
+}
+
+// TestCanCoerenteConRequire: Can e Require non possono mai divergere
+// sull'accesso, per nessun ruolo e stato.
+func TestCanCoerenteConRequire(t *testing.T) {
+	for _, p := range access.Catalog() {
+		for nome, u := range utenti() {
+			if u == nil {
+				continue
+			}
+			passa := esegui(access.Require(p), u).passo
+			if got := access.Can(*u, p); got != passa {
+				t.Errorf("%s per %s: Can=%v ma Require passa=%v", p, nome, got, passa)
+			}
+		}
+	}
+}
+
+// TestSoloAdminDoveServe: dove prima ammetteva solo admin, un docente e uno
+// studente non passano e un admin non approvato nemmeno.
+func TestSoloAdminDoveServe(t *testing.T) {
+	for _, s := range siti {
+		if !s.soloAdmn {
+			continue
+		}
+		for _, role := range []string{auth.RoleDocente, auth.RoleStudente} {
+			if esegui(access.Require(s.perm), &auth.User{Role: role, Status: auth.StatusApproved}).passo {
+				t.Errorf("%s: %s non dovrebbe passare", s.nome, role)
+			}
+		}
+		for _, st := range []string{auth.StatusPending, auth.StatusRejected} {
+			if esegui(access.Require(s.perm), &auth.User{Role: auth.RoleAdmin, Status: st}).passo {
+				t.Errorf("%s: un admin %s non dovrebbe passare", s.nome, st)
+			}
+		}
+	}
+}
+
+func TestCatalogoCoerente(t *testing.T) {
+	visti := map[access.Perm]bool{}
+	for _, p := range access.Catalog() {
+		if visti[p] {
+			t.Errorf("permesso duplicato: %s", p)
+		}
+		visti[p] = true
+		if len(access.RolesFor(p)) == 0 {
+			t.Errorf("%s non ha nessun ruolo: Require andrebbe in panic", p)
+		}
+		if !slices.Contains(access.RolesFor(p), auth.RoleAdmin) {
+			t.Errorf("%s: l'admin deve avere ogni permesso del catalogo", p)
+		}
+	}
+	// Ogni permesso usato dai siti è nel catalogo.
+	for _, s := range siti {
+		if !visti[s.perm] {
+			t.Errorf("%s usa %s, che non è nel catalogo", s.nome, s.perm)
+		}
+	}
+}
+
+func TestRolesForOrdineStabile(t *testing.T) {
+	want := []string{auth.RoleAdmin, auth.RoleDocente}
+	if got := access.RolesFor(access.MonteOrePropose); !slices.Equal(got, want) {
+		t.Fatalf("RolesFor(MonteOrePropose) = %v, voglio %v", got, want)
+	}
+	if got := access.RolesFor("non.esiste"); len(got) != 0 {
+		t.Fatalf("RolesFor di un permesso sconosciuto = %v, voglio vuoto", got)
+	}
+}
+
+func TestRequirePermessoSconosciutoPanic(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Require con un permesso fuori dal catalogo deve andare in panic")
+		}
+	}()
+	access.Require("non.esiste")
+}

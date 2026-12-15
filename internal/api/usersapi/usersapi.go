@@ -80,6 +80,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/apierror"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/reqctx"
@@ -179,7 +180,7 @@ func Register(mux Mux, deps Deps) {
 	}
 
 	admin := func(pattern string, fn apierror.HandlerFunc) {
-		mux.Handle(pattern, deps.Authenticate(auth.RequireRole(auth.RoleAdmin)(requireIdentity(fn))))
+		mux.Handle(pattern, deps.Authenticate(access.Require(access.UsersManage)(requireIdentity(fn))))
 	}
 
 	admin("GET /api/users/export.csv", h.exportCSV)
