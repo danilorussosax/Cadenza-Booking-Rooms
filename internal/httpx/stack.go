@@ -24,6 +24,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
+	"sync"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -222,6 +224,10 @@ func (s *Stack) acquireFailed(w http.ResponseWriter, r *http.Request, t tenancy.
 type Router struct {
 	mux   *http.ServeMux
 	stack *Stack
+	// patterns sono i pattern montati tramite il Router (Platform, Public,
+	// Authenticated, Tenant): servono ai test che verificano le rotte.
+	mu       sync.Mutex
+	patterns []string
 	// web e webAccepts: interfaccia web per le richieste senza rotta (Web).
 	web        http.Handler
 	webAccepts func(*http.Request) bool
@@ -236,16 +242,37 @@ func NewRouter(s *Stack) *Router {
 }
 
 // Platform monta h senza tenant né autenticazione (sonde operative).
-func (rt *Router) Platform(pattern string, h http.Handler) { rt.mux.Handle(pattern, h) }
+func (rt *Router) Platform(pattern string, h http.Handler) {
+	rt.record(pattern)
+	rt.mux.Handle(pattern, h)
+}
 
 // Public monta h con tenant e DB, senza autenticazione.
 func (rt *Router) Public(pattern string, h http.Handler) {
+	rt.record(pattern)
 	rt.mux.Handle(pattern, rt.stack.Public(h))
 }
 
 // Authenticated monta h con tenant, DB e autenticazione.
 func (rt *Router) Authenticated(pattern string, h http.Handler) {
+	rt.record(pattern)
 	rt.mux.Handle(pattern, rt.stack.Authenticated(h))
+}
+
+// record ricorda un pattern montato.
+func (rt *Router) record(pattern string) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	rt.patterns = append(rt.patterns, pattern)
+}
+
+// Patterns restituisce i pattern montati tramite Platform, Public,
+// Authenticated e Tenant, in ordine di registrazione. Le rotte montate
+// direttamente su Mux() non compaiono: per questo il core non le usa.
+func (rt *Router) Patterns() []string {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	return slices.Clone(rt.patterns)
 }
 
 // Mux restituisce il mux sottostante, per le funzioni Register degli altri
