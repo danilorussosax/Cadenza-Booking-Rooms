@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
@@ -326,7 +327,7 @@ func (s *Service) generateFromPatterns(ctx context.Context, tx pgx.Tx, plan *Pla
 			}
 		}
 	}
-	admin := actor.Role == auth.RoleAdmin
+	admin := actor.Role == auth.RoleAdmin || access.Can(actor, access.MonteOreApprove)
 	check := checkOpts{
 		bypass:         Bypass{Quotas: admin, Advance: admin, Duration: admin, PastDates: includePast},
 		noTeacherCheck: true,

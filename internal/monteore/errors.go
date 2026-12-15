@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 )
 
 // Codici d'errore del Monte Ore (gli stessi della 1.x).
@@ -136,4 +138,16 @@ func mapDBError(err error) error {
 		return newError(400, "CHECK_VIOLATION", "Dati non validi per i vincoli applicati")
 	}
 	return err
+}
+
+const msgSelfApproval = "Non puoi decidere il tuo stesso piano: serve un altro responsabile del Monte Ore"
+
+// notOwnPlan è la regola 2 dell'ADR-001: nessuno approva, rifiuta o rettifica
+// il proprio piano, nemmeno se ha il permesso (il Direttore può anche
+// insegnare). userID è il docente titolare del piano.
+func notOwnPlan(userID int32, actor auth.User) error {
+	if int64(userID) == actor.ID {
+		return newError(403, CodeForbidden, msgSelfApproval)
+	}
+	return nil
 }

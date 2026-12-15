@@ -130,3 +130,32 @@ func TestIntegrazioneApprovazioneConcorrente(t *testing.T) {
 		t.Fatalf("prenotazioni confermate = %d, want 8 (nessun doppione)", c)
 	}
 }
+
+// TestIntegrazioneNessunoDecideIlProprioPiano è la regola 2 dell'ADR-001: chi
+// ha monteore.approve non approva né rifiuta il piano di cui è titolare;
+// un altro responsabile sì, anche senza essere admin.
+func TestIntegrazioneNessunoDecideIlProprioPiano(t *testing.T) {
+	e, y := submittedPlan(t)
+	ctx := context.Background()
+	e.now = at(time.Date(y.Y, 10, 15, 0, 0, 0, 0, time.UTC), 10, 0)
+	// Il piano 1 è del docente 2, che qui è anche delegato della direzione.
+	titolare := auth.User{ID: 2, Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"monteore.approve"}}
+	if _, err := e.svc.Approve(ctx, e.pool, 1, titolare, raw([]any{map[string]any{"slotId": 2, "roomId": 2}})); err == nil {
+		t.Fatal("il titolare ha approvato il proprio piano")
+	} else if me, ok := monteore.AsError(err); !ok || me.Status != 403 || me.Code != monteore.CodeForbidden {
+		t.Fatalf("approvazione del proprio piano: %v", err)
+	}
+	if _, err := e.svc.Reject(ctx, e.pool, 1, titolare, nil); err == nil {
+		t.Fatal("il titolare ha rifiutato il proprio piano")
+	}
+	var status string
+	if err := e.pool.QueryRow(ctx, `SELECT status::text FROM monte_ore_proposals WHERE id = 1`).Scan(&status); err != nil || status != monteore.StatusSubmitted {
+		t.Fatalf("stato dopo i rifiuti = %q, %v", status, err)
+	}
+	// Un delegato che non è admin e non è il titolare approva.
+	delegato := auth.User{ID: 1, Role: auth.RoleDocente, Status: auth.StatusApproved, Perms: []string{"monteore.approve"}}
+	p, err := e.svc.Approve(ctx, e.pool, 1, delegato, raw([]any{map[string]any{"slotId": 2, "roomId": 2}}))
+	if err != nil || p.Status != monteore.StatusGenerated {
+		t.Fatalf("il delegato approva: %v %+v", err, p)
+	}
+}

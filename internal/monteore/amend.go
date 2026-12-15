@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/access"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/auth"
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
@@ -367,8 +368,11 @@ func (s *Service) decideAmendment(ctx context.Context, db DB, proposalID int64, 
 			return err
 		}
 		p := &plan.Proposal
-		if o.administrative && !actor.IsAdmin() {
+		if o.administrative && !access.Can(actor, access.MonteOreApprove) {
 			return newError(403, CodeForbidden, "Non autorizzato")
+		}
+		if err := notOwnPlan(p.UserId, actor); err != nil {
+			return err
 		}
 		if o.administrative && (jsLength(o.operations) == 0 || !jsTrimmedNonEmpty(o.reason)) {
 			return fail("Inserisci modifiche e motivazione della rivalidazione")

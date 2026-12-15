@@ -228,9 +228,10 @@ func identity(r *http.Request) auth.User {
 	return id.User
 }
 
-// isAdmin: ruolo admin e account approvato.
+// isAdmin: chi può decidere il Monte Ore (admin approvato o ruolo con
+// monteore.approve): vede tutti gli anni accademici.
 func isAdmin(u auth.User) bool {
-	return u.Role == auth.RoleAdmin && u.Status == auth.StatusApproved
+	return access.Can(u, access.MonteOreApprove)
 }
 
 // ---------------------------------------------------------------------------

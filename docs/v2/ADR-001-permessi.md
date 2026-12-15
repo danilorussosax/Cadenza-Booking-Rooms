@@ -1,6 +1,6 @@
 # ADR-001: permessi granulari e ruoli configurabili
 
-**Stato:** accettato (fase 0 in corso) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
+**Stato:** accettato (fasi 0 e 1 fatte; la 2 e la 3 restano) · **Data:** 2026-12-15 · **Decisori:** il titolare del progetto
 
 Riguarda solo la 2.0 (`rewrite/go-v2`). La 1.x riceve soltanto correzioni di sicurezza e non cambia.
 
@@ -174,3 +174,37 @@ Nella fase 0 l'`admin` ha anche `monteore.propose` perché oggi `RequireRole(doc
 | 2FA obbligatorio anche per la Segreteria?                 | sì                                                       |
 | Il Delegato vede l'audit?                                 | sì                                                       |
 | La Segreteria gestisce `structure.manage`?                | da decidere con la segreteria                            |
+
+## Stato di avanzamento
+
+### Fase 0 (fatta)
+
+`internal/access` con catalogo e tabella ruolo → permessi; i 12 punti di `auth.RequireRole` passano a `access.Require`; test di equivalenza con `RequireRole` e test che vieta `RequireRole` fuori da `auth` e `access`.
+
+### Fase 1 (fatta)
+
+| Cosa                                                                                                                                                                                 | Dove                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Tabelle `access_roles`, `access_role_perms`, `access_user_roles` e ruoli di sistema Segreteria e Delegato                                                                            | migrazione `00004_ruoli_permessi.sql`                 |
+| I permessi dei ruoli assegnati arrivano in `auth.User.Perms` a ogni richiesta (non stanno nel JWT: la revoca vale subito)                                                            | `authstore`, `access.Can`                             |
+| API dei ruoli e della loro assegnazione                                                                                                                                              | `internal/api/accessapi`                              |
+| Regola 1, nessuno oltre il proprio livello: `MayManage` e `CanGrant`, applicati a modifica, approvazione, eliminazione, operazioni in blocco, import, creazione e riallineamento SSO | `access`, `usersapi/level.go`                         |
+| Regola 2, nessuno decide il proprio piano Monte Ore (approva, rifiuta, rettifica)                                                                                                    | `monteore/errors.go` (`notOwnPlan`)                   |
+| Regola 3, le lezioni con origine `monte_ore` le cambia solo chi ha `monteore.approve` (o il proprietario), anche in blocco                                                           | `lifecycle.MonteOreLocked`, `EnsureNotMonteOreLocked` |
+| Regola 4, nessuno cambia i propri ruoli; l'ultimo admin non si toglie (già in `usersapi`)                                                                                            | `accessapi`, `usersapi`                               |
+| Segreteria e Delegato gestiscono prenotazioni (`bookings.manage`) e prestiti (`loans.manage`)                                                                                        | ciclo di vita, letture, prestiti                      |
+| Il Delegato decide il Monte Ore (`monteore.approve`)                                                                                                                                 | `monteore`, `monteoreapi`                             |
+
+Il ruolo Amministratore piattaforma è il ruolo base `admin`, non una riga di `access_roles`. Segreteria e Delegato sono utenti con ruolo base `docente` e un ruolo configurabile; i ruoli di sistema si modificano ma non si eliminano.
+
+Scelte fatte sulle domande aperte (cambiabili): il Delegato assegna solo ruoli che non lo coprono per intero, quindi la Segreteria e non un altro Delegato; la Segreteria non ha `structure.manage`; il Delegato ha `audit.view`.
+
+**Non ancora fatto** (resta alle fasi 2 e 3, o da decidere):
+
+- il 2FA obbligatorio per chi ha permessi sensibili (regola 5);
+- `Granted()` in `/api/auth/me` e l'interfaccia di amministrazione dei ruoli (fase 2);
+- la copertura di tutte le rotte (serve un registro delle rotte nel `Router`);
+- `monteore.propose` «solo se docente»: l'admin lo conserva come nella 1.x;
+- l'unione dei permessi dei ruoli nel mapping SSO (fase 3);
+- `gdpr.export` e `gdpr.erase`: le rotte GDPR restano riservate all'admin;
+- i controlli `IsAdmin()` rimasti nel dominio che non riguardano prenotazioni, prestiti e Monte Ore (regole, quote, tipi di contratto, GDPR).

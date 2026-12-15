@@ -220,6 +220,9 @@ func (s *Service) Approve(ctx context.Context, db DB, proposalID int64, actor au
 			return err
 		}
 		p := &plan.Proposal
+		if err := notOwnPlan(p.UserId, actor); err != nil {
+			return err
+		}
 		if !IsApprovable(string(p.Status)) {
 			return failCode("Proposta non approvabile", CodeInvalidState)
 		}
@@ -315,6 +318,9 @@ func (s *Service) Reject(ctx context.Context, db DB, proposalID int64, actor aut
 		q := tenantdb.New(tx)
 		p, err := lockProposal(ctx, q, proposalID)
 		if err != nil {
+			return err
+		}
+		if err := notOwnPlan(p.UserId, actor); err != nil {
 			return err
 		}
 		if p.Status != tenantdb.EnumMonteOreProposalsStatusSubmitted {
