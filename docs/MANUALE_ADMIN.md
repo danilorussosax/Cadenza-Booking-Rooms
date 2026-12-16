@@ -25,7 +25,8 @@ lang: it
 - **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
 - **Importazioni**: Isidata ed Esse3 hanno una scheda **Importa anagrafica** nella pagina Utenti (§3.1).
 - **Ruoli e permessi per il personale** (§3.10): Segreteria e Delegato della direzione gestiscono parti del sistema senza essere amministratori. Il ruolo si assegna dalla pagina Utenti e può venire anche dai gruppi Google e Microsoft.
-- **Ripristino dei backup** (§12.4): si fa da riga di comando, a cura del personale tecnico, con il servizio attivo; non esiste più il riavvio del servizio dal pannello.
+- **Ripristino dei backup** (§12.4): nella 2.0 self-hosted lo esegue il personale tecnico da riga di comando, senza fermare il servizio; durante il ripristino l’istituto è sospeso.
+- **Posta** (§12.1–12.2): il test di invio usa la configurazione SMTP dell’istituto; verificare la connessione dalla Coda email non spedisce messaggi.
 - **Export Excel** (§12.4bis): resta facoltativo e si attiva sul server con il profilo dedicato.
 - Se aggiorni da una 1.x, i dati si portano con il backup della 1.x: lo fa il personale tecnico.
 
@@ -1668,12 +1669,14 @@ Tabella con **File**, **Creato**, **Dimensione** e le azioni:
 - 📥 **Scarica** — scarica l'archivio del backup
 - 🗑 **Elimina** (con conferma)
 
+Nella 2.0 l’archivio include normalmente il database e i file caricati, come loghi e foto. Se il personale tecnico ha escluso i file dai backup, questi vanno conservati a parte. Il backup automatico è impostato alle 02:30 per default e Cadenza verifica gli archivi generati.
+
 Nella barra in alto trovi **Backup adesso** e **Carica backup esterno**.
 
 - **Backup adesso**: se è già in corso un backup, attendi che termini e riprova. Non parte una seconda operazione.
 - **Carica backup esterno**: seleziona un archivio `.tar.gz` creato da Cadenza. Se il file è illeggibile o contiene elementi non ammessi, il caricamento viene rifiutato. Usa una copia integra generata dall’applicazione.
 
-> **Ripristino**: dalla 1.20 il ripristino **non si fa più dal pannello**. Il pulsante **Ripristina** è ancora visibile, ma risponde che il ripristino va fatto dal server. Lo esegue il personale tecnico con il comando `docker compose run --rm cli restore <file>`, anche per un backup caricato dall'esterno; con `-verifica` controlla l'archivio senza toccare nulla. Durante il ripristino l'istituto è sospeso per qualche decina di secondi (risponde «servizio non disponibile»), poi database e file caricati tornano insieme. Il backup automatico parte ogni notte alle 02:30 e, dopo ogni backup, il sistema ne verifica l'integrità. Il riavvio del servizio dal pannello non esiste più: non serve per i backup né per le impostazioni, che valgono subito.
+> **Ripristino**: non parte dal pannello. Comunica al personale tecnico il nome e la data del backup e concorda una finestra di manutenzione. In **2.0 self-hosted** il tecnico usa `docker compose run --rm cli restore <file>`; l’opzione `-verifica` controlla l’archivio senza ripristinarlo. Durante il ripristino l’istituto è temporaneamente indisponibile anche se il servizio resta attivo. Cadenza salva lo stato attuale prima di sostituire i dati e, se inclusi, i file caricati. Sulle vecchie installazioni 1.x il ripristino richiede di fermare il servizio. Nella 2.0 non c’è un comando per riavviare il servizio dal pannello.
 
 ### 12.4bis Servizi → Export Excel (business continuity)
 
@@ -1907,7 +1910,7 @@ URL: `/admin/ops` — voce di sidebar **Stato sistema**.
 
 È la pagina da aprire per prima quando «qualcosa non va»: riassume lo stato del server e si aggiorna da sola ogni 10 secondi (oppure con **Aggiorna**). Le card sono:
 
-- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, ambiente di esecuzione (Runtime).
+- **VPS** — CPU, RAM, disco, da quanto tempo sono accesi la macchina e il processo, ambiente di esecuzione (Runtime: Go nella 2.0, Node nella 1.x).
 - **Database** — connessioni (attive, inattive, ferme in una transazione, con l'avviso «Possibile lock»), dimensione del database e tabelle con più righe.
 - **Coda email** — email in attesa, fallite, inviate e da rivedere (vedi §12.2).
 - **Backup** — ultimo backup, dimensione e numero di backup presenti (vedi §12.4).
