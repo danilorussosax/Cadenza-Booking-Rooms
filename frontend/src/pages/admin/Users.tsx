@@ -16,7 +16,7 @@ import { SsoTabContent } from './users/SsoTabContent';
 import { Esse3ImportCard, IsidataImportCard } from './users/SsoImportCards';
 
 const TRIGGER_CLASS =
-  'group flex h-auto flex-col items-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm';
+  'group flex h-auto flex-col items-start justify-start gap-1 whitespace-normal rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm';
 
 // Classi statiche (Tailwind non vede quelle costruite a runtime).
 const GRID_COLS: Record<number, string> = {
@@ -74,7 +74,7 @@ export default function AdminUsers() {
 
       <Tabs value={shownTab} onValueChange={handleTabChange}>
         <TabsList
-          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${GRID_COLS[visibleTabs.length] ?? ''}`}
+          className={`grid h-auto w-full grid-cols-1 items-stretch gap-2 bg-transparent p-0 ${GRID_COLS[visibleTabs.length] ?? ''}`}
         >
           {/* Ruoli e permessi è la prima scheda (ADR-001): chi può assegnare i ruoli la vede. */}
           {canRoles && (

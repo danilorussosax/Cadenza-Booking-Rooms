@@ -77,13 +77,13 @@ export default function AdminBookingsManagement() {
 
       <Tabs value={tab} onValueChange={handleTabChange}>
         <TabsList
-          className={`grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 ${canSettings ? 'sm:grid-cols-3' : ''}`}
+          className={`grid h-auto w-full grid-cols-1 items-stretch gap-2 bg-transparent p-0 ${canSettings ? 'sm:grid-cols-3' : ''}`}
         >
           {canSettings && (
             <>
               <TabsTrigger
                 value="rules"
-                className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+                className="group flex h-auto flex-col items-start justify-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
               >
                 <div className="flex items-center gap-2">
                   <Scale className="h-5 w-5 text-amber-600 dark:text-amber-400" />
@@ -95,7 +95,7 @@ export default function AdminBookingsManagement() {
               </TabsTrigger>
               <TabsTrigger
                 value="booking-types"
-                className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+                className="group flex h-auto flex-col items-start justify-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
               >
                 <div className="flex items-center gap-2">
                   <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -109,7 +109,7 @@ export default function AdminBookingsManagement() {
           )}
           <TabsTrigger
             value="approvals"
-            className="group flex h-auto flex-col items-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
+            className="group flex h-auto flex-col items-start justify-start gap-1 rounded-lg border border-border bg-card p-4 text-left shadow-xs hover:bg-accent data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-sm"
           >
             <div className="flex w-full items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
