@@ -39,7 +39,7 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@sentry/node": "^11.27.0",
+    "@sentry/node": "^11.28.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "csv-stringify": "^6.9.0",
@@ -50,7 +50,7 @@
     "express-rate-limit": "^8.7.2",
     "express-validator": "^7.1.0",
     "helmet": "^9.0.0",
-    "ics": "^3.12.0",
+    "ics": "^3.13.3",
     "ipaddr.js": "^2.5.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
