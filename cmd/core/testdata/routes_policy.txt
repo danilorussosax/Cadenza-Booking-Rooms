@@ -101,6 +101,8 @@ GET /api/auth/permissions	auth
 GET /api/auth/providers	public
 GET /api/auth/reset-password/{token}/validate	public
 GET /api/auth/reset-password/{token}/validate/	public
+GET /api/auth/uscita	public
+GET /api/auth/uscita.js	public
 GET /api/booking-types	auth
 GET /api/bookings	auth
 GET /api/bookings/availability/{roomId}	auth
