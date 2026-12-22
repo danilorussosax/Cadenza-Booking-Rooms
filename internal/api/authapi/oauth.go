@@ -639,7 +639,8 @@ func (o *oauthHandler) findOrCreateUser(ctx context.Context, q *tenantdb.Queries
 
 // syncUser replica syncExistingOAuthUser: collega l'ID del provider,
 // aggiorna l'istantanea dei gruppi (se letti) e allinea il ruolo a quello
-// mappato (in attesa → approvato; mai toccato "rejected"). Senza ruolo
+// mappato (in attesa → approvato, anche quando il ruolo è già quello
+// mappato; mai toccato "rejected"). Senza ruolo
 // mappato ruolo e stato restano com'erano. Anti-lockout (1d995a2 della
 // 1.x): se togliere il ruolo admin lascerebbe l'istituto senza admin attivi
 // e approvati, il ruolo resta admin e il login prosegue; stesso lock
@@ -689,6 +690,14 @@ func (o *oauthHandler) syncUser(ctx context.Context, q *tenantdb.Queries, u tena
 			}
 			changed = true
 		}
+	}
+	// Ruolo mappato uguale a quello che ha già (es. docente in attesa che
+	// sta nell'UO o nel gruppo dei docenti): la regola lo riconosce, quindi
+	// in attesa → approvato anche se il ruolo non cambia.
+	if mapped != "" && string(u.Role) == mapped && u.Status == tenantdb.EnumUsersStatusPending {
+		slog.Default().InfoContext(ctx, "OAuth: utente in attesa approvato dal gruppo", "userId", u.ID, "role", mapped)
+		next.Status = tenantdb.EnumUsersStatusApproved
+		changed = true
 	}
 	if !changed {
 		return u, nil

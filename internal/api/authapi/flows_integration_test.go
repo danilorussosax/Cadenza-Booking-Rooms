@@ -898,6 +898,17 @@ func TestIntegrazioneOAuthMicrosoftGruppi(t *testing.T) {
 		t.Errorf("allineamento: %+v ruolo=%s stato=%s gruppi=%s", c, u.Role, u.Status, u.M365Groups)
 	}
 
+	// Docente in attesa nel gruppo dei docenti: il ruolo non cambia, ma la
+	// regola lo riconosce e lo approva.
+	f.idp.next = idpUser{sub: "ms-sub-4"}
+	f.graph.users["at-ms-sub-4"] = oauth.GraphUser{ID: "oid-4", Mail: "pendingdoc@test.local"}
+	f.graph.groups["at-ms-sub-4"] = []string{"Corpo Docente"}
+	c, _ = f.oauthToken(f.oauthLogin("microsoft"))
+	u = f.user("pendingDoc")
+	if c.UserID != int64(f.ids["pendingDoc"]) || u.Role != "docente" || u.Status != "approved" {
+		t.Errorf("docente in attesa: %+v ruolo=%s stato=%s", c, u.Role, u.Status)
+	}
+
 	// Graph irraggiungibile: accesso senza gate (ruolo e gruppi invariati).
 	f.graph.fail = true
 	f.idp.next = idpUser{sub: "ms-sub-3"}
