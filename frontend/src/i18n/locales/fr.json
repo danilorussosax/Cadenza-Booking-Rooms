@@ -149,8 +149,9 @@
       "no_account": "Vous n'avez pas de compte ?",
       "forgot_password": "Mot de passe oublié ?",
       "back_to_options": "Retour aux options",
-      "continue_google": "Continuer avec Google",
-      "continue_microsoft": "Continuer avec Microsoft",
+      "institutional": "Se connecter avec le compte du Conservatoire",
+      "institutional_provider": "Compte du Conservatoire ({{provider}})",
+      "no_institutional_account": "Pas de compte institutionnel ?",
       "resend_setup_link": "Renvoyer le lien de bienvenue",
       "setup_link_resent": "Si l’adresse e-mail est enregistrée, nous avons envoyé un nouveau lien de premier accès. Consultez votre boîte de réception."
     },

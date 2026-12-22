@@ -77,13 +77,12 @@ URL: `https://cadenza.tuoconservatorio.it/login` (l'URL esatto dipende dall'isti
 
 ![Schermata di login: Google, Microsoft, email o registrazione](screenshots/login.png)
 
-Nella pagina «Accesso richiesto» hai tre modi per entrare:
+Nella pagina «Accesso richiesto» hai due modi per entrare:
 
-| Metodo                       | Quando usarlo                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| **«Accedi con email»**       | Account creato dalla Segreteria, oppure account che ti sei registrato da te.  |
-| **«Continua con Google»**    | Se il Conservatorio ha attivato l'accesso con Google.                         |
-| **«Continua con Microsoft»** | Se il Conservatorio ha attivato l'accesso con Microsoft (account d'istituto). |
+| Metodo                                       | Quando usarlo                                                                                                                                                                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **«Accedi con l'account del Conservatorio»** | Il pulsante blu in evidenza, se il Conservatorio ha attivato l'accesso con Google o Microsoft: entri con l'email istituzionale che ti ha dato il Conservatorio. Se sono attivi entrambi, il pulsante dice quale: «Account del Conservatorio (Google)» o «(Microsoft)». |
+| **«Accedi con email»**                       | Account creato dalla Segreteria, oppure account che ti sei registrato da te. Con l'accesso istituzionale attivo lo trovi sotto, dopo «Non hai un account istituzionale?», accanto a «Registrati».                                                                      |
 
 «Accedi con email» apre il modulo con email e password:
 

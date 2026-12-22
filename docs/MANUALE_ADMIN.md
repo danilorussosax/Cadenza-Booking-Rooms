@@ -296,7 +296,7 @@ Accendendo un interruttore compare la configurazione di quel provider, e solo di
 
 - **Spento** — il pulsante non compare nella pagina di login.
 - **Da completare** — acceso, ma mancano le credenziali: il pulsante non compare ancora.
-- **Attivo** — acceso e configurato: nella pagina di login e di registrazione compare il pulsante «Continua con Google» o «Continua con Microsoft».
+- **Attivo** — acceso e configurato: nella pagina di login e di registrazione compare il pulsante in evidenza «Accedi con l\x27account del Conservatorio» (con entrambi i provider attivi: «Account del Conservatorio (Google)» e «(Microsoft)»); email e registrazione passano sotto, come link secondari.
 
 Nella card del provider trovi:
 

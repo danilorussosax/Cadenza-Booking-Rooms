@@ -149,8 +149,9 @@
       "no_account": "Sie haben noch kein Konto?",
       "forgot_password": "Passwort vergessen?",
       "back_to_options": "Zurück zu den Optionen",
-      "continue_google": "Mit Google fortfahren",
-      "continue_microsoft": "Mit Microsoft fortfahren",
+      "institutional": "Mit dem Konto des Konservatoriums anmelden",
+      "institutional_provider": "Konto des Konservatoriums ({{provider}})",
+      "no_institutional_account": "Kein institutionelles Konto?",
       "resend_setup_link": "Willkommenslink erneut senden",
       "setup_link_resent": "Wenn die E-Mail-Adresse registriert ist, haben wir einen neuen Link für den ersten Zugang gesendet. Prüfe dein Postfach."
     },

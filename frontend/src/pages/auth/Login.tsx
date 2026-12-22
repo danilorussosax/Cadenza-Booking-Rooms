@@ -337,51 +337,82 @@ function ChoicesView({
         <p className="text-sm text-muted-foreground">{t('auth.login.subtitle_choices')}</p>
       </div>
 
-      {/* Accessi esterni: solo i provider attivi e configurati dall'admin */}
-      {providers.any && (
+      {providers.any ? (
         <>
+          {/* Accesso istituzionale in evidenza: solo i provider attivi e
+              configurati dall'admin. Con un solo provider il testo non lo
+              nomina (l'icona basta); con entrambi lo aggiunge per distinguerli. */}
           <div className="space-y-2">
             {providers.google && (
-              <Button asChild variant="outline" className="h-11 w-full justify-center">
+              <Button asChild className="h-11 w-full justify-center">
                 <a href="/api/auth/google" onClick={rememberOAuthReturn}>
-                  <GoogleIcon />
-                  <span>{t('auth.login.continue_google')}</span>
+                  <ProviderBadge>
+                    <GoogleIcon />
+                  </ProviderBadge>
+                  <span>
+                    {providers.microsoft
+                      ? t('auth.login.institutional_provider', { provider: 'Google' })
+                      : t('auth.login.institutional')}
+                  </span>
                 </a>
               </Button>
             )}
             {providers.microsoft && (
-              <Button asChild variant="outline" className="h-11 w-full justify-center">
+              <Button asChild className="h-11 w-full justify-center">
                 <a href="/api/auth/microsoft" onClick={rememberOAuthReturn}>
-                  <MicrosoftIcon />
-                  <span>{t('auth.login.continue_microsoft')}</span>
+                  <ProviderBadge>
+                    <MicrosoftIcon />
+                  </ProviderBadge>
+                  <span>
+                    {providers.google
+                      ? t('auth.login.institutional_provider', { provider: 'Microsoft' })
+                      : t('auth.login.institutional')}
+                  </span>
                 </a>
               </Button>
             )}
           </div>
 
-          {/* Separator */}
-          <div className="relative py-1 text-center">
-            <span className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
-            <span className="bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
-              {t('common.or')}
-            </span>
+          {/* Email e registrazione: secondari, per chi non ha l'account d'istituto */}
+          <div className="space-y-1.5 text-center text-sm">
+            <p className="text-muted-foreground">{t('auth.login.no_institutional_account')}</p>
+            <p className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onUseEmail}
+                className="inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                {t('auth.login.use_email')}
+              </button>
+              <span aria-hidden className="text-muted-foreground">
+                ·
+              </span>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                {t('auth.login.register')}
+              </Link>
+            </p>
           </div>
         </>
+      ) : (
+        /* Nessun accesso esterno: email e registrazione restano i tasti principali */
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-11" onClick={onUseEmail}>
+            <LogIn className="h-4 w-4" />
+            <span>{t('auth.login.use_email')}</span>
+          </Button>
+          <Button asChild className="h-11">
+            <Link to="/register">
+              <UserPlus className="h-4 w-4" />
+              <span>{t('auth.login.register')}</span>
+            </Link>
+          </Button>
+        </div>
       )}
-
-      {/* Email + Register actions */}
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-11" onClick={onUseEmail}>
-          <LogIn className="h-4 w-4" />
-          <span>{t('auth.login.use_email')}</span>
-        </Button>
-        <Button asChild className="h-11">
-          <Link to="/register">
-            <UserPlus className="h-4 w-4" />
-            <span>{t('auth.login.register')}</span>
-          </Link>
-        </Button>
-      </div>
 
       {/* Link al portale dei servizi (landing che sceglie l'app) */}
       <p className="pt-1 text-center text-sm">
@@ -574,6 +605,12 @@ function EmailView({
 // ============================================================
 // Brand icons
 // ============================================================
+// Fondo bianco per i loghi dei provider sul pulsante pieno (i colori del
+// logo Google restano leggibili e conformi alle linee guida del marchio).
+const ProviderBadge = ({ children }: { children: React.ReactNode }) => (
+  <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-white">{children}</span>
+);
+
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden>
     <path
