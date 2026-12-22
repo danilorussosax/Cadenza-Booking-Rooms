@@ -86,7 +86,8 @@ SELECT EXISTS (
 ) AS taken;
 
 -- name: AuthUpdateProfile :one
--- PATCH /me: scrive i campi modificabili dall'utente e lo stato calcolato.
+-- PATCH /me: scrive i campi modificabili dall'utente, lo stato calcolato e il
+-- ruolo (cambia solo per lo studente pending che si dichiara docente).
 UPDATE users SET
   matricola = @matricola,
   "courseId" = @course_id,
@@ -97,6 +98,7 @@ UPDATE users SET
   "notifyOnReminder" = @notify_on_reminder,
   "notifyOnCancellation" = @notify_on_cancellation,
   status = @status,
+  role = @role,
   "updatedAt" = @now
 WHERE id = @id AND "deletedAt" IS NULL
 RETURNING *;

@@ -734,6 +734,48 @@ func TestIntegrazionePatchMeTransizioni(t *testing.T) {
 	}
 }
 
+// Completamento del profilo dopo il primo accesso con Google o Microsoft:
+// l'account nasce studente pending; chi si dichiara docente lo diventa e
+// resta pending. Nessun altro cambio di ruolo passa da qui.
+func TestIntegrazionePatchMeStudentePendingDiventaDocente(t *testing.T) {
+	e := newEnv(t, Config{})
+
+	// Docente senza matricola: niente MATRICOLA_REQUIRED, il corso resta obbligatorio.
+	tok := e.token("pending@test.local")
+	expectError(t, e.patchMe(tok, `{"role":"docente","matricola":null}`), http.StatusBadRequest, "COURSE_REQUIRED")
+	if u := e.user("pending"); u.Role != "studente" {
+		t.Fatalf("ruolo salvato nonostante l'errore: %s", u.Role)
+	}
+	r := e.patchMe(tok, `{"role":"docente","matricola":null,"courseId":1}`)
+	if r.status != http.StatusOK {
+		t.Fatalf("%d %s", r.status, r.body)
+	}
+	if got := r.json(t)["user"].(map[string]any); got["role"] != "docente" || got["status"] != "pending" {
+		t.Fatalf("risposta: role=%v status=%v", got["role"], got["status"])
+	}
+	if u := e.user("pending"); u.Role != "docente" || u.Status != "pending" {
+		t.Fatalf("utente: role=%s status=%s", u.Role, u.Status)
+	}
+
+	// Docente pending che si dichiara studente: il ruolo non cambia e non si approva.
+	r = e.patchMe(e.token("pendingdoc@test.local"), `{"role":"studente","matricola":"X9","courseId":1}`)
+	if r.status != http.StatusOK {
+		t.Fatalf("%d %s", r.status, r.body)
+	}
+	if u := e.user("pendingdoc"); u.Role != "docente" || u.Status != "pending" {
+		t.Errorf("pendingdoc: role=%s status=%s", u.Role, u.Status)
+	}
+
+	// Studente già approvato: la richiesta di ruolo è ignorata.
+	r = e.patchMe(e.token("studente@test.local"), `{"role":"docente"}`)
+	if r.status != http.StatusOK {
+		t.Fatalf("%d %s", r.status, r.body)
+	}
+	if u := e.user("studente"); u.Role != "studente" {
+		t.Errorf("studente approvato → %s", u.Role)
+	}
+}
+
 // --- logout ---------------------------------------------------------------------
 
 func TestIntegrazioneLogout(t *testing.T) {

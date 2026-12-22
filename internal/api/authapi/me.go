@@ -90,6 +90,9 @@ type profilePatch struct {
 	firstName    string
 	lastName     string
 	bools        map[string]bool // solo i booleani JSON veri, come typeof === 'boolean'
+	// wantsDocente: il modulo «Completa il profilo» dichiara il ruolo docente
+	// ("role":"docente"). Vale solo per uno studente ancora pending: vedi patchMe.
+	wantsDocente bool
 }
 
 // notifyFields sono i booleani modificabili, nell'ordine dei validatori.
@@ -179,13 +182,24 @@ func parseProfilePatch(body map[string]json.RawMessage) (profilePatch, []validat
 			p.bools[name] = s == "true"
 		}
 	}
+
+	// role: letto solo per la richiesta "docente"; ogni altro valore è
+	// ignorato come nella 1.x (il ruolo si cambia da /api/users/:id).
+	if raw, ok := body["role"]; ok && kindOf(raw) == kindString {
+		s, _ := jsString(raw)
+		p.wantsDocente = s == string(tenantdb.EnumUsersRoleDocente)
+	}
 	return p, errs
 }
 
 // patchMe replica PATCH /api/auth/me: matricola, corso, nome, cognome e
 // preferenze di notifica, poi la transizione di stato di chi completa il
 // profilo (studente con matricola e corso → approved; docente con corso
-// resta pending in attesa dell'admin). Il ruolo non è modificabile qui.
+// resta pending in attesa dell'admin). Il ruolo cambia qui in un solo caso:
+// uno studente pending (es. creato dal primo accesso con Google o Microsoft)
+// che nel completamento del profilo si dichiara docente. Diventa docente e
+// resta pending, quindi passa comunque dall'approvazione dell'admin. Il
+// passaggio inverso (docente → studente) resta vietato: si approverebbe da solo.
 func (h *handler) patchMe(w http.ResponseWriter, r *http.Request) error {
 	id, err := identity(r)
 	if err != nil {
@@ -239,7 +253,11 @@ func (h *handler) patchMe(w http.ResponseWriter, r *http.Request) error {
 		NotifyOnReminder:     cur.NotifyOnReminder,
 		NotifyOnCancellation: cur.NotifyOnCancellation,
 		Status:               cur.Status,
+		Role:                 cur.Role,
 		ID:                   cur.ID,
+	}
+	if p.wantsDocente && cur.Role == tenantdb.EnumUsersRoleStudente && cur.Status == tenantdb.EnumUsersStatusPending {
+		next.Role = tenantdb.EnumUsersRoleDocente
 	}
 	if p.matricolaSet {
 		next.Matricola = nil
@@ -281,7 +299,7 @@ func (h *handler) patchMe(w http.ResponseWriter, r *http.Request) error {
 	if cur.Role != tenantdb.EnumUsersRoleAdmin &&
 		cur.Status != tenantdb.EnumUsersStatusApproved && cur.Status != tenantdb.EnumUsersStatusRejected {
 		hasCourse := next.CourseID != nil && *next.CourseID != 0
-		switch cur.Role {
+		switch next.Role {
 		case tenantdb.EnumUsersRoleStudente:
 			if next.Matricola == nil || *next.Matricola == "" {
 				return apierror.New(apierror.CodeMatricolaRequired, msgMatricolaRequired)
@@ -336,7 +354,8 @@ func profileChanged(cur tenantdb.User, next tenantdb.AuthUpdateProfileParams) bo
 		!eqPtr(cur.NotifyOnConfirmation, next.NotifyOnConfirmation) ||
 		!eqPtr(cur.NotifyOnReminder, next.NotifyOnReminder) ||
 		!eqPtr(cur.NotifyOnCancellation, next.NotifyOnCancellation) ||
-		cur.Status != next.Status
+		cur.Status != next.Status ||
+		cur.Role != next.Role
 }
 
 func eqPtr[T comparable](a, b *T) bool {

@@ -292,8 +292,9 @@ UPDATE users SET
   "notifyOnReminder" = $7,
   "notifyOnCancellation" = $8,
   status = $9,
-  "updatedAt" = $10
-WHERE id = $11 AND "deletedAt" IS NULL
+  role = $10,
+  "updatedAt" = $11
+WHERE id = $12 AND "deletedAt" IS NULL
 RETURNING id, email, "passwordHash", "firstName", "lastName", role, status, matricola, "courseId", "googleId", "microsoftId", "m365Groups", "isActive", "emailNotifications", "notifyOnConfirmation", "notifyOnReminder", "notifyOnCancellation", "notifyOnAnnouncements", "emailBouncedAt", "emailBouncedReason", "profilePhotoUrl", "icalTokenHash", "lastLogin", "failedLoginAttempts", "lockedUntil", "tokenVersion", "twoFaEnabled", "twoFaChallenge", "twoFaSecretEncrypted", "twoFaRecoveryCodes", "twoFaActivatedAt", "botBindingChallenge", "externalSource", "externalId", "externalStatusNote", "lastExternalSyncAt", "contractType", "monteOreAnnualHoursOverride", "monteOreBypassDayConstraint", "monteOreOverrideReason", "monteOreOverrideSetAt", "monteOreOverrideSetBy", "monteOreSubmissionAllowedUntil", "createdAt", "updatedAt", "deletedAt"
 `
 
@@ -307,11 +308,13 @@ type AuthUpdateProfileParams struct {
 	NotifyOnReminder     *bool
 	NotifyOnCancellation *bool
 	Status               EnumUsersStatus
+	Role                 EnumUsersRole
 	Now                  time.Time
 	ID                   int32
 }
 
-// PATCH /me: scrive i campi modificabili dall'utente e lo stato calcolato.
+// PATCH /me: scrive i campi modificabili dall'utente, lo stato calcolato e il
+// ruolo (cambia solo per lo studente pending che si dichiara docente).
 func (q *Queries) AuthUpdateProfile(ctx context.Context, arg AuthUpdateProfileParams) (User, error) {
 	row := q.db.QueryRow(ctx, authUpdateProfile,
 		arg.Matricola,
@@ -323,6 +326,7 @@ func (q *Queries) AuthUpdateProfile(ctx context.Context, arg AuthUpdateProfilePa
 		arg.NotifyOnReminder,
 		arg.NotifyOnCancellation,
 		arg.Status,
+		arg.Role,
 		arg.Now,
 		arg.ID,
 	)

@@ -204,7 +204,8 @@ type Querier interface {
 	// startSession: aggiorna "lastLogin" (e "updatedAt", come save() di
 	// Sequelize) e restituisce la riga aggiornata da serializzare.
 	AuthStartSession(ctx context.Context, arg AuthStartSessionParams) (User, error)
-	// PATCH /me: scrive i campi modificabili dall'utente e lo stato calcolato.
+	// PATCH /me: scrive i campi modificabili dall'utente, lo stato calcolato e il
+	// ruolo (cambia solo per lo studente pending che si dichiara docente).
 	AuthUpdateProfile(ctx context.Context, arg AuthUpdateProfileParams) (User, error)
 	// Autenticazione (login, profilo, logout): le query di internal/api/authapi.
 	// Replicano backend/services/authSession.js, authSecurity.js e
