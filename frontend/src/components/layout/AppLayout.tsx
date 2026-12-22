@@ -245,8 +245,7 @@ export function AppLayout() {
   const institute = instituteData?.institute;
 
   const handleLogout = () => {
-    logout();
-    void navigate('/login', { replace: true });
+    if (!logout()) void navigate('/login', { replace: true });
   };
 
   // Module flags arrivano dal public-institute endpoint: quando il flag è

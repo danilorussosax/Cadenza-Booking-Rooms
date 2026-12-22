@@ -13,8 +13,7 @@ export default function PendingApproval() {
   const { t } = useTranslation();
 
   const handleLogout = () => {
-    logout();
-    void navigate('/login', { replace: true });
+    if (!logout()) void navigate('/login', { replace: true });
   };
 
   const handleRefresh = async () => {

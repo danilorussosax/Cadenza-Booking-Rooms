@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
+import { googleLogin, PORTAL_URL } from '@/lib/portal';
 import { useAuth } from '@/contexts/auth';
 import { useAppIcon } from '@/hooks/useAppIcon';
 import type { User } from '@/types';
@@ -106,6 +107,8 @@ export default function Login() {
   useEffect(() => {
     if (ssoMode && !ssoFired.current) {
       ssoFired.current = true;
+      if (ssoMode === 'google') googleLogin.start();
+      else googleLogin.clear();
       window.location.href = ssoMode === 'google' ? '/api/auth/google' : '/api/auth/microsoft';
     }
   }, [ssoMode]);
@@ -351,7 +354,13 @@ function ChoicesView({
           <div className="space-y-2">
             {providers.google && (
               <Button asChild className="h-11 w-full justify-center">
-                <a href="/api/auth/google" onClick={rememberOAuthReturn}>
+                <a
+                  href="/api/auth/google"
+                  onClick={() => {
+                    googleLogin.start();
+                    rememberOAuthReturn();
+                  }}
+                >
                   <ProviderBadge>
                     <GoogleIcon />
                   </ProviderBadge>
@@ -365,7 +374,13 @@ function ChoicesView({
             )}
             {providers.microsoft && (
               <Button asChild className="h-11 w-full justify-center">
-                <a href="/api/auth/microsoft" onClick={rememberOAuthReturn}>
+                <a
+                  href="/api/auth/microsoft"
+                  onClick={() => {
+                    googleLogin.clear();
+                    rememberOAuthReturn();
+                  }}
+                >
                   <ProviderBadge>
                     <MicrosoftIcon />
                   </ProviderBadge>
@@ -423,7 +438,7 @@ function ChoicesView({
       {/* Link al portale dei servizi (landing che sceglie l'app) */}
       <p className="pt-1 text-center text-sm">
         <a
-          href="https://prenotazioneaule.it"
+          href={PORTAL_URL}
           className="inline-flex items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

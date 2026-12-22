@@ -98,7 +98,7 @@ export const authApi = {
   // Logout server-side: invalida tutte le sessioni dell'utente bumpando
   // tokenVersion. È volutamente "fire-and-forget" — l'AuthProvider chiama
   // `tokenStore.clear()` localmente subito dopo, senza attendere la risposta.
-  logout: () => api<{ message: string }>('/api/auth/logout', { method: 'POST' }),
+  logout: () => api<{ message: string }>('/api/auth/logout', { method: 'POST', keepalive: true }),
 
   uploadPhoto: (file: File) => {
     const fd = new FormData();

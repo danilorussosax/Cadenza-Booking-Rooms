@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/api/auth';
 import { AuthContext, type AuthContextValue, type AuthState } from '@/contexts/auth';
 import { tokenStore, userCache } from '@/lib/api';
+import { goToPortal, googleLogin } from '@/lib/portal';
 import type { User } from '@/types';
 import {
   isAdminRole,
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithCredentials = useCallback<AuthContextValue['loginWithCredentials']>(
     async (email, password) => {
+      googleLogin.clear();
       const attempt = ++generation.current;
       const res = await authApi.login(email, password);
       if (attempt !== generation.current) throw new Error('Sessione cambiata');
@@ -97,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerAccount = useCallback<AuthContextValue['registerAccount']>(
     async (payload) => {
+      googleLogin.clear();
       const attempt = ++generation.current;
       const { token, user } = await authApi.register(payload);
       if (attempt !== generation.current) throw new Error('Sessione cambiata');
@@ -140,18 +143,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const logout = useCallback(() => {
-    // Best-effort POST /api/auth/logout: bumpa tokenVersion lato server
-    // così altri device dell'utente vengono kickati. Non aspettiamo:
-    // l'effetto locale (clear + setState null) deve essere immediato anche
-    // se il server è offline.
-    authApi.logout().catch(() => {
-      /* ignora — pulizia locale comunque */
-    });
-    resetSessionCache();
-    tokenStore.clear();
-    setState({ user: null, loading: false });
-  }, [resetSessionCache]);
+  const logout = useCallback<AuthContextValue['logout']>(
+    (options) => {
+      // Best-effort POST /api/auth/logout: bumpa tokenVersion lato server
+      // così altri device dell'utente vengono kickati. Non aspettiamo:
+      // l'effetto locale (clear + setState null) deve essere immediato anche
+      // se il server è offline.
+      authApi.logout().catch(() => {
+        /* ignora — pulizia locale comunque */
+      });
+      resetSessionCache();
+      tokenStore.clear();
+      const toPortal = googleLogin.active() && !options?.stay;
+      googleLogin.clear();
+      // Verso il portale resta l'attesa, così non lampeggia la pagina di login.
+      setState({ user: null, loading: toPortal });
+      if (toPortal) goToPortal();
+      return toPortal;
+    },
+    [resetSessionCache],
+  );
+
+  // Tasto Indietro dal portale: la pagina ripristinata dal browser non deve restare in attesa.
+  useEffect(() => {
+    const handler = (event: PageTransitionEvent) => {
+      if (event.persisted && !tokenStore.get()) setState({ user: null, loading: false });
+    };
+    window.addEventListener('pageshow', handler);
+    return () => window.removeEventListener('pageshow', handler);
+  }, []);
 
   // Listener globale per eventi 'auth:expired' emessi da lib/api.ts su 401:
   // forza il logout locale (no API call: il token è già invalido lato server)

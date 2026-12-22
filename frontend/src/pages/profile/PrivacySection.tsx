@@ -184,7 +184,7 @@ export function PrivacySection({ user }: { user: ProfileUser }) {
         onDeleted={() => {
           setDeleteOpen(false);
           toast.success(t('toasts.profile.account_deleted'));
-          logout();
+          logout({ stay: true });
         }}
       />
     </Card>

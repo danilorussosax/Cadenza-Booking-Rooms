@@ -6,8 +6,13 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { useAuth } from '@/contexts/auth';
 import { authApi } from '@/api/auth';
 import { tokenStore } from '@/lib/api';
+import { goToPortal, googleLogin } from '@/lib/portal';
 import type { User } from '@/types';
 vi.mock('@/api/auth', () => ({ authApi: { me: vi.fn(), login: vi.fn(), logout: vi.fn() } }));
+vi.mock('@/lib/portal', async (original) => ({
+  ...(await original<typeof import('@/lib/portal')>()),
+  goToPortal: vi.fn(),
+}));
 vi.mock('@/lib/sentry', () => ({ setSentryUser: vi.fn() }));
 const user = { id: 2, role: 'admin', status: 'approved' } as User;
 function mount() {
@@ -25,6 +30,31 @@ beforeEach(() => {
   vi.mocked(authApi.logout).mockResolvedValue({ message: 'ok' } as never);
 });
 afterEach(() => localStorage.clear());
+describe('uscita', () => {
+  it('chi è entrato con Google torna al portale, una volta sola', async () => {
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    googleLogin.start();
+    act(() => expect(result.current.logout()).toBe(true));
+    expect(goToPortal).toHaveBeenCalledTimes(1);
+    expect(authApi.logout).toHaveBeenCalledTimes(1);
+    expect(tokenStore.get()).toBeNull();
+    act(() => expect(result.current.logout()).toBe(false));
+    expect(goToPortal).toHaveBeenCalledTimes(1);
+  });
+  it('chi entra con la password resta su Cadenza, anche dopo un accesso Google interrotto', async () => {
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    googleLogin.start();
+    vi.mocked(authApi.login).mockResolvedValue({ token: 't', user });
+    await act(async () => {
+      await result.current.loginWithCredentials('b@test.it', 'password');
+    });
+    act(() => expect(result.current.logout()).toBe(false));
+    expect(goToPortal).not.toHaveBeenCalled();
+    expect(result.current.loading).toBe(false);
+  });
+});
 describe('session isolation', () => {
   it('clears private query data on account change and logout', async () => {
     const { result, client } = mount();

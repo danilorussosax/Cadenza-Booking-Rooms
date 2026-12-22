@@ -37,7 +37,8 @@ export interface AuthContextValue extends AuthState {
   setSessionToken: (token: string) => Promise<User>;
   refreshUser: () => Promise<User | null>;
   updateUser: (updates: Partial<User>) => void;
-  logout: () => void;
+  /** Ritorna true se il browser sta andando al portale: chi chiama non deve navigare. */
+  logout: (options?: { stay?: boolean }) => boolean;
 }
 
 // Esportato per consentire un consumo "soft" (es. CookieBanner via

@@ -101,8 +101,7 @@ export default function CompleteProfile() {
   };
 
   const handleLogout = () => {
-    logout();
-    void navigate('/login', { replace: true });
+    if (!logout()) void navigate('/login', { replace: true });
   };
 
   return (
