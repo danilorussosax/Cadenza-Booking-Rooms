@@ -16,6 +16,7 @@ lang: it
 
 ## ⭐ Cosa cambia nelle ultime release (giugno – dicembre 2026)
 
+- ⭐ **Portale dei servizi (dicembre 2026)**: da consrota.it entri una volta sola con l'account del Conservatorio e apri Cadenza e Fermata (§2.1, §3).
 - ⭐ **Cadenza 2.0 (11 dicembre 2026)**: Cadenza è stata riscritta con un nuovo motore, più veloce. Schermate e funzioni sono quelle di prima: non devi cambiare nulla. Se usi Google o Microsoft per entrare, il tuo ruolo può ora venire dai gruppi del tuo account istituzionale.
 - ⭐ **Correzioni dopo la 1.23.2 (dicembre 2026)**: se hai attivato la verifica in due passaggi, Cadenza ti chiede il codice anche quando entri con Google o Microsoft (§2.1). Le prenotazioni **in attesa di approvazione** tornano visibili in **Le mie prenotazioni**, nella scheda **Future** (§5).
 - **v1.23.2 — Sicurezza**: correzioni interne su password e account amministratore. Per te non cambia nulla.
@@ -71,9 +72,19 @@ Cadenza è in italiano, inglese, spagnolo, tedesco e francese; cambia lingua dal
 
 ### 2.1 Login
 
-URL: `https://cadenza.tuoconservatorio.it/login` (l'URL esatto dipende dall'istituto — chiedilo alla Segreteria).
+**Dal portale (consigliato).** Il modo più semplice per entrare è il **portale dei servizi**, `https://consrota.it`: accedi una volta sola con Google e apri i servizi senza ripetere l'accesso.
 
-![Schermata di login — scelta del provider o email + password](screenshots/login.png)
+![Portale dei servizi: accesso con la casella «Sto usando un computer condiviso»](screenshots/portale-accesso.png)
+
+1. Se il computer non è solo tuo (aula, segreteria, biblioteca), spunta **«Sto usando un computer condiviso»**. La scelta resta memorizzata su quel computer.
+2. Premi **«Accedi con l'account del Conservatorio»** e scegli il tuo account istituzionale.
+3. Si apre la tua pagina personale: premi **Cadenza** per le aule o **Fermata** per la modulistica.
+
+![Pagina personale del portale con i servizi disponibili](screenshots/portale-servizi.png)
+
+**Direttamente da Cadenza.** URL: `https://cadenza.tuoconservatorio.it/login` (l'URL esatto dipende dall'istituto — chiedilo alla Segreteria).
+
+Se è attivo Google o Microsoft, il pulsante blu «Accedi con l'account del Conservatorio» è in evidenza. Con entrambi i provider attivi, il nome Google o Microsoft distingue i pulsanti. «Accedi con email» e «Registrati» sono sotto «Non hai un account istituzionale?». Se nessun provider è attivo, email e registrazione restano le opzioni principali.
 
 Hai tre modi per entrare:
 
@@ -83,7 +94,7 @@ Hai tre modi per entrare:
 | **Google**                   | Se il Conservatorio ha attivato il login Google Workspace.                    |
 | **Microsoft 365 / Entra ID** | Se il Conservatorio ha attivato il login Microsoft (account istituzionale).   |
 
-Click su "Email" apre il form classico:
+«Accedi con email» apre il modulo classico:
 
 ![Form email + password](screenshots/login-email.png)
 
@@ -96,7 +107,7 @@ Click su "Email" apre il form classico:
 Se non hai mai ricevuto la password:
 
 1. Chiedi alla Segreteria di invitarti (ti arriverà via email un link).
-2. In alternativa, in fondo alla pagina di login c'è "Registrati": compila i tuoi dati e attendi che la Segreteria approvi il tuo account.
+2. In alternativa scegli «Registrati» nella pagina di login: compila i tuoi dati e attendi che la Segreteria approvi il tuo account.
 
 ### 2.2-bis Password dimenticata
 
@@ -115,11 +126,11 @@ Se hai la password ma non te la ricordi più, non serve la Segreteria — risolv
 
 ### 2.3 Completamento del profilo (solo al primo accesso)
 
-Al primo login Cadenza ti chiede di completare l'anagrafica: nome, cognome, eventuale matricola, corso (se applicabile). Per i docenti il campo "corso" è facoltativo.
+Se al primo accesso compare «Completa il profilo», scegli «Docente», indica il corso di studio (obbligatorio in questa schermata) e salva. Non serve la matricola. Un profilo già associato al ruolo docente può non richiedere questo passaggio.
 
 ![Pagina di completamento profilo](screenshots/complete-profile.png)
 
-Dopo il completamento sei dentro e arrivi alla **Dashboard**.
+Se il profilo è ancora in attesa, la Segreteria deve approvarlo prima che tu possa accedere alla **Dashboard**.
 
 ---
 
@@ -170,7 +181,16 @@ A sinistra trovi la sidebar con le aree principali:
 - 📦 **I miei prestiti** — le tue richieste e i prestiti in corso
 - 📖 **Manuale** — questa guida, dentro l'app
 
-Il **Profilo** (anagrafica, password, notifiche, verifica in due passaggi) si apre dal menu con il tuo nome, in alto a destra.
+Il **Profilo** (anagrafica, password, notifiche, verifica in due passaggi) si apre dal menu con il tuo nome, in alto a destra. Dallo stesso menu scegli «Esci»: dopo un accesso Google torni al portale consrota.it, altrimenti alla pagina di login Cadenza. Questo pulsante chiude solo Cadenza: portale e Google restano aperti.
+
+**Per chiudere tutto**, soprattutto su un computer condiviso, premi «Esci» anche nel portale:
+
+| Casella «computer condiviso» | Cosa chiude «Esci» nel portale                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| Vuota                        | Portale, Cadenza e Fermata. Google resta aperto.                                 |
+| Spuntata                     | Portale, Cadenza, Fermata e **tutti** gli account Google aperti in quel browser. |
+
+Se avevi dimenticato la casella, dopo l'uscita il portale avvisa che Google è ancora aperto e offre il link per chiuderlo.
 
 ---
 
@@ -361,6 +381,8 @@ Usa questa pagina quando:
 URL: `/monte-ore` (voce **Monte ore** della sidebar, riservata a docenti e amministratori)
 
 > **Cos'è il Monte Ore**: è il **piano annuale di insegnamento**. Lo prepari tu, lo invii al coordinatore della didattica e, dopo l'approvazione, Cadenza crea da solo tutte le prenotazioni delle tue lezioni.
+
+Nella 2.0 il revisore può essere un amministratore o un Delegato della direzione con il permesso di decidere sul Monte Ore. Se anche tu hai quel permesso, un altro revisore deve decidere sul tuo piano. Il pulsante **Invia al coordinatore** resta lo stesso.
 
 Le ore dipendono dal tuo contratto:
 

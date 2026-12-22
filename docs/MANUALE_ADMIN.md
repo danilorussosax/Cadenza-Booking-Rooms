@@ -20,6 +20,7 @@ lang: it
 
 ### 2.0 — 11 dicembre 2026
 
+- **Portale dei servizi** (§2.1, §3.6): da consrota.it si entra una volta sola con Google e si aprono Cadenza e Fermata. «Esci» nel portale chiude anche le due app.
 - **Nuovo motore**: Cadenza 2.0 è stata riscritta (server in Go, database PostgreSQL) mantenendo schermate, funzioni e dati della 1.x. Gli utenti non devono cambiare abitudini; le sezioni che sono cambiate sono segnalate qui sotto.
 - **Accesso esterno riorganizzato** (§3.6, §3.6bis): in Utenti → **Accesso esterno** si accendono Google e Microsoft separatamente, ciascuno con la sua configurazione e l'indirizzo di reindirizzamento da copiare. Il pulsante compare nel login solo per i provider attivi.
 - **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
@@ -114,7 +115,7 @@ lang: it
 
 Cadenza è la piattaforma del Conservatorio per gestire **prenotazioni di aule e sale prove**, l'**inventario strumenti**, il **Monte Ore didattico annuale**, gli **avvisi** e l'**Infopoint**, il display pubblico che gli studenti vedono nei corridoi.
 
-Esistono tre ruoli:
+Esistono tre ruoli base:
 
 | Ruolo      | Cosa può fare                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
@@ -135,6 +136,18 @@ Un account `admin` ha i poteri di amministrazione solo se è anche **approvato**
 ### 2.1 Login
 
 ![Schermata di login — scelta del provider o email + password](screenshots/login.png)
+
+**Dal portale (consigliato).** Il modo più semplice per entrare è il **portale dei servizi**, `https://consrota.it`: accedi una volta sola con Google e apri i servizi senza ripetere l'accesso.
+
+![Portale dei servizi: accesso con la casella «Sto usando un computer condiviso»](screenshots/portale-accesso.png)
+
+1. Se il computer non è solo tuo (aula, segreteria, biblioteca), spunta **«Sto usando un computer condiviso»**. La scelta resta memorizzata su quel computer.
+2. Premi **«Accedi con l'account del Conservatorio»** e scegli il tuo account istituzionale.
+3. Si apre la tua pagina personale: premi **Cadenza**.
+
+![Pagina personale del portale con i servizi disponibili](screenshots/portale-servizi.png)
+
+**Direttamente da Cadenza:**
 
 1. Vai a `https://<dominio-conservatorio>/login`.
 2. Click su **"Accedi con email"** → inserisci email e password. In alternativa usa Google o Microsoft, se sono attivi (§3.6).
@@ -296,7 +309,7 @@ Accendendo un interruttore compare la configurazione di quel provider, e solo di
 
 - **Spento** — il pulsante non compare nella pagina di login.
 - **Da completare** — acceso, ma mancano le credenziali: il pulsante non compare ancora.
-- **Attivo** — acceso e configurato: nella pagina di login e di registrazione compare il pulsante in evidenza «Accedi con l\x27account del Conservatorio» (con entrambi i provider attivi: «Account del Conservatorio (Google)» e «(Microsoft)»); email e registrazione passano sotto, come link secondari.
+- **Attivo** — acceso e configurato: nella pagina di login e di registrazione compare il pulsante in evidenza «Accedi con l'account del Conservatorio» (con entrambi i provider attivi: «Account del Conservatorio (Google)» e «(Microsoft)»); email e registrazione passano sotto, come link secondari.
 
 Nella card del provider trovi:
 
@@ -308,6 +321,21 @@ Nella card del provider trovi:
 Premi **Salva**. Le modifiche valgono dal login successivo, **senza riavvii**.
 
 **Domini email consentiti** (compare quando almeno un provider è acceso): limita l'accesso con Google e Microsoft alle email dei domini indicati, separati da virgola o spazio. Lascia vuoto per accettare qualunque account. Premi **Salva domini**.
+
+**Primo accesso senza ruolo assegnato**: se Cadenza ha creato un profilo studente ancora in attesa, nella schermata «Completa il profilo» l'utente può scegliere Docente e indicare il corso, senza matricola. Il profilo resta in attesa: un amministratore deve approvarlo. Non è possibile cambiare autonomamente il ruolo di un account già approvato.
+
+**Uscita da Cadenza**: il collegamento «Torna al portale dei servizi» porta a consrota.it. Chi si è autenticato con Google, quando sceglie «Esci», torna al portale; chi è entrato con Microsoft o con email e password torna al login Cadenza. Questa uscita chiude solo la sessione Cadenza: portale e Google restano aperti.
+
+**Uscita dal portale**: «Esci» su consrota.it chiude insieme portale, Cadenza e Fermata. Google si chiude solo se l'utente, entrando, ha spuntato «Sto usando un computer condiviso»:
+
+| Casella «computer condiviso» | Cosa chiude «Esci» nel portale                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| Vuota                        | Portale, Cadenza e Fermata. Google resta aperto.                                 |
+| Spuntata                     | Portale, Cadenza, Fermata e **tutti** gli account Google aperti in quel browser. |
+
+Se avevi dimenticato la casella, dopo l'uscita il portale avvisa che Google è ancora aperto e offre il link per chiuderlo. Sui computer di aule e segreteria conviene spuntare la casella al primo accesso: il browser la ricorda, salvo che i suoi cookie vengano cancellati.
+
+**Chi vede cosa nel portale**: gli studenti vedono solo Cadenza, il personale vede Cadenza e Fermata. Dipende dall'unità organizzativa Google dell'utente, non dal ruolo in Cadenza.
 
 Regole di sicurezza del login con provider:
 
@@ -347,7 +375,7 @@ Per leggere le UO l'account di servizio ha bisogno di un permesso in più:
 2. Con la delega a livello di dominio, autorizza anche l'ambito `https://www.googleapis.com/auth/admin.directory.user.readonly`.
 3. Prova con l'email di un utente: la card mostra anche l'unità organizzativa.
 
-Cadenza legge l'UO solo se almeno una regola ne nomina una. Se la lettura di gruppi o UO fallisce, l'utente accede comunque e **nessun ruolo cambia**: con metà dei dati si rischierebbe di togliere un ruolo per errore.
+Se non esiste più una regola valida per il ruolo base, Cadenza non lo revoca automaticamente: verifica il ruolo attuale e, se necessario, modificalo dalla pagina Utenti. Cadenza legge l'UO solo se almeno una regola ne nomina una. Se la lettura di gruppi o UO fallisce, l'utente accede comunque e **nessun ruolo cambia**: con metà dei dati si rischierebbe di togliere un ruolo per errore.
 
 Se un utente appartiene a più gruppi, **vale il ruolo più alto**: amministratore, poi docente, poi studente. Un docente che è anche in _Direzione_ diventa quindi amministratore.
 
@@ -384,10 +412,10 @@ I tentativi di login, registrazione, invio del codice di sicurezza e generazione
 
 La verifica in due passaggi si attiva da **Profilo → Sicurezza · Verifica in due passaggi (email)**: a ogni accesso Cadenza manda un codice di 6 cifre all'email dell'utente, valido 10 minuti. All'attivazione ricevi **10 codici di recupero**, mostrati una sola volta: salvali, servono se perdi l'accesso alla casella email.
 
-Per gli amministratori è **obbligatoria**:
+Nella 2.0 è **obbligatoria** anche per chi riceve un ruolo con permessi sensibili: gestione utenti, decisioni sul Monte Ore, gestione o assegnazione dei ruoli e impostazioni di sistema (vedi §3.10).
 
-- Un nuovo admin ha **7 giorni** dalla creazione dell'account per attivarla.
-- Scaduto il periodo, o se un admin la disattiva dopo averla attivata, Cadenza blocca le funzioni con il messaggio «Gli amministratori devono mantenere attiva la verifica in due passaggi». Restano disponibili solo profilo, cambio password, uscita e attivazione della verifica.
+- Il periodo predefinito è di **7 giorni**: per un nuovo amministratore parte dalla creazione dell’account; per chi riceve permessi sensibili tramite un ruolo, dall’assegnazione.
+- Scaduto il periodo, o se chi è soggetto all’obbligo la disattiva dopo averla attivata, Cadenza blocca le funzioni e chiede di attivare o riattivare la verifica. Restano disponibili solo profilo, cambio password, uscita e attivazione della verifica.
 - Il codice temporaneo emesso dopo la password vale solo per completare la verifica: la sola password non apre mai la sessione.
 
 > Il numero di giorni di tolleranza lo stabilisce il personale tecnico nella configurazione del server; il valore predefinito è 7.
