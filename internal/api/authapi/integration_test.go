@@ -762,7 +762,7 @@ func TestIntegrazionePatchMeStudentePendingDiventaDocente(t *testing.T) {
 	if r.status != http.StatusOK {
 		t.Fatalf("%d %s", r.status, r.body)
 	}
-	if u := e.user("pendingdoc"); u.Role != "docente" || u.Status != "pending" {
+	if u := e.user("pendingDoc"); u.Role != "docente" || u.Status != "pending" {
 		t.Errorf("pendingdoc: role=%s status=%s", u.Role, u.Status)
 	}
 
