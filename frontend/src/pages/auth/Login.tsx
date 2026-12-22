@@ -88,10 +88,11 @@ export default function Login() {
   });
   const currentEmail = watch('email');
 
-  // SSO silente dal cruscotto: `?sso=m365` → redirect server-side a Microsoft
-  // senza mostrare il form. Cadenza usa Passport (non NextAuth): basta navigare
-  // all'endpoint OAuth, la sessione M365 attiva completa il login in silenzio.
-  const ssoMode = new URLSearchParams(location.search).get('sso') === 'm365';
+  // Accesso diretto dalla pagina dei servizi: `?sso=google` (o `m365`) va subito
+  // al provider senza mostrare il form; se la sessione è già attiva il login si
+  // completa da solo. In caso di errore si torna a /login senza `sso`: niente cicli.
+  const ssoParam = new URLSearchParams(location.search).get('sso');
+  const ssoMode = ssoParam === 'google' || ssoParam === 'm365' ? ssoParam : null;
   const ssoFired = useRef(false);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -105,7 +106,7 @@ export default function Login() {
   useEffect(() => {
     if (ssoMode && !ssoFired.current) {
       ssoFired.current = true;
-      window.location.href = '/api/auth/microsoft';
+      window.location.href = ssoMode === 'google' ? '/api/auth/google' : '/api/auth/microsoft';
     }
   }, [ssoMode]);
 
@@ -207,12 +208,17 @@ export default function Login() {
     }
   };
 
-  // SSO silente in corso: schermata minima, niente form (si sta per navigare a M365).
+  // SSO silente in corso: schermata minima, niente form (si sta per navigare al provider).
   if (ssoMode) {
     return (
       <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-4 px-4 text-center">
         <LoaderCircle className="h-7 w-7 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">{t('auth.login.continue_microsoft')}…</p>
+        <p className="text-sm text-muted-foreground">
+          {t('auth.login.institutional_provider', {
+            provider: ssoMode === 'google' ? 'Google' : 'Microsoft',
+          })}
+          …
+        </p>
       </div>
     );
   }
