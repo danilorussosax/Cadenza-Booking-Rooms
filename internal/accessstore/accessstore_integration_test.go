@@ -87,3 +87,44 @@ func TestIntegrazioneSyncGroupRoles(t *testing.T) {
 		t.Fatalf("gruppi non letti: %v", got)
 	}
 }
+
+// Che cosa leggere da Google: gruppi e/o UO secondo le regole configurate.
+func TestIntegrazioneDirectoryNeeds(t *testing.T) {
+	pool := testpg.TenantDB(t)
+	ctx := context.Background()
+	q := tenantdb.New(pool)
+	check := func(name string, wantGroups, wantOU bool) {
+		t.Helper()
+		g, ou, err := accessstore.DirectoryNeeds(ctx, q, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g != wantGroups || ou != wantOU {
+			t.Errorf("%s: gruppi=%v UO=%v, voglio %v %v", name, g, ou, wantGroups, wantOU)
+		}
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Nessuna regola salvata: valgono i nomi predefiniti dei gruppi.
+	check("predefinite", true, false)
+
+	// Solo UO nel ruolo base: niente gruppi.
+	for _, r := range [][2]string{{"/Docenti", "docente"}, {"/Studenti", "studente"}} {
+		exec(`INSERT INTO group_role_maps ("groupDisplayName", role, priority, "createdAt", "updatedAt")
+			VALUES ($1, $2, 1, now(), now())`, r[0], r[1])
+	}
+	check("solo UO", false, true)
+
+	// Un'UO anche fra i ruoli configurabili: ancora niente gruppi.
+	exec(`INSERT INTO access_group_roles ("groupName", "roleId") SELECT '/amministrazione', id FROM access_roles WHERE key = 'segreteria'`)
+	check("UO nei ruoli configurabili", false, true)
+
+	// Un gruppo vero fra i ruoli configurabili: servono anche i gruppi.
+	exec(`INSERT INTO access_group_roles ("groupName", "roleId") SELECT 'direzione', id FROM access_roles WHERE key = 'delegato'`)
+	check("gruppo nei ruoli configurabili", true, true)
+}

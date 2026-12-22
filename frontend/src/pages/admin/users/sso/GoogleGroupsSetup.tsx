@@ -160,7 +160,7 @@ export function GoogleGroupsSetup({
               {t('admin.sso.gg_test_run')}
             </Button>
           </div>
-          {check.data &&
+          {check.data?.groupsChecked &&
             (check.data.ok ? (
               <p className="text-xs text-green-700 dark:text-green-400">
                 {check.data.groups.length > 0

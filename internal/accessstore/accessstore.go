@@ -7,6 +7,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/oauth"
+
 	"github.com/danilorussosax/Cadenza-Booking-Rooms/internal/store/tenantdb"
 )
 
@@ -57,4 +59,46 @@ func SyncGroupRoles(ctx context.Context, q *tenantdb.Queries, userID int32, grou
 		}
 	}
 	return nil
+}
+
+// DirectoryNeeds dice che cosa leggere dalla directory Google: i gruppi se
+// almeno una regola (ruolo base in group_role_maps, o i nomi predefiniti di
+// oauth_settings se la tabella è vuota, oppure ruoli configurabili in
+// access_group_roles) nomina un gruppo; l'unità organizzativa se almeno una
+// ne nomina una ("/…"). Lo usano l'accesso e la prova della chiave.
+func DirectoryNeeds(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSetting) (needGroups, needOU bool, err error) {
+	var names []string
+	rows, err := q.AuthFlowGroupRoleMaps(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	if len(rows) > 0 {
+		for _, r := range rows {
+			names = append(names, r.GroupDisplayName)
+		}
+	} else {
+		var g oauth.GroupNames
+		if s != nil {
+			g = oauth.GroupNames{Direzione: s.GroupDirezione, Amministrazione: s.GroupAmministrazione,
+				Docenti: s.GroupDocenti, Studenti: s.GroupStudenti}
+		}
+		for _, r := range oauth.DefaultRules(g) {
+			names = append(names, r.Group)
+		}
+	}
+	mapped, err := q.AccessListGroupRoles(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	for _, m := range mapped {
+		names = append(names, m.GroupName)
+	}
+	for _, n := range names {
+		if oauth.IsOrgUnitRule(n) {
+			needOU = true
+		} else if strings.TrimSpace(n) != "" {
+			needGroups = true
+		}
+	}
+	return needGroups, needOU, nil
 }

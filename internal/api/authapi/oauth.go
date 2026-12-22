@@ -719,37 +719,14 @@ func roleRules(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSettin
 	return oauth.DefaultRules(g), nil
 }
 
-// directoryNeeds dice che cosa leggere da Google all'accesso: i gruppi se
-// almeno una regola (ruolo base o ruoli configurabili) nomina un gruppo, l'UO
-// se almeno una nomina un'unità organizzativa ("/…").
+// directoryNeeds è accessstore.DirectoryNeeds con le query del tenant della
+// richiesta.
 func directoryNeeds(ctx context.Context, s *tenantdb.OauthSetting) (needGroups, needOU bool, err error) {
 	q, err := queries(ctx)
 	if err != nil {
 		return false, false, err
 	}
-	rules, err := roleRules(ctx, q, s)
-	if err != nil {
-		return false, false, err
-	}
-	names := make([]string, 0, len(rules))
-	for _, r := range rules {
-		names = append(names, r.Group)
-	}
-	mapped, err := q.AccessListGroupRoles(ctx)
-	if err != nil {
-		return false, false, err
-	}
-	for _, m := range mapped {
-		names = append(names, m.GroupName)
-	}
-	for _, n := range names {
-		if oauth.IsOrgUnitRule(n) {
-			needOU = true
-		} else if strings.TrimSpace(n) != "" {
-			needGroups = true
-		}
-	}
-	return needGroups, needOU, nil
+	return accessstore.DirectoryNeeds(ctx, q, s)
 }
 
 // jsonStrings serializza un elenco di stringhe come JSON.stringify (niente

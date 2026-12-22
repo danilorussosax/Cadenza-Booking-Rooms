@@ -28,6 +28,8 @@ export interface UpsertOAuthSettings {
 export interface GoogleGroupsCheck {
   ok: boolean;
   groups: string[];
+  /** false se nessuna regola nomina un gruppo: i gruppi non sono stati letti. */
+  groupsChecked: boolean;
   /** Unità organizzativa letta (es. "/Docenti/Fiati"); vuota se orgUnitOk è false. */
   orgUnitOk: boolean;
   orgUnit: string;
