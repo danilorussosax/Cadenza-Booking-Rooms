@@ -700,16 +700,16 @@ func TestIntegrazioneOAuthProviders(t *testing.T) {
 		}
 		return strings.TrimSpace(string(body))
 	}
-	if got := get(); got != `{"google":false,"microsoft":false}` {
+	if got := get(); got != `{"google":false,"microsoft":false,"portal":false}` {
 		t.Errorf("senza configurazione: %s", got)
 	}
 	f.enableOAuth("")
-	if got := get(); got != `{"google":true,"microsoft":true}` {
+	if got := get(); got != `{"google":true,"microsoft":true,"portal":false}` {
 		t.Errorf("entrambi attivi: %s", got)
 	}
 	// Spento o senza client ID: il pulsante sparisce.
 	f.exec(`UPDATE oauth_settings SET "microsoftEnabled" = false, "googleClientId" = ''`)
-	if got := get(); got != `{"google":false,"microsoft":false}` {
+	if got := get(); got != `{"google":false,"microsoft":false,"portal":false}` {
 		t.Errorf("spenti: %s", got)
 	}
 }

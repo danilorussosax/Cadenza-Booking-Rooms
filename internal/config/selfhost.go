@@ -51,6 +51,9 @@ type SelfHost struct {
 	// separati da virgole), per esempio il vecchio dominio durante un
 	// cambio. I link usano sempre Host.
 	Aliases []string
+	// PortalURL è l'origine del portale dei servizi (PORTAL_URL), senza "/"
+	// finale. Vuota: nessun portale, l'uscita torna al login.
+	PortalURL string
 	// Slug è lo slug dell'istituto nel registro (INSTITUTE_SLUG, default
 	// "istituto").
 	Slug string
@@ -104,6 +107,13 @@ func (r *reader) selfHost() SelfHost {
 		if err := s.parsePublicURL(raw); err != nil {
 			r.fail("PUBLIC_URL", err.Error())
 		}
+	}
+	if v := r.raw("PORTAL_URL"); v != "" {
+		var p SelfHost
+		if err := p.parsePublicURL(v); err != nil {
+			r.fail("PORTAL_URL", err.Error())
+		}
+		s.PortalURL = p.PublicURL
 	}
 	if v := r.raw("PUBLIC_HOST_ALIASES"); v != "" {
 		for a := range strings.SplitSeq(v, ",") {

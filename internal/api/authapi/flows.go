@@ -49,6 +49,7 @@ func (h *handler) registerFlows(mux Mux) {
 	}
 
 	mux.Handle("GET /api/auth/providers", http.HandlerFunc(h.oauth.providers))
+	mux.Handle("GET /api/auth/portale", portal(h.cfg.PortalURL))
 	mux.Handle("GET /api/auth/uscita", http.HandlerFunc(uscita))
 	mux.Handle("GET /api/auth/uscita.js", http.HandlerFunc(uscitaJS))
 	mux.Handle("GET /api/auth/google", http.HandlerFunc(h.oauth.start(providerGoogle)))

@@ -23,3 +23,19 @@ func TestUscita(t *testing.T) {
 		}
 	}
 }
+
+func TestPortal(t *testing.T) {
+	for _, c := range []struct{ origin, query, want string }{
+		{"https://servizi.scuola.test", "", "https://servizi.scuola.test/"},
+		{"https://servizi.scuola.test", "?uscita=cadenza", "https://servizi.scuola.test/accesso/servizi?uscita=cadenza"},
+		{"https://servizi.scuola.test", "?uscita=tappa", "https://servizi.scuola.test/accesso/uscita-app"},
+		{"https://servizi.scuola.test", "?uscita=https://altro.test", "https://servizi.scuola.test/"},
+		{"", "?uscita=tappa", "/login"},
+	} {
+		w := httptest.NewRecorder()
+		portal(c.origin)(w, httptest.NewRequest(http.MethodGet, "/api/auth/portale"+c.query, nil))
+		if got := w.Header().Get("Location"); w.Code != http.StatusSeeOther || got != c.want {
+			t.Errorf("%q %q: %d %q, atteso %q", c.origin, c.query, w.Code, got, c.want)
+		}
+	}
+}

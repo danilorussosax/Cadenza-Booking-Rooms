@@ -4,9 +4,26 @@ import (
 	"net/http"
 )
 
-// portalExitURL è la tappa del portale dei servizi (consrota.it) che
-// prosegue l'uscita completa dalle altre applicazioni.
-const portalExitURL = "https://consrota.it/accesso/uscita-app"
+// portal è GET /api/auth/portale: rimanda al portale dei servizi, di cui il
+// frontend non conosce l'indirizzo. ?uscita=cadenza dopo «Esci», ?uscita=tappa
+// per proseguire l'uscita dalle altre applicazioni. Senza portale, al login.
+func portal(origin string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		to := "/login"
+		if origin != "" {
+			switch r.URL.Query().Get("uscita") {
+			case "cadenza":
+				to = origin + "/accesso/servizi?uscita=cadenza"
+			case "tappa":
+				to = origin + "/accesso/uscita-app"
+			default:
+				to = origin + "/"
+			}
+		}
+		http.Redirect(w, r, to, http.StatusSeeOther)
+	}
+}
 
 // La sessione di Cadenza vive nel localStorage: la può chiudere solo una
 // pagina di questo dominio. Sta sotto /api/ perché il service worker non la
@@ -33,7 +50,7 @@ const uscitaScript = `(async () => {
       // La sessione di questo browser è comunque chiusa.
     }
   }
-  window.location.replace('` + portalExitURL + `');
+  window.location.replace('/api/auth/portale?uscita=tappa');
 })();
 `
 
@@ -42,7 +59,7 @@ const uscitaScript = `(async () => {
 func uscita(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-		http.Redirect(w, r, "https://consrota.it/", http.StatusSeeOther)
+		http.Redirect(w, r, "/api/auth/portale", http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

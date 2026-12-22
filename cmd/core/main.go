@@ -356,6 +356,7 @@ func newApp(ctx context.Context, cfg config.Core, log *slog.Logger, extra ...fun
 			MailAdmin:   mailAdminSMTP(secMail),
 			Web:         webUI,
 			SelfHost:    cfg.Mode == config.ModeSelfHost,
+			PortalURL:   cfg.SelfHost.PortalURL,
 		}, extra...),
 	}, nil
 }
@@ -442,6 +443,8 @@ type routeDeps struct {
 	// la macchina, i backup e il worker sono dell'unico istituto, quindi
 	// il pannello operativo li mostra.
 	SelfHost bool
+	// PortalURL è l'origine del portale dei servizi (PORTAL_URL).
+	PortalURL string
 }
 
 // routes compone l'handler HTTP del core.
@@ -482,7 +485,7 @@ func routes(d routeDeps, extra ...func(*httpx.Router)) http.Handler {
 		Auth:         d.Auth,
 		RequireAuth:  d.Stack.RequireUser,
 		Codes:        d.Codes,
-		Config:       authapi.Config{BcryptCost: d.BcryptCost},
+		Config:       authapi.Config{BcryptCost: d.BcryptCost, PortalURL: d.PortalURL},
 		PublicOrigin: d.Origins,
 		ClientIP:     clientIP,
 		Photos:       authapi.NewPhotoStore(d.Files),

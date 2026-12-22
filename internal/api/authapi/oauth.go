@@ -333,11 +333,12 @@ func (o *oauthHandler) providers(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(struct {
 		Google    bool `json:"google"`
 		Microsoft bool `json:"microsoft"`
-	}{google, microsoft})
+		Portal    bool `json:"portal"`
+	}{google, microsoft, o.h.cfg.PortalURL != ""})
 }
 
 // portalAccountCookie contiene il codice dell'account Google scelto sul
-// portale dei servizi (consrota.it).
+// portale dei servizi.
 const portalAccountCookie = "portale_account"
 
 // portalAccount restituisce l'account già scelto sul portale, solo per gli

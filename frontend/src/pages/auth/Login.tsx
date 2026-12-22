@@ -437,15 +437,17 @@ function ChoicesView({
       )}
 
       {/* Link al portale dei servizi (landing che sceglie l'app) */}
-      <p className="pt-1 text-center text-sm">
-        <a
-          href={PORTAL_URL}
-          className="inline-flex items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {t('auth.login.back_to_portal', { defaultValue: 'Torna al portale dei servizi' })}
-        </a>
-      </p>
+      {providers.portal && (
+        <p className="pt-1 text-center text-sm">
+          <a
+            href={PORTAL_URL}
+            className="inline-flex items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t('auth.login.back_to_portal', { defaultValue: 'Torna al portale dei servizi' })}
+          </a>
+        </p>
+      )}
     </motion.div>
   );
 }

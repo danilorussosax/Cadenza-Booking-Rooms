@@ -99,6 +99,7 @@ GET /api/auth/microsoft	public
 GET /api/auth/microsoft/callback	public
 GET /api/auth/permissions	auth
 GET /api/auth/providers	public
+GET /api/auth/portale	public
 GET /api/auth/reset-password/{token}/validate	public
 GET /api/auth/reset-password/{token}/validate/	public
 GET /api/auth/uscita	public

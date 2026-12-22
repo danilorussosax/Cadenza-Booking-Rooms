@@ -70,6 +70,9 @@ type Config struct {
 	TwoFAMaxAttempts int
 	// BcryptCost è BCRYPT_COST: costo delle password salvate (4–15).
 	BcryptCost int
+	// PortalURL è l'origine del portale dei servizi (PORTAL_URL); vuota se
+	// l'istituto non ne ha uno.
+	PortalURL string
 }
 
 func (c Config) withDefaults() (Config, error) {

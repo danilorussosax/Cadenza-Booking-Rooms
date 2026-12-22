@@ -172,3 +172,21 @@ func TestDeriveDSNTemplate(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadSelfHostPortalURL(t *testing.T) {
+	load := func(v string) (SelfHost, error) {
+		return LoadSelfHost(func(k string) string {
+			return map[string]string{"PUBLIC_URL": "https://aule.scuola.test", "PORTAL_URL": v}[k]
+		})
+	}
+	for v, want := range map[string]string{"": "", "https://servizi.scuola.test/": "https://servizi.scuola.test"} {
+		if s, err := load(v); err != nil || s.PortalURL != want || s.PublicURL != "https://aule.scuola.test" {
+			t.Errorf("PORTAL_URL=%q: %+v, %v", v, s, err)
+		}
+	}
+	for _, v := range []string{"servizi.scuola.test", "https://servizi.scuola.test/pagina"} {
+		if _, err := load(v); err == nil || !strings.Contains(err.Error(), "PORTAL_URL") {
+			t.Errorf("PORTAL_URL=%q: errore atteso, avuto %v", v, err)
+		}
+	}
+}
