@@ -13,9 +13,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { GoogleBadge } from '../SsoBadges';
 
 /**
- * Lettura dei gruppi Google Workspace: la chiave JSON dell'account di
- * servizio (che resta cifrata sul server), l'eventuale amministratore da
- * impersonare e una prova su un'email, senza dover fare un accesso.
+ * Lettura di gruppi e unità organizzativa Google Workspace: la chiave JSON
+ * dell'account di servizio (che resta cifrata sul server), l'eventuale
+ * amministratore da impersonare e una prova su un'email, senza dover fare un
+ * accesso.
  */
 export function GoogleGroupsSetup({
   settings,
@@ -50,6 +51,7 @@ export function GoogleGroupsSetup({
           <li>{t('admin.sso.gg_guide_1')}</li>
           <li>{t('admin.sso.gg_guide_2')}</li>
           <li>{t('admin.sso.gg_guide_3')}</li>
+          <li>{t('admin.sso.gg_guide_4')}</li>
         </ol>
       </details>
 
@@ -167,6 +169,14 @@ export function GoogleGroupsSetup({
               </p>
             ) : (
               <p className="text-xs text-destructive">{t('admin.sso.gg_test_fail')}</p>
+            ))}
+          {check.data &&
+            (check.data.orgUnitOk ? (
+              <p className="text-xs text-green-700 dark:text-green-400">
+                {t('admin.sso.gg_test_ou_ok', { ou: check.data.orgUnit })}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t('admin.sso.gg_test_ou_fail')}</p>
             ))}
         </div>
       ) : (

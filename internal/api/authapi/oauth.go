@@ -434,11 +434,19 @@ func (o *oauthHandler) callback(provider string) http.HandlerFunc {
 			case providerGoogle:
 				// Solo con la chiave dell'account di servizio: senza,
 				// l'accesso con Google resta com'era (nessun ruolo dai gruppi).
+				// Con regole sulle unità organizzative ("/Docenti") legge
+				// anche l'UO dell'utente; se una lettura che serve fallisce,
+				// nessun ruolo cambia.
 				if key := o.googleGroupsKey(s); key != "" {
-					if g, err := o.client.GoogleGroups().GroupNames(ctx, key, deref(s.GoogleGroupsAdminEmail), profile.Email); err == nil {
+					needGroups, needOU, err := directoryNeeds(ctx, s)
+					if err == nil {
+						var g []string
+						g, err = oauth.DirectoryEntries(ctx, o.client.GoogleGroups(), key,
+							deref(s.GoogleGroupsAdminEmail), profile.Email, needGroups, needOU)
 						groups = g
-					} else {
-						slog.Default().WarnContext(ctx, "gruppi Google non letti: accesso senza gate gruppi", "err", err)
+					}
+					if err != nil {
+						slog.Default().WarnContext(ctx, "gruppi o UO Google non letti: accesso senza gate gruppi", "err", err)
 					}
 				}
 			}
@@ -709,6 +717,39 @@ func roleRules(ctx context.Context, q *tenantdb.Queries, s *tenantdb.OauthSettin
 			Docenti: s.GroupDocenti, Studenti: s.GroupStudenti}
 	}
 	return oauth.DefaultRules(g), nil
+}
+
+// directoryNeeds dice che cosa leggere da Google all'accesso: i gruppi se
+// almeno una regola (ruolo base o ruoli configurabili) nomina un gruppo, l'UO
+// se almeno una nomina un'unità organizzativa ("/…").
+func directoryNeeds(ctx context.Context, s *tenantdb.OauthSetting) (needGroups, needOU bool, err error) {
+	q, err := queries(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	rules, err := roleRules(ctx, q, s)
+	if err != nil {
+		return false, false, err
+	}
+	names := make([]string, 0, len(rules))
+	for _, r := range rules {
+		names = append(names, r.Group)
+	}
+	mapped, err := q.AccessListGroupRoles(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	for _, m := range mapped {
+		names = append(names, m.GroupName)
+	}
+	for _, n := range names {
+		if oauth.IsOrgUnitRule(n) {
+			needOU = true
+		} else if strings.TrimSpace(n) != "" {
+			needGroups = true
+		}
+	}
+	return needGroups, needOU, nil
 }
 
 // jsonStrings serializza un elenco di stringhe come JSON.stringify (niente

@@ -8,8 +8,9 @@ import (
 )
 
 // checkGoogleGroups è POST /api/admin/oauth-settings/google-groups-check:
-// con la chiave salvata legge da Google i gruppi dell'email indicata, per
-// provare la configurazione senza dover fare un accesso. Non scrive nulla.
+// con la chiave salvata legge da Google i gruppi e l'unità organizzativa
+// dell'email indicata, per provare la configurazione senza dover fare un
+// accesso. Non scrive nulla.
 func (h *handlers) checkGoogleGroups(w http.ResponseWriter, r *http.Request) error {
 	q, err := configkit.Queries(r)
 	if err != nil {
@@ -36,10 +37,21 @@ func (h *handlers) checkGoogleGroups(w http.ResponseWriter, r *http.Request) err
 	if !ok {
 		return apierror.New(apierror.CodeValidationFailed, "La chiave salvata non si decifra: caricala di nuovo")
 	}
-	groups, err := h.gg.GroupNames(r.Context(), key, or(s.GoogleGroupsAdminEmail, ""), email)
-	if err != nil {
+	admin := or(s.GoogleGroupsAdminEmail, "")
+	out := map[string]any{"ok": true, "groups": []string{}, "orgUnitOk": true, "orgUnit": ""}
+	if groups, err := h.gg.GroupNames(r.Context(), key, admin, email); err != nil {
 		h.log.WarnContext(r.Context(), "prova gruppi Google fallita", "err", err)
-		return configkit.WriteJSON(w, http.StatusOK, map[string]any{"ok": false, "groups": []string{}})
+		out["ok"] = false
+	} else {
+		out["groups"] = groups
 	}
-	return configkit.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "groups": groups})
+	// L'UO richiede un permesso in più (lettura degli utenti): la prova la
+	// riporta a parte, così si vede quale dei due manca.
+	if ou, err := h.gg.OrgUnitPath(r.Context(), key, admin, email); err != nil {
+		h.log.WarnContext(r.Context(), "prova UO Google fallita", "err", err)
+		out["orgUnitOk"] = false
+	} else {
+		out["orgUnit"] = ou
+	}
+	return configkit.WriteJSON(w, http.StatusOK, out)
 }

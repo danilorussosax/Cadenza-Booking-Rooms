@@ -28,6 +28,9 @@ export interface UpsertOAuthSettings {
 export interface GoogleGroupsCheck {
   ok: boolean;
   groups: string[];
+  /** Unità organizzativa letta (es. "/Docenti/Fiati"); vuota se orgUnitOk è false. */
+  orgUnitOk: boolean;
+  orgUnit: string;
 }
 
 export const oauthSettingsApi = {

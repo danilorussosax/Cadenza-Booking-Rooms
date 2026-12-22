@@ -88,7 +88,8 @@ func groupNames(col []byte) (raw json.RawMessage, keys []string) {
 // trim; la panoramica solo quelle con il nome vuoto (strict=false), quindi
 // un nome di soli spazi combacia con un gruppo vuoto.
 func (r roleRule) matches(groups []string, strict bool) bool {
-	g := strings.ToLower(jsTrim(r.group))
+	// Come all'accesso: un'unità organizzativa vale anche con la "/" finale.
+	g := oauth.RuleKey(r.group)
 	if r.group == "" || (strict && g == "") {
 		return false
 	}

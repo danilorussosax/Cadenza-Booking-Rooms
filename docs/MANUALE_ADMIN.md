@@ -23,6 +23,7 @@ lang: it
 - **Nuovo motore**: Cadenza 2.0 è stata riscritta (server in Go, database PostgreSQL) mantenendo schermate, funzioni e dati della 1.x. Gli utenti non devono cambiare abitudini; le sezioni che sono cambiate sono segnalate qui sotto.
 - **Accesso esterno riorganizzato** (§3.6, §3.6bis): in Utenti → **Accesso esterno** si accendono Google e Microsoft separatamente, ciascuno con la sua configurazione e l'indirizzo di reindirizzamento da copiare. Il pulsante compare nel login solo per i provider attivi.
 - **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
+- **Ruolo dalle unità organizzative Google** (§3.6bis): una regola come `/Docenti` dà il ruolo a chi sta in quell'unità organizzativa e in quelle che contiene.
 - **Importazioni**: Isidata ed Esse3 hanno una scheda **Importa anagrafica** nella pagina Utenti (§3.1).
 - **Ruoli e permessi per il personale** (§3.10): Segreteria e Delegato della direzione gestiscono parti del sistema senza essere amministratori. Il ruolo si assegna dalla pagina Utenti e può venire anche dai gruppi Google e Microsoft.
 - **Ripristino dei backup** (§12.4): nella 2.0 self-hosted lo esegue il personale tecnico da riga di comando, senza fermare il servizio; durante il ripristino l’istituto è sospeso.
@@ -338,6 +339,16 @@ Regole di sicurezza del login con provider:
 
 Nelle regole puoi scrivere il **nome** o l'**email** del gruppo Google. Se la lettura dei gruppi fallisce, l'utente accede comunque e tiene il ruolo che ha. Il gruppo vale per chi accede con Google o con Microsoft.
 
+**Unità organizzative Google** (pulsante **Aggiungi unità organizzativa** nella tabella): una regola che inizia con `/` è un'unità organizzativa (UO) di Workspace, per esempio `/Docenti` → docente. All'accesso con Google Cadenza legge l'UO dell'utente e **eredita le regole delle UO che la contengono**: chi sta in `/Docenti/Fiati` riceve il ruolo di `/Docenti`. La regola `/` vale per tutto il dominio, per esempio come studente di base. UO e gruppi si possono usare insieme, e vince sempre il ruolo più alto. Anche i **Ruoli dai gruppi SSO** (§3.10) accettano un'UO al posto del gruppo.
+
+Per leggere le UO l'account di servizio ha bisogno di un permesso in più:
+
+1. In admin.google.com → **Account → Ruoli di amministratore** crea un ruolo personalizzato con il privilegio Admin API **Utenti → Lettura** e assegnalo all'email dell'account di servizio.
+2. Con la delega a livello di dominio, autorizza anche l'ambito `https://www.googleapis.com/auth/admin.directory.user.readonly`.
+3. Prova con l'email di un utente: la card mostra anche l'unità organizzativa.
+
+Cadenza legge l'UO solo se almeno una regola ne nomina una. Se la lettura di gruppi o UO fallisce, l'utente accede comunque e **nessun ruolo cambia**: con metà dei dati si rischierebbe di togliere un ruolo per errore.
+
 Se un utente appartiene a più gruppi, **vale il ruolo più alto**: amministratore, poi docente, poi studente. Un docente che è anche in _Direzione_ diventa quindi amministratore.
 
 **Verifica sugli utenti** — colonne **Utente**, **Gruppi**, **Ruolo attuale**, **Ruolo dai gruppi**, **Stato**:
@@ -412,7 +423,7 @@ I tre ruoli base (`studente`, `docente`, `admin`) restano. Per il personale che 
 
 - **Ruoli e permessi** (prima scheda della pagina **Utenti**, `/admin/users?tab=roles`): elenco dei ruoli con permessi e numero di utenti. Solo l'amministratore crea, modifica ed elimina i ruoli; chi può assegnare li vede in sola lettura.
 - **Assegnare un ruolo**: in **Utenti**, pulsante con la chiave su ogni riga. Scegli i ruoli e salva. Vale dalla richiesta successiva dell'utente, senza che debba riaccedere.
-- **Ruoli dai gruppi SSO**: nella stessa pagina l'amministratore collega un gruppo Google o Microsoft a uno o più ruoli. All'accesso gli utenti del gruppo li ricevono; se escono dal gruppo li perdono all'accesso successivo. I ruoli dati a mano non si toccano.
+- **Ruoli dai gruppi SSO**: nella stessa pagina l'amministratore collega un gruppo Google o Microsoft (oppure un'unità organizzativa Google, come `/Segreteria`) a uno o più ruoli. All'accesso gli utenti del gruppo li ricevono; se escono dal gruppo li perdono all'accesso successivo. I ruoli dati a mano non si toccano.
 
 **Regole che il sistema fa rispettare**
 

@@ -158,12 +158,25 @@ func ResolveRole(groups []string, rules []Rule) string {
 	}
 	best := ""
 	for _, r := range rules {
-		g := strings.ToLower(jsTrim(r.Group))
+		g := RuleKey(r.Group)
 		if r.Group != "" && g != "" && set[g] && RoleRank(r.Role) > RoleRank(best) {
 			best = r.Role
 		}
 	}
 	return best
+}
+
+// RuleKey è il nome di una regola nella forma confrontata con i gruppi
+// dell'utente: trim e minuscole; per un'unità organizzativa anche senza la
+// "/" finale ("/Docenti/" vale "/docenti", la radice resta "/").
+func RuleKey(name string) string {
+	g := strings.ToLower(jsTrim(name))
+	if strings.HasPrefix(g, "/") {
+		if g = strings.TrimRight(g, "/"); g == "" {
+			g = "/"
+		}
+	}
+	return g
 }
 
 // GroupSnapshot è l'istantanea salvata in users.m365Groups:

@@ -13,7 +13,15 @@ import (
 // NormalizeGroup porta il nome di un gruppo alla forma con cui si confronta
 // (minuscole, senza spazi ai lati): la stessa di oauth.ResolveRole.
 func NormalizeGroup(name string) string {
-	return strings.ToLower(strings.TrimSpace(name))
+	g := strings.ToLower(strings.TrimSpace(name))
+	// Unità organizzativa Google ("/Docenti/"): senza la "/" finale, come le
+	// voci che l'accesso ricava dal percorso dell'utente.
+	if strings.HasPrefix(g, "/") {
+		if g = strings.TrimRight(g, "/"); g == "" {
+			g = "/"
+		}
+	}
+	return g
 }
 
 // SyncGroupRoles riallinea i ruoli che i gruppi danno all'utente: aggiunge

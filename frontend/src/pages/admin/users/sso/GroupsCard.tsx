@@ -46,6 +46,9 @@ const STATE: Record<UserOverviewStato, { key: string; variant: 'success' | 'warn
 const SELECT_CLS =
   'h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring';
 
+/** Una regola che inizia con "/" è un'unità organizzativa Google (es. /Docenti). */
+const isOrgUnit = (name: string) => name.trim().startsWith('/');
+
 interface Row {
   groupId: string | null;
   groupDisplayName: string;
@@ -218,7 +221,9 @@ export function GroupsCard({
                       {rows.map((r, i) => (
                         <tr key={i} className="border-b align-middle">
                           <td className="px-2 py-2">
-                            {tenantGroups ? (
+                            {/* Le regole sulle UO ("/…") si scrivono sempre a mano:
+                                il menu elenca solo i gruppi Microsoft. */}
+                            {tenantGroups && !isOrgUnit(r.groupDisplayName) ? (
                               <select
                                 className={SELECT_CLS}
                                 value={r.groupId ?? ''}
@@ -249,7 +254,11 @@ export function GroupsCard({
                                 onChange={(e) => {
                                   update(i, { groupDisplayName: e.target.value, groupId: null });
                                 }}
-                                placeholder={t('admin.sso.groups_name_placeholder')}
+                                placeholder={
+                                  isOrgUnit(r.groupDisplayName)
+                                    ? t('admin.sso.groups_ou_placeholder')
+                                    : t('admin.sso.groups_name_placeholder')
+                                }
                               />
                             )}
                           </td>
@@ -309,6 +318,21 @@ export function GroupsCard({
                 >
                   <Plus className="h-4 w-4" /> {t('admin.sso.groups_add')}
                 </Button>
+                {google && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => {
+                      setRows((rs) => [
+                        ...rs,
+                        { groupId: null, groupDisplayName: '/', role: 'docente' },
+                      ]);
+                    }}
+                  >
+                    <Plus className="h-4 w-4" /> {t('admin.sso.groups_add_ou')}
+                  </Button>
+                )}
                 <Button size="sm" onClick={() => void saveRows()} disabled={savingRows}>
                   {savingRows ? (
                     <LoaderCircle className="h-4 w-4 animate-spin" />
