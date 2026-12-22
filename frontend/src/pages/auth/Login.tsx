@@ -109,7 +109,8 @@ export default function Login() {
       ssoFired.current = true;
       if (ssoMode === 'google') googleLogin.start();
       else googleLogin.clear();
-      window.location.href = ssoMode === 'google' ? '/api/auth/google' : '/api/auth/microsoft';
+      window.location.href =
+        ssoMode === 'google' ? '/api/auth/google?portale=1' : '/api/auth/microsoft';
     }
   }, [ssoMode]);
 

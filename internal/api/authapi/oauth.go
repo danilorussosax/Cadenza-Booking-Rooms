@@ -336,6 +336,25 @@ func (o *oauthHandler) providers(w http.ResponseWriter, r *http.Request) {
 	}{google, microsoft})
 }
 
+// portalAccountCookie contiene il codice dell'account Google scelto sul
+// portale dei servizi (consrota.it).
+const portalAccountCookie = "portale_account"
+
+// portalAccount restituisce l'account già scelto sul portale, solo per gli
+// accessi che partono da lì (?portale=1): dal pulsante del login si deve
+// poter scegliere un altro account. È un suggerimento per Google: l'identità
+// resta quella dell'id_token.
+func portalAccount(r *http.Request, provider string) string {
+	if provider != providerGoogle || r.URL.Query().Get("portale") != "1" {
+		return ""
+	}
+	c, err := r.Cookie(portalAccountCookie)
+	if err != nil || len(c.Value) > 30 || strings.Trim(c.Value, "0123456789") != "" {
+		return ""
+	}
+	return c.Value
+}
+
 // start è GET /api/auth/{provider}: redirect al provider con state, nonce e
 // PKCE; provider non configurato → pagina informativa del frontend.
 func (o *oauthHandler) start(provider string) http.HandlerFunc {
@@ -362,7 +381,7 @@ func (o *oauthHandler) start(provider string) http.HandlerFunc {
 			o.fail(w, r, provider, err)
 			return
 		}
-		target, err := o.client.AuthURL(ctx, app, flow)
+		target, err := o.client.AuthURL(ctx, app, flow, portalAccount(r, provider))
 		if err != nil {
 			o.fail(w, r, provider, err)
 			return

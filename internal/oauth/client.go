@@ -255,13 +255,18 @@ func (c *Client) config(cp *cachedProvider, app App) *oauth2.Config {
 }
 
 // AuthURL restituisce l'URL di autorizzazione del provider per il flusso:
-// state, nonce e challenge PKCE S256.
-func (c *Client) AuthURL(ctx context.Context, app App, f Flow) (string, error) {
+// state, nonce e challenge PKCE S256. Con loginHint il provider usa
+// quell'account senza farlo scegliere, se ha già una sessione aperta.
+func (c *Client) AuthURL(ctx context.Context, app App, f Flow, loginHint string) (string, error) {
 	cp, err := c.provider(ctx, app)
 	if err != nil {
 		return "", err
 	}
-	return c.config(cp, app).AuthCodeURL(f.State, oidc.Nonce(f.Nonce), oauth2.S256ChallengeOption(f.Verifier)), nil
+	opts := []oauth2.AuthCodeOption{oidc.Nonce(f.Nonce), oauth2.S256ChallengeOption(f.Verifier)}
+	if loginHint != "" {
+		opts = append(opts, oauth2.SetAuthURLParam("login_hint", loginHint))
+	}
+	return c.config(cp, app).AuthCodeURL(f.State, opts...), nil
 }
 
 // ErrIDToken: id_token assente, non valido o di un altro login.
