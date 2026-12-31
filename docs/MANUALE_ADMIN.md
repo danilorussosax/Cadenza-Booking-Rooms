@@ -20,7 +20,7 @@ lang: it
 
 ### 2.0 — 11 dicembre 2026
 
-- **Portale dei servizi** (§2.1, §3.6): da consrota.it si entra una volta sola con Google e si aprono Cadenza e Fermata. «Esci» nel portale chiude anche le due app.
+- **Portale dei servizi** (§2.1, §3.6): nel caso di Monopoli, da consrota.it si entra una volta sola con Google e si aprono Cadenza e Fermata. «Esci» nel portale chiude anche le due app.
 - **Nuovo motore**: Cadenza 2.0 è stata riscritta (server in Go, database PostgreSQL) mantenendo schermate, funzioni e dati della 1.x. Gli utenti non devono cambiare abitudini; le sezioni che sono cambiate sono segnalate qui sotto.
 - **Accesso esterno riorganizzato** (§3.6, §3.6bis): in Utenti → **Accesso esterno** si accendono Google e Microsoft separatamente, ciascuno con la sua configurazione e l'indirizzo di reindirizzamento da copiare. Il pulsante compare nel login solo per i provider attivi.
 - **Ruolo dai gruppi anche con Google Workspace** (§3.6bis): oltre ai gruppi Microsoft 365, il ruolo può venire dai gruppi Google, letti con un account di servizio. Fra più gruppi vince **il ruolo più alto**.
@@ -137,7 +137,7 @@ Un account `admin` ha i poteri di amministrazione solo se è anche **approvato**
 
 ![Schermata di login — scelta del provider o email + password](screenshots/login.png)
 
-**Dal portale (consigliato).** Il modo più semplice per entrare è il **portale dei servizi**, `https://consrota.it`: accedi una volta sola con Google e apri i servizi senza ripetere l'accesso.
+**Dal portale (consigliato).** Se il tuo istituto ha attivato il **portale dei servizi**, puoi entrare da lì. L’esempio illustrato è Monopoli, `https://consrota.it`: accedi una volta sola con Google e apri i servizi disponibili. Se il portale non è configurato, accedi direttamente da Cadenza.
 
 ![Portale dei servizi: accesso con la casella «Sto usando un computer condiviso»](screenshots/portale-accesso.png)
 
@@ -324,9 +324,11 @@ Premi **Salva**. Le modifiche valgono dal login successivo, **senza riavvii**.
 
 **Primo accesso senza ruolo assegnato**: se Cadenza ha creato un profilo studente ancora in attesa, nella schermata «Completa il profilo» l'utente può scegliere Docente e indicare il corso, senza matricola. Il profilo resta in attesa: un amministratore deve approvarlo. Non è possibile cambiare autonomamente il ruolo di un account già approvato.
 
-**Uscita da Cadenza**: il collegamento «Torna al portale dei servizi» porta a consrota.it. Chi si è autenticato con Google, quando sceglie «Esci», torna al portale; chi è entrato con Microsoft o con email e password torna al login Cadenza. Questa uscita chiude solo la sessione Cadenza: portale e Google restano aperti.
+**Uscita da Cadenza**: quando il portale è configurato, il collegamento «Torna al portale dei servizi» lo apre e chi ha effettuato l’accesso con Google vi torna scegliendo «Esci». Con Microsoft, email e password, o in assenza di portale, l’uscita riporta alla pagina di login Cadenza. Questa uscita chiude solo la sessione Cadenza: portale e Google restano aperti.
 
-**Uscita dal portale**: «Esci» su consrota.it chiude insieme portale, Cadenza e Fermata. Google si chiude solo se l'utente, entrando, ha spuntato «Sto usando un computer condiviso»:
+**Configurazione self-hosted**: `PORTAL_URL` è facoltativo e distinto da `PUBLIC_URL`. Indica la sola origine del portale (es. `https://consrota.it`), senza percorso, query o frammento. Se è vuoto, il collegamento non compare e il reindirizzamento torna al login. Il portale deve implementare separatamente il proprio accesso e l’uscita coordinata.
+
+**Uscita dal portale di Monopoli**: «Esci» su consrota.it chiude insieme portale, Cadenza e Fermata. Google si chiude solo se l'utente, entrando, ha spuntato «Sto usando un computer condiviso»:
 
 | Casella «computer condiviso» | Cosa chiude «Esci» nel portale                                                   |
 | ---------------------------- | -------------------------------------------------------------------------------- |

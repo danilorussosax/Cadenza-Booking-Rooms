@@ -16,7 +16,7 @@ lang: it
 
 ## Cosa cambia nelle ultime release
 
-- **Portale dei servizi** (dicembre 2026): da consrota.it entri una volta sola con l'account del Conservatorio e apri Cadenza. Vedi §2.1 e §10.
+- **Portale dei servizi** (dicembre 2026): nel caso di Monopoli, da consrota.it entri una volta sola con l'account del Conservatorio e apri Cadenza. Vedi §2.1 e §10.
 - **Cadenza 2.0** (11 dicembre 2026): nuovo motore, più veloce; schermate e funzioni sono quelle di prima. Se entri con Google o Microsoft, il tuo ruolo può venire dai gruppi del tuo account istituzionale.
 - **Prenotazioni in attesa di approvazione** (dicembre 2026): ora le trovi in «Le mie prenotazioni», scheda «Future», con lo stato «In attesa di approvazione». Prima non comparivano in nessuna scheda. Vedi §5.
 - **Verifica in due passaggi anche con Google e Microsoft** (dicembre 2026): se l'hai attivata, dopo l'accesso con Google o Microsoft ti chiediamo anche il codice che ricevi via email. Vedi §2.1.
@@ -74,7 +74,7 @@ Il menu a sinistra (sul telefono: il pulsante con le tre righe) contiene: «Dash
 
 ### 2.1 Login
 
-**Dal portale (consigliato).** Il modo più semplice per entrare è il **portale dei servizi**, `https://consrota.it`: accedi una volta sola con Google e apri i servizi senza ripetere l'accesso.
+**Dal portale (consigliato).** Se il tuo istituto ha attivato il **portale dei servizi**, puoi entrare da lì. L’esempio illustrato è Monopoli, `https://consrota.it`: accedi una volta sola con Google e apri i servizi disponibili. Se il portale non è configurato, accedi direttamente da Cadenza.
 
 ![Portale dei servizi: accesso con la casella «Sto usando un computer condiviso»](screenshots/portale-accesso.png)
 
@@ -474,9 +474,9 @@ Le comunicazioni della Direzione sono nella voce di menu **«Bacheca avvisi»**.
 
 ## 10. Profilo, notifiche e sicurezza
 
-Apri il menu in alto a destra (il tuo nome e le tue iniziali) e scegli **«Profilo»**. Dallo stesso menu esci con «Esci»: dopo un accesso Google torni al portale consrota.it, altrimenti alla pagina di login Cadenza. Questo pulsante chiude solo Cadenza: portale e Google restano aperti.
+Apri il menu in alto a destra (il tuo nome e le tue iniziali) e scegli **«Profilo»**. Dallo stesso menu esci con «Esci»: dopo un accesso Google torni al portale, se configurato; negli altri casi torni alla pagina di login Cadenza. Questo pulsante chiude solo Cadenza: portale e Google restano aperti.
 
-**Hai finito, o il computer non è tuo?** Premi «Esci» anche nel portale:
+**Hai finito, o il computer non è tuo?** Se usi il portale di Monopoli, premi «Esci» anche lì:
 
 | Casella «computer condiviso» | Cosa chiude «Esci» nel portale                                                   |
 | ---------------------------- | -------------------------------------------------------------------------------- |

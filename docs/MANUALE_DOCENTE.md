@@ -16,7 +16,7 @@ lang: it
 
 ## ⭐ Cosa cambia nelle ultime release (giugno – dicembre 2026)
 
-- ⭐ **Portale dei servizi (dicembre 2026)**: da consrota.it entri una volta sola con l'account del Conservatorio e apri Cadenza e Fermata (§2.1, §3).
+- ⭐ **Portale dei servizi (dicembre 2026)**: nel caso di Monopoli, da consrota.it entri una volta sola con l'account del Conservatorio e apri Cadenza e Fermata (§2.1, §3).
 - ⭐ **Cadenza 2.0 (11 dicembre 2026)**: Cadenza è stata riscritta con un nuovo motore, più veloce. Schermate e funzioni sono quelle di prima: non devi cambiare nulla. Se usi Google o Microsoft per entrare, il tuo ruolo può ora venire dai gruppi del tuo account istituzionale.
 - ⭐ **Correzioni dopo la 1.23.2 (dicembre 2026)**: se hai attivato la verifica in due passaggi, Cadenza ti chiede il codice anche quando entri con Google o Microsoft (§2.1). Le prenotazioni **in attesa di approvazione** tornano visibili in **Le mie prenotazioni**, nella scheda **Future** (§5).
 - **v1.23.2 — Sicurezza**: correzioni interne su password e account amministratore. Per te non cambia nulla.
@@ -72,7 +72,7 @@ Cadenza è in italiano, inglese, spagnolo, tedesco e francese; cambia lingua dal
 
 ### 2.1 Login
 
-**Dal portale (consigliato).** Il modo più semplice per entrare è il **portale dei servizi**, `https://consrota.it`: accedi una volta sola con Google e apri i servizi senza ripetere l'accesso.
+**Dal portale (consigliato).** Se il tuo istituto ha attivato il **portale dei servizi**, puoi entrare da lì. L’esempio illustrato è Monopoli, `https://consrota.it`: accedi una volta sola con Google e apri i servizi disponibili. Se il portale non è configurato, accedi direttamente da Cadenza.
 
 ![Portale dei servizi: accesso con la casella «Sto usando un computer condiviso»](screenshots/portale-accesso.png)
 
@@ -181,9 +181,9 @@ A sinistra trovi la sidebar con le aree principali:
 - 📦 **I miei prestiti** — le tue richieste e i prestiti in corso
 - 📖 **Manuale** — questa guida, dentro l'app
 
-Il **Profilo** (anagrafica, password, notifiche, verifica in due passaggi) si apre dal menu con il tuo nome, in alto a destra. Dallo stesso menu scegli «Esci»: dopo un accesso Google torni al portale consrota.it, altrimenti alla pagina di login Cadenza. Questo pulsante chiude solo Cadenza: portale e Google restano aperti.
+Il **Profilo** (anagrafica, password, notifiche, verifica in due passaggi) si apre dal menu con il tuo nome, in alto a destra. Dallo stesso menu scegli «Esci»: dopo un accesso Google torni al portale, se configurato; negli altri casi torni alla pagina di login Cadenza. Questo pulsante chiude solo Cadenza: portale e Google restano aperti.
 
-**Per chiudere tutto**, soprattutto su un computer condiviso, premi «Esci» anche nel portale:
+**Per chiudere tutto**, soprattutto su un computer condiviso, se usi il portale di Monopoli, premi «Esci» anche lì:
 
 | Casella «computer condiviso» | Cosa chiude «Esci» nel portale                                                   |
 | ---------------------------- | -------------------------------------------------------------------------------- |
